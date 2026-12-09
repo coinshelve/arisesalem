@@ -158,10 +158,11 @@ described in `.env.example`.
    `npx vercel deploy --prod --project arisesalem` (name the project: Vercel project names must be
    lowercase, and a checkout folder called `Arisesalem` would otherwise be refused).
 
-**Which address to use.** Vercel gives each project one production address, here
-<https://arisesalem-eta.vercel.app>. The plain `arisesalem.vercel.app` is not attached to the
-project and shows a 404 (`NOT_FOUND`); that is the wrong address, not a broken site. Connecting
-the school's own domain (arisesalem.com) removes the question.
+**Which address to use.** The site is public at <https://arise-salem.vercel.app> and at
+<https://arisesalem-eta.vercel.app>; both are attached to the project and follow every production
+deploy. The plain `arisesalem.vercel.app` belongs to another Vercel account (Vercel refuses it as
+"already in use"), so it shows a 404 (`NOT_FOUND`) and cannot be claimed. Connecting the school's
+own domain (arisesalem.com) removes the question.
 
 **Where it is now.** The Vercel project `arisesalem` serves the site at
 <https://arisesalem-eta.vercel.app>. It was deployed from the command line on 9 December 2026,

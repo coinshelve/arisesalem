@@ -170,6 +170,17 @@ different loads), but blocking time is processor work, and there the new build i
 table at the top of this section was not repeated under these conditions; it would not be
 comparable.
 
+### Letting the browser skip the sections below the first screen
+
+Tried and not kept. `content-visibility: auto` on the home page's sections and the footer lowered
+blocking time (160 and 200 ms against 400 and 250 ms for the same page without it, alternating
+runs, benchmark index 2,450 to 2,660) but did not change the score beyond its run-to-run range
+(85 and 90 without, 89 and 87 with). It also cost accessibility: axe, and so Lighthouse, cannot work
+out colours inside skipped sections, so the contrast audit failed and the accessibility score fell
+from 100 to 97, and the 360 px axe check in the site test failed. A phone-sized speed gain that
+small is not worth a lower accessibility score. With the laptop quiet, the live home page scored 85
+and 90 as a phone in these runs, against 69 earlier under heavy load.
+
 ## The opening book
 
 - With a mouse at 1440 px, timed on every frame in Chrome: counted from the moment the mouse
