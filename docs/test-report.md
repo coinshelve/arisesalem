@@ -8,7 +8,7 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 
 | Check | Result |
 | --- | --- |
-| Site test (`npm run test:site`) | 937 of 937 checks passed |
+| Site test (`npm run test:site`) | 938 of 938 checks passed (the calendar's year rule and notice included) |
 | Online delivery (`npm run test:site -- --delivery-only`, with a test webhook) | 4 of 4 checks passed |
 | Layout: 26 pages at 12 widths from 320 to 2560 px (312 page loads), then the home and admissions pages again after the redesign (24 loads) | No sideways scrolling, nothing cut off at the edge, no tap target under 24 px, no text under 12 px |
 | Lighthouse accessibility, best practices and SEO | 100 on every page, as a phone and on a desktop |

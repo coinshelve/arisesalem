@@ -16,11 +16,12 @@ import { Photo } from "@/components/Photo";
 import { Words } from "@/components/Words";
 import { YearCalendar } from "@/components/YearCalendar";
 import { stages, type StageSlug } from "@/content/academics";
-import { academicDocuments, classTenResults, encodeFile } from "@/content/disclosure";
+import { classTenResults } from "@/content/disclosure";
 import { school } from "@/content/school";
 import { dayMoments } from "@/content/schoolDay";
 import { parentVoices, voiceParts } from "@/content/voices";
-import { calendarMonths } from "@/content/year";
+import { calendarFor } from "@/content/calendars";
+import { yearLabel, type CalendarChoice, type YearKind } from "@/content/year";
 import { admissionYear } from "@/lib/classes";
 import { todayInIndia } from "@/lib/enquiry";
 import { picture } from "@/lib/media";
@@ -32,6 +33,23 @@ const description =
   "A CBSE school in Salem for Pre KG to Grade 12, built on Studies, Skills and Sports: classes by age, the school day and year, board results and visits.";
 
 export const metadata = pageMetadata({ title, description, path: "/", absoluteTitle: true });
+
+/** Rebuilt once a day, so the calendar moves to the new school year on 1 June without anyone deploying. */
+export const revalidate = 86400;
+
+const numberWords = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const countOf = (choice: CalendarChoice, kind: YearKind) =>
+  choice.year.months.reduce((total, month) => total + month.days.filter((day) => day.kind === kind).length, 0);
+const inWords = (count: number) => numberWords[count] ?? String(count);
+
+/** The sentence above the calendar, counted from the days themselves so it is right for every year. */
+function calendarLead(choice: CalendarChoice) {
+  const exams = countOf(choice, "exam");
+  const meetings = countOf(choice, "meeting");
+  const noun = (count: number, one: string, many: string) => `${inWords(count)} ${count === 1 ? one : many}`;
+  const head = `The ${yearLabel(choice.year.startYear)} calendar${choice.state === "current" ? "" : ", as the school has published it,"}`;
+  return `${head} day by day: ${noun(exams, "assessment window", "assessment windows")}, ${noun(meetings, "parent–teacher meeting", "parent–teacher meetings")}, the holidays and every celebration in between. The school confirms the dates for each new year.`;
+}
 
 const [latestTen] = classTenResults;
 
@@ -92,15 +110,6 @@ const moments: StoryMoment[] = dayMoments.map(({ photo, ...moment }) => ({
   ...moment,
   image: photo ? picture(photo) : undefined,
 }));
-
-
-function calendarLink() {
-  const calendar = academicDocuments.find((document) => document.ref === "C2");
-  if (!calendar) throw new Error("The academic calendar (C2) is missing from the disclosure list.");
-  return encodeFile(calendar.file);
-}
-
-const calendarHref = calendarLink();
 
 /** Parent comments split into plain words and themed phrases, ready for the client component. */
 const voices: VoiceView[] = parentVoices.map((voice) => ({ name: voice.name, parts: voiceParts(voice) }));
@@ -214,6 +223,7 @@ const filmRows = [
 ];
 
 export default function HomePage() {
+  const calendar = calendarFor(todayInIndia());
   return (
     <>
       <section className="hero" aria-labelledby="home-title">
@@ -267,8 +277,8 @@ export default function HomePage() {
               <Words text="Where would your child start?" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              Four stages, from the Children&apos;s Hut to the board years, with the age to start, what is taught and how
-              the day ends.
+              Four stages, from the Children&apos;s Hut to the board years, with the age to start, what is taught and how the day
+              ends.
             </p>
           </div>
           <StageRow stages={stagePanels} />
@@ -302,8 +312,8 @@ export default function HomePage() {
               <Words text="Three parts to every week" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              The school plans learning around Studies, Skills and Sports. Its aim, in its own words, is for students to
-              be life relevant, industry relevant, family relevant and self-relevant.
+              The school plans learning around Studies, Skills and Sports. Its aim, in its own words, is for students to be life
+              relevant, industry relevant, family relevant and self-relevant.
             </p>
           </div>
           <StrandRows strands={strands} />
@@ -317,11 +327,10 @@ export default function HomePage() {
               <Words text="The school year, month by month" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              The 2025–26 calendar, day by day: six assessment windows, six parent–teacher meetings, the holidays
-              and every celebration in between. The school confirms the dates for each new year.
+              {calendarLead(calendar)}
             </p>
           </div>
-          <YearCalendar months={calendarMonths} calendarHref={calendarHref} />
+          <YearCalendar choice={calendar} />
         </div>
       </section>
 
@@ -369,8 +378,8 @@ export default function HomePage() {
           </h2>
           <div {...reveal("rise")}>
             <p className="lead">
-              Sports days, the band, dance on the ACE stage, science expos, chess and silambam. Every photograph on this
-              site was taken at ARISE.
+              Sports days, the band, dance on the ACE stage, science expos, chess and silambam. Every photograph on this site was
+              taken at ARISE.
             </p>
             <ul className="film-links">
               <li>
@@ -425,12 +434,12 @@ export default function HomePage() {
             </h2>
             <div className="prose mt-6" {...reveal("rise")}>
               <p>
-                A. Abdul Azeem and A. Raziya Begum started the school with the aim of educating ordinary families, and
-                the A.R. Educational Trust ran it as A.R. Matriculation School.
+                A. Abdul Azeem and A. Raziya Begum started the school with the aim of educating ordinary families, and the A.R.
+                Educational Trust ran it as A.R. Matriculation School.
               </p>
               <p>
-                After more than three and a half decades, it took its present name, ARISE International School of
-                Excellence, in 2023.
+                After more than three and a half decades, it took its present name, ARISE International School of Excellence, in
+                2023.
               </p>
             </div>
             <p className="mt-7">

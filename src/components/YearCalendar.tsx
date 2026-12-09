@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { calendarYear, yearKinds, yearNotes, type YearDay, type YearMonth } from "@/content/year";
+import { yearKinds, yearLabel, type CalendarChoice, type YearDay } from "@/content/year";
+import { encodeFile } from "@/content/disclosure";
 import { newTabFor } from "@/lib/links";
 import { reveal } from "@/lib/motion";
 
@@ -42,9 +43,19 @@ function DateChip({ day }: { day: YearDay }) {
  * not say whether school is closed. Each leaf's cover lifts away as it comes into view (CSS);
  * without motion the leaves are simply there.
  */
-export function YearCalendar({ months, calendarHref }: { months: YearMonth[]; calendarHref: string }) {
+export function YearCalendar({ choice }: { choice: CalendarChoice }) {
+  const { year, state, others } = choice;
+  const label = yearLabel(year.startYear);
+  const calendarHref = encodeFile(year.pdf);
   return (
     <div className="year-board">
+      {state !== "current" && (
+        <p className="year-status">
+          {state === "ended"
+            ? `The latest calendar the school has published is ${label}. The ${yearLabel(year.startYear + 1)} calendar will appear here once the school publishes it.`
+            : `The ${label} school year has not begun yet.`}
+        </p>
+      )}
       <ul className="year-key" aria-label="Key to the calendar">
         {yearKinds.map((kind) => (
           <li key={kind.kind} data-kind={kind.kind}>
@@ -55,7 +66,7 @@ export function YearCalendar({ months, calendarHref }: { months: YearMonth[]; ca
       </ul>
 
       <ol className="year-leaves">
-        {months.map((month, index) => {
+        {year.months.map((month, index) => {
           const { name, year } = nameOf(month.month);
           return (
             <li key={month.month} className="year-leaf" style={{ "--i": index } as CSSProperties} {...reveal("leaf")}>
@@ -80,14 +91,25 @@ export function YearCalendar({ months, calendarHref }: { months: YearMonth[]; ca
 
       <div className="calendar-notes">
         <ul>
-          {yearNotes.map((note) => (
+          {year.notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
         </ul>
-        <a href={calendarHref} className="link-arrow" {...newTabFor(calendarHref)}>
-          The {calendarYear} calendar in full (PDF)
-          <span className="sr-only">, opens in a new tab</span>
-        </a>
+        <div className="calendar-links">
+          <a href={calendarHref} className="link-arrow" {...newTabFor(calendarHref)}>
+            The {label} calendar in full (PDF)
+            <span className="sr-only">, opens in a new tab</span>
+          </a>
+          {others.map((other) => {
+            const href = encodeFile(other.pdf);
+            return (
+              <a key={other.startYear} href={href} className="link-arrow" {...newTabFor(href)}>
+                The {yearLabel(other.startYear)} calendar (PDF)
+                <span className="sr-only">, opens in a new tab</span>
+              </a>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

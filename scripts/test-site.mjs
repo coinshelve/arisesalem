@@ -719,6 +719,50 @@ async function interaction() {
     await context.close();
   });
 
+  await scenario("content", "the calendar follows the school year and says so when the year now running is not published", async () => {
+    // The rule that picks the calendar, on the days that matter: a school year runs 1 June to 31 May.
+    const { pickCalendar, yearLabel } = await import("../src/content/year.ts");
+    const years = [2025, 2026].map((startYear) => ({ startYear, pdf: "/x.pdf", notes: [], months: [] }));
+    const pick = (list, day) => {
+      const choice = pickCalendar(list, day);
+      return `${yearLabel(choice.year.startYear)} ${choice.state}`;
+    };
+    const rule = [
+      pick(years, "2026-05-31") === "2025–26 current",
+      pick(years, "2026-06-01") === "2026–27 current",
+      pick(years, "2027-05-31") === "2026–27 current",
+      pick(years, "2027-06-01") === "2026–27 ended",
+      pick(years.slice(0, 1), "2026-06-01") === "2025–26 ended",
+      pick(years.slice(0, 1), "2025-05-31") === "2025–26 upcoming",
+    ];
+    // The page: the year in the sentence, the key and the PDF link agree, and the notice shows exactly when it should.
+    const { context, page } = await open();
+    await visit(page, "/");
+    const shown = await page.evaluate(() => {
+      const lead = document.querySelector("#year-title")?.closest(".head-split")?.querySelector(".lead")?.textContent ?? "";
+      const link = [...document.querySelectorAll(".calendar-links a")].map((a) => a.textContent ?? "");
+      return {
+        label: /The (\d{4}–\d{2}) calendar/.exec(lead)?.[1] ?? "",
+        published: lead.includes("as the school has published it"),
+        notice: document.querySelector(".year-status")?.textContent ?? "",
+        link,
+        firstMonth: document.querySelector(".year-leaf .leaf-year")?.textContent ?? "",
+      };
+    });
+    check(
+      "content",
+      "the calendar follows the school year and says so when the year now running is not published",
+      rule.every(Boolean) &&
+        shown.label !== "" &&
+        shown.link[0]?.includes(shown.label) &&
+        shown.firstMonth === shown.label.slice(0, 4) &&
+        Boolean(shown.notice) === shown.published &&
+        (!shown.published || shown.notice.includes(shown.label)),
+      JSON.stringify({ rule, shown }),
+    );
+    await context.close();
+  });
+
   await scenario("content", "the class finder lists every class and places a date of birth", async () => {
     const { context, page } = await open();
     await visit(page, "/");

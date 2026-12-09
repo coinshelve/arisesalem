@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "images": "node scripts/build-images.mjs",
+    "new-year": "node scripts/new-year.mjs",
     "test:site": "node scripts/test-site.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },

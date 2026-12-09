@@ -70,7 +70,7 @@ confirmation is `docs/content-register.md`.
 | Address, phone numbers, email, office hours, portal links, social links | `src/content/school.ts` |
 | Ages for admission, admission steps, documents, fees summary | `src/content/admissions.ts` |
 | Bell times and the school day story | `src/content/schoolDay.ts` |
-| The school year (every dated day of the latest published calendar) | `src/content/year.ts` |
+| The school year (every dated day, one file per year; the page picks the year by today's date) | `src/content/calendars/`, see `docs/new-school-year.md` |
 | Stages, subjects and streams | `src/content/academics.ts` |
 | Sport, clubs, arts and events | `src/content/life.ts` |
 | Disclosure documents, board results, staffing | `src/content/disclosure.ts` |
@@ -81,12 +81,13 @@ confirmation is `docs/content-register.md`.
 
 Each year, when the school publishes the new handbook and calendar:
 
-1. Replace `C2. Annual Academic Calendar.pdf` (and the fee structure `C1`) in `public/assets/pdf/newpdf/`
-   with the new files, keeping the file names.
-2. Update `src/content/year.ts`, `src/content/schoolDay.ts` and `src/content/admissions.ts`, and the
-   year in the calendar lead on the home page (`src/app/page.tsx`).
-3. Update the board results in `src/content/disclosure.ts` when the CBSE results are out.
-4. Run `npm run build` and `npm run test:site`.
+1. Add the new year's calendar: `npm run new-year -- 2027` (for 2027–28), fill in the file, add it
+   to the list in `src/content/calendars/index.ts`. The home page switches to it on 1 June by itself,
+   and until a new calendar is added it says so. Step by step in `docs/new-school-year.md`.
+2. Replace the fee structure `C1` in `public/assets/pdf/newpdf/` with the new file, keeping the name.
+3. Update `src/content/schoolDay.ts` and `src/content/admissions.ts`.
+4. Update the board results in `src/content/disclosure.ts` when the CBSE results are out.
+5. Run `npm run build` and `npm run test:site`.
 
 Writing rules used across the site: plain, specific sentences; no em dashes; no slogans or
 motivational lines; no captions under photographs; no figures the school has not published.
