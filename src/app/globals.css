@@ -1223,6 +1223,25 @@
     right: 0;
   }
 
+  /* Leaves lie half a pixel apart, and where depth cannot tell them apart a caption on a leaf below
+     shows through the one above (the stray "C" beside "Physics lab"). A caption is therefore drawn only
+     while its page is the top one of its stack, fading out as the pages above it pile up. */
+  .book-front .book-caption {
+    opacity: clamp(0, 2 - (var(--leaf) - var(--book-page)), 1);
+  }
+
+  .book-back .book-caption {
+    opacity: clamp(0, 2 - (var(--book-page) - var(--leaf)), 1);
+  }
+
+  .book-lower > .book-top .book-caption {
+    opacity: clamp(0, 1 - (var(--leaves) - var(--book-page)), 1);
+  }
+
+  .book-upper > .book-bottom .book-caption {
+    opacity: clamp(0, 2 - var(--book-page), 1);
+  }
+
   .cube:not([data-photos]) .book-caption {
     display: none;
   }
