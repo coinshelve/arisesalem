@@ -238,10 +238,10 @@ export default function HomePage() {
               <Words text="Learning in" />
             </span>{" "}
             <span className="title-line title-key">
-              <Words text="three" offset={2} />
+              <Words text="Three" offset={2} />
             </span>{" "}
             <span className="title-line">
-              <Words text="dimensions." offset={3} />
+              <Words text="Dimensions." offset={3} />
             </span>
           </h1>
           <p className="hero-line" data-cube-words>
