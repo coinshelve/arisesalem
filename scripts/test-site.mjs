@@ -470,7 +470,11 @@ async function interaction() {
       return { width: image.clientWidth, height: image.clientHeight, view: innerHeight };
     });
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(200);
+    // Closing puts focus back on the photograph that opened the viewer; the dialog's close event
+    // then moves it to the one last viewed. On a busy page that event can take a while to run.
+    await page
+      .waitForFunction(() => document.activeElement?.getAttribute("data-shot") === "1", null, { timeout: 2000 })
+      .catch(() => {});
     const focus = await page.evaluate(() => document.activeElement?.getAttribute("data-shot"));
     check("keyboard", "gallery viewer works from the keyboard", first.includes("1 of") && second.includes("2 of"), `${first} / ${second}`);
     check("keyboard", "gallery photograph fits the screen", size.height > 200 && size.height < size.view, JSON.stringify(size));

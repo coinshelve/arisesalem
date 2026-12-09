@@ -16,6 +16,7 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 | Lighthouse performance as a phone | 78 to 94 (home page median 78) before the school year and class finder were redesigned; the redesign measured faster than the old sections under the same conditions. See "Speed" |
 | Layout shift (CLS) | 0.000 on every local run. The deployed home page showed 0.063 to 0.066 as a phone (a late font re-wrapping the opening heading); fixed, see "Speed" |
 | Requests to other sites when a page loads | None. The maps load once they are on the screen, a video once it is started |
+| Deployed copy (<https://arisesalem-eta.vercel.app>) | Site test 915 of 916 (one connection reset, not repeated in six reloads); Lighthouse as a phone 69 on the home page (median of five, 43 to 92 with the laptop's speed), 94 on the gallery; 96 on a desktop. See "Deployed copy" |
 
 ## Site test
 
@@ -204,4 +205,43 @@ them with `npm run screenshots -- / /admissions` and so on; they are written as 
 
 ## Deployed copy
 
-To be added here once the site is live on Vercel.
+The site is live on Vercel at <https://arisesalem-eta.vercel.app>, deployed from the command line
+on 9 December 2026 from commit `e01c0fb`; the school's own domain is not connected yet. That
+address answers every request with `X-Robots-Tag: noindex`, so it stays out of search results
+until the domain moves, and Lighthouse's SEO check fails there for that reason (it scored 69 for
+SEO on this address earlier in the day). On arisesalem.com the header is not sent. The other
+security headers are in place, with Vercel's `Strict-Transport-Security` added.
+
+- **Site test against the deployed copy**: 915 of 916 checks passed on the final run, which found
+  one more link to check than the other runs (all 217 links passed). Its one failure was a single
+  connection reset while the enquiry page loaded a file; loaded six more times, the page made 57
+  requests each time with no failure and no console error. The run before it passed 914 of 915:
+  closing the gallery viewer did return focus to the photograph last viewed, but the test looked 200
+  ms after Escape, before the page, still busy, had run the dialog's close event. Timed on its own
+  four times, focus reached that photograph 8 to 15 ms after Escape. The test now waits up to 2 s
+  for focus to settle and still fails if it never gets there.
+- **The redesigned sections**: the home page carries the ten calendar leaves (Gandhi Jayanthi on
+  2 October among them) and the birth-year map, and the admissions page carries the map. The home
+  page's HTML is 55 KB with Brotli.
+
+Lighthouse on the deployed copy, the afternoon of 9 December, performance only (accessibility,
+best practices and SEO were measured on the local build above):
+
+| Page | Run as | Runs | Performance | FCP | LCP | TBT | CLS | Laptop speed (benchmark index) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | phone | 5 | 69 (43–92) | 2.0 s | 4.0 s | 600 ms | 0 (0 to 0.002) | 951 to 2,149 |
+| `/admissions` | phone | 2 | 74 and 89 | 1.5 s | 2.5 to 2.7 s | 350 to 1,050 ms | 0 | 914 and 1,265 |
+| `/gallery` | phone | 1 | 94 | 1.6 s | 2.0 s | 220 ms | 0 | 1,163 |
+| `/` | desktop | 1 | 96 | 0.7 s | 0.8 s | 10 ms | 0 | 815 |
+
+For the home page the table gives the median of five runs and, in brackets, the range. The phone
+score follows the laptop's speed more than anything on the page: the one run with the laptop at
+full speed (benchmark index 2,149) scored 92, and the runs near 1,000 scored 58 to 70. The rest is
+the work described under "Speed": styling and laying out a long page, then hydrating it, which took
+2.1 to 4.7 s of main-thread time per load on the home page against about 1 s on the admissions
+page.
+
+Before this deployment the deployed home page scored 73 to 85 as a phone, with the layout shift of
+0.063 to 0.066 described under "Speed"; it is now 0 to 0.002, the late font only nudging letters
+within the fixed lines. One earlier run of the gallery scored 35 because of a single 10-second task
+that Lighthouse could not attribute to any script; run again on this deployment it scored 94.
