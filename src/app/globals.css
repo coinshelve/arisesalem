@@ -3502,6 +3502,570 @@
   .notice-ok {
     border-left-color: var(--color-green-ink);
   }
+
+  /* ---- The guided enquiry form, on its own page and in the pop-up ---- */
+  .flow {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  .flow-rail {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  /* A bar that fills as the steps are done. Decorative: the step list says the same in words. */
+  .flow-progress {
+    height: 0.375rem;
+    background: var(--color-rule);
+  }
+
+  .flow-progress::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--color-yellow);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left center;
+    transition: transform var(--ui) var(--ease);
+  }
+
+  .flow-steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flow-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    align-items: center;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.45rem 0.7rem;
+    border: 2px solid var(--color-rule);
+    background: var(--color-white);
+    color: var(--color-ink);
+    text-align: left;
+    transition:
+      background-color var(--fast) var(--ease),
+      border-color var(--fast) var(--ease);
+  }
+
+  .flow-step:not(:disabled):hover {
+    border-color: var(--color-blue);
+  }
+
+  .flow-step:disabled {
+    cursor: default;
+  }
+
+  .flow-step-n {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background: var(--color-mist);
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+
+  .flow-step-name {
+    font-weight: 700;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+
+  .flow-step-value {
+    display: none;
+    grid-column: 2;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-state="now"] .flow-step {
+    border-color: var(--color-blue);
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  [data-state="now"] .flow-step-n {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  [data-state="done"] .flow-step-n {
+    background: var(--color-leaf);
+    color: var(--color-ink);
+  }
+
+  [data-state="next"] .flow-step {
+    color: var(--color-muted);
+    border-style: dashed;
+  }
+
+  /* Phones keep only the step names; the pop-up shows each answer beside the list from tablet width up. */
+  .flow-step-value:not(:empty) {
+    display: none;
+  }
+
+  .flow-direct {
+    font-size: 0.9375rem;
+  }
+
+  .flow-form {
+    min-width: 0;
+  }
+
+  .flow-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--color-blue);
+  }
+
+  .flow-title:focus,
+  .flow-step-title:focus {
+    outline: none;
+  }
+
+  .flow-body {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  .flow-step-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* Choices drawn as blocks. The radio button is still there for keyboards and screen readers. */
+  .chip-sets {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .chip-set {
+    --cell: var(--color-blue);
+    --cell-ink: var(--color-white);
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .chip-set[data-stage="early"] {
+    --cell: var(--color-yellow);
+    --cell-ink: var(--color-ink);
+  }
+
+  .chip-set[data-stage="primary"] {
+    --cell: var(--color-leaf);
+    --cell-ink: var(--color-ink);
+  }
+
+  .chip-set[data-stage="secondary"] {
+    --cell: var(--color-blue);
+    --cell-ink: var(--color-white);
+  }
+
+  .chip-set[data-stage="senior"] {
+    --cell: var(--color-burgundy);
+    --cell-ink: var(--color-white);
+  }
+
+  .chip-stage {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .chip {
+    --cell: var(--color-blue);
+    --cell-ink: var(--color-white);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 2px solid var(--cell);
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color var(--fast) var(--ease),
+      color var(--fast) var(--ease),
+      border-color var(--fast) var(--ease);
+  }
+
+  .chip:hover {
+    background: var(--color-mist);
+  }
+
+  .chip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .chip:has(input:checked),
+  .chip[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--cell);
+    color: var(--cell-ink);
+    font-weight: 700;
+  }
+
+  .chip:has(input:focus-visible),
+  .chip:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .enquiry-dialog .chip:has(input:focus-visible) {
+    outline-color: var(--color-blue);
+  }
+
+  .chip-day {
+    flex-direction: column;
+    gap: 0;
+    min-width: 3.75rem;
+    padding: 0.35rem 0.5rem;
+    --cell: var(--color-blue);
+    --cell-ink: var(--color-white);
+  }
+
+  .chip-day-week,
+  .chip-day-month {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .chip-day-number {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  .flow-birth {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1rem 1.1rem;
+    background: var(--color-mist);
+    border-left: 4px solid var(--color-yellow);
+  }
+
+  .flow-birth label {
+    font-weight: 700;
+  }
+
+  .flow-birth .input {
+    max-width: 14rem;
+  }
+
+  .flow-summary {
+    display: grid;
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .flow-summary > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .flow-summary dt {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .flow-summary dd {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .flow-change button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-inline: 0.25rem;
+  }
+
+  .flow-preview {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .flow-preview-label {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  .flow-preview-text {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    background: var(--color-mist);
+    border-left: 4px solid var(--color-blue);
+    font: inherit;
+    font-size: 0.9375rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .flow-actions {
+    padding-top: 0.25rem;
+  }
+
+  /* In the pop-up the buttons stay at the bottom edge while the step scrolls beneath them */
+  .flow[data-variant="dialog"] .flow-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-block: 0.9rem 1.1rem;
+    background: var(--color-white);
+  }
+
+  .flow-done {
+    display: grid;
+    gap: 0;
+    justify-items: start;
+  }
+
+  .flow-tick {
+    margin-bottom: 0.75rem;
+    color: var(--color-green-ink);
+  }
+
+  /* From tablet width the pop-up puts the step list beside the form, on a blue panel. */
+  @media (min-width: 48rem) {
+    .flow[data-variant="dialog"] {
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+      gap: 0;
+      align-items: stretch;
+    }
+
+    .flow[data-variant="dialog"] .flow-rail {
+      padding: 1.75rem 1.25rem;
+      background: var(--color-blue);
+      color: var(--color-white);
+      align-content: start;
+      gap: 1.25rem;
+    }
+
+    .flow[data-variant="dialog"] .flow-progress {
+      background: var(--color-blue-deep);
+    }
+
+    .flow[data-variant="dialog"] .flow-steps {
+      grid-auto-flow: row;
+      gap: 0.6rem;
+    }
+
+    .flow[data-variant="dialog"] .flow-step {
+      min-height: 4rem;
+      row-gap: 0.1rem;
+      border-color: var(--color-blue-tint);
+      background: transparent;
+      color: var(--color-white);
+    }
+
+    .flow[data-variant="dialog"] [data-state="now"] .flow-step {
+      border-color: var(--color-yellow);
+      background: var(--color-blue-deep);
+    }
+
+    .flow[data-variant="dialog"] [data-state="next"] .flow-step {
+      color: var(--color-soft);
+    }
+
+    .flow[data-variant="dialog"] .flow-step-value:not(:empty) {
+      display: block;
+    }
+
+    .flow[data-variant="dialog"] .flow-step-value {
+      color: var(--color-yellow-tint);
+    }
+
+    .flow[data-variant="dialog"] .flow-direct a {
+      color: var(--color-white);
+    }
+
+    .flow[data-variant="dialog"] .flow-form {
+      padding: 1.75rem clamp(1.25rem, 3vw, 2.25rem) 0;
+    }
+
+    .flow[data-variant="page"] .flow-step-value:not(:empty) {
+      display: block;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .flow[data-variant="page"] .flow-step-value:not(:empty) {
+      display: block;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .flow[data-variant="dialog"] .flow-rail {
+      padding: 0;
+    }
+
+    .flow[data-variant="dialog"] .flow-direct {
+      display: none;
+    }
+
+    .flow[data-variant="dialog"] .flow-form {
+      padding: 0;
+    }
+
+    .flow-step-n {
+      display: none;
+    }
+
+    .flow-step {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 2.75rem;
+      padding-inline: 0.5rem;
+    }
+
+    .flow-step-name {
+      font-size: 0.8125rem;
+      text-align: center;
+    }
+  }
+
+  /* The pop-up */
+  .enquiry-dialog {
+    width: min(100% - 2rem, 62rem);
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-top: 6px solid var(--color-yellow);
+    background: var(--color-white);
+    color: var(--color-ink);
+    overflow: hidden;
+  }
+
+  .enquiry-dialog[open] {
+    display: block;
+  }
+
+  .enquiry-dialog::backdrop {
+    background: rgb(14 31 56 / 0.85);
+  }
+
+  .enquiry-card {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: calc(100dvh - 2rem - 6px);
+  }
+
+  .enquiry-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-white);
+  }
+
+  .enquiry-bar-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-blue);
+  }
+
+  .enquiry-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 2px solid var(--color-blue);
+    color: var(--color-blue);
+    font-weight: 700;
+    transition:
+      background-color var(--fast) var(--ease),
+      color var(--fast) var(--ease);
+  }
+
+  .enquiry-close:hover {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  .enquiry-dialog :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+
+  .enquiry-dialog .flow-rail :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+
+  .enquiry-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .enquiry-loading {
+    padding: 3rem 2rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  /* On a phone the pop-up is a sheet from the bottom edge, with the page still showing above it. */
+  @media (max-width: 47.99rem) {
+    .enquiry-dialog {
+      width: 100%;
+      max-height: 94dvh;
+      margin: auto 0 0;
+    }
+
+    .enquiry-card {
+      max-height: calc(94dvh - 6px);
+    }
+
+    .enquiry-scroll {
+      padding: 1rem 1.25rem 0;
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- motion */
@@ -3523,6 +4087,39 @@
   from {
     opacity: 0;
     transform: translateY(-0.75rem);
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0.001;
+    transform: translateX(1.5rem);
+  }
+}
+
+@keyframes step-back {
+  from {
+    opacity: 0.001;
+    transform: translateX(-1.5rem);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(2rem);
+  }
+}
+
+@keyframes draw-tick {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+
+@keyframes chip-pick {
+  from {
+    transform: scale(0.94);
   }
 }
 
@@ -3699,6 +4296,33 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
+
+  /* The form: each step slides in from the side it came from, the pop-up rises into place */
+  [data-motion] .flow-body {
+    animation: step-in var(--ui) var(--ease-out) backwards;
+  }
+
+  [data-motion] .flow-body[data-direction="back"] {
+    animation-name: step-back;
+  }
+
+  [data-motion] .enquiry-dialog[open] {
+    animation: sheet-in 360ms var(--ease-out) backwards;
+  }
+
+  [data-motion] .enquiry-dialog[open]::backdrop {
+    animation: fade-in 280ms var(--ease) backwards;
+  }
+
+  [data-motion] .flow-tick path {
+    stroke-dasharray: 60;
+    animation: draw-tick 520ms var(--ease-out) 120ms backwards;
+  }
+
+  [data-motion] .chip:has(input:checked),
+  [data-motion] .chip[aria-pressed="true"] {
+    animation: chip-pick 220ms var(--ease-out);
+  }
   /* Waiting to be revealed */
   [data-motion] [data-reveal="rise"]:not([data-revealed]),
   [data-motion] [data-reveal="stagger"]:not([data-revealed]) > * {

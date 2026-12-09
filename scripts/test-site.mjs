@@ -82,10 +82,27 @@ async function api(url, body, headers = {}) {
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 
-async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG" } = {}) {
+/**
+ * Walks the guided form from its first step. `through` says where to stop: "details" leaves the
+ * reader on the details step with everything filled in, otherwise it ends on the last step with
+ * the agreement ticked, ready to send. A visit asks for a day first, so it picks the first open day.
+ */
+async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG", visit = false, contact, through } = {}) {
+  const next = async () => {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.waitForTimeout(120);
+  };
+  await page.getByRole("radio", { name: grade, exact: true }).check();
+  await next();
+  if (visit) {
+    await page.locator(".chip-day").first().click();
+    await next();
+  }
   await page.getByLabel("Parent or guardian name").fill(name);
   await page.getByLabel("Phone number").fill(phone);
-  await page.getByLabel("Grade your child would join").selectOption(grade);
+  if (contact) await page.getByRole("radio", { name: contact, exact: true }).check();
+  if (through === "details") return;
+  await next();
   await page.getByRole("checkbox").check();
 }
 
@@ -363,16 +380,27 @@ async function forms() {
   await scenario("forms", "empty submission explains each problem", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/enquiry");
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
-    await page.getByText("Please check 4 details.").waitFor({ timeout: 5000 });
-    const state = await page.evaluate(() => ({
-      focused: document.activeElement?.className.includes("notice-error"),
-      invalid: [...document.querySelectorAll('[aria-invalid="true"]')].map((n) => n.getAttribute("name")),
-    }));
-    check("forms", "empty submission explains each problem", state.invalid.length === 4, state.invalid.join(", "));
-    check("forms", "focus moves to the error summary", state.focused);
+    // Step one needs a class.
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
+    check("forms", "the first step says which class is missing", (await page.locator("#enquiry-grade-error").count()) === 1);
+    check("forms", "focus moves to the error summary", await page.evaluate(() => document.activeElement?.className.includes("notice-error")));
+    await page.locator(".notice-error a").first().click();
+    check("forms", "error links move focus to the field", await page.evaluate(() => document.activeElement?.id === "enquiry-grade"));
+    // Step two needs a name and a number.
+    await page.getByRole("radio", { name: "LKG", exact: true }).check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByLabel("Parent or guardian name").waitFor();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByText("Please check 2 details.").waitFor({ timeout: 5000 });
+    const invalid = await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map((n) => n.getAttribute("name")));
+    check("forms", "empty submission explains each problem", invalid.join() === "parentName,phone", invalid.join(", "));
     await page.getByRole("link", { name: "Enter your name." }).click();
     check("forms", "error links move focus to the field", await page.evaluate(() => document.activeElement?.getAttribute("name") === "parentName"));
+    // A wrong phone number is flagged as soon as the reader leaves the field.
+    await page.getByLabel("Phone number").fill("12");
+    await page.getByLabel("Parent or guardian name").focus();
+    check("forms", "a field is checked when the reader leaves it", (await page.getByLabel("Phone number").getAttribute("aria-invalid")) === "true");
     await context.close();
   });
 
@@ -395,32 +423,203 @@ async function forms() {
     await context.close();
   });
 
+  await scenario("forms", "a link from the class finder chooses the class on the form page", async () => {
+    const { context, page, problems } = await open();
+    await visit(page, "/admissions/enquiry?grade=UKG");
+    check("forms", "a link from the class finder chooses the class on the form page", (await page.getByRole("radio", { name: "UKG", exact: true }).isChecked()) && problems.length === 0, problems.join("; "));
+    await context.close();
+  });
+
   await scenario("forms", "email contact needs an email address", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/enquiry");
-    await fillEnquiry(page);
-    await page.getByRole("radio", { name: "Email" }).check();
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
+    await fillEnquiry(page, { through: "details", contact: "Email" });
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
-    check("forms", "email contact needs an email address", (await page.getByLabel("Email (optional)").getAttribute("aria-invalid")) === "true");
+    check("forms", "email contact needs an email address", (await page.locator("#enquiry-email").getAttribute("aria-invalid")) === "true");
     await context.close();
   });
 
   await scenario("forms", "visit day cannot be a Sunday or in the past", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/schedule-visit");
-    await fillEnquiry(page);
+    await page.getByRole("radio", { name: "LKG", exact: true }).check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByLabel("Day you would like to visit").waitFor();
     const sunday = new Date();
     sunday.setUTCDate(sunday.getUTCDate() + ((7 - sunday.getUTCDay()) % 7 || 7));
     await page.getByLabel("Day you would like to visit").fill(sunday.toISOString().slice(0, 10));
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     const sundayError = await page.locator("#enquiry-visitDate-error").textContent();
     await page.getByLabel("Day you would like to visit").fill("2020-01-06");
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.waitForTimeout(200);
     const pastError = await page.locator("#enquiry-visitDate-error").textContent();
     check("forms", "visit day cannot be a Sunday or in the past", sundayError.includes("Sundays") && pastError.includes("later day"), `${sundayError} / ${pastError}`);
     await context.close();
+  });
+}
+
+/* ------------------------------------------------------------------- pop-up */
+/** Every link to the enquiry or visit page opens the form in place, so nobody is sent away from what they were reading. */
+async function popup() {
+  const dialogOpen = "dialog.enquiry-dialog[open]";
+  const opener = (page) => page.locator("main").getByRole("link", { name: "Schedule a visit" }).first();
+
+  await scenario("pop-up", "a visit link opens the form in place and Escape closes it", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    const link = opener(page);
+    check("pop-up", "links still point at the form pages without JavaScript", (await link.getAttribute("href")) === "/admissions/schedule-visit");
+    await link.click();
+    await page.locator(`${dialogOpen} .flow-title`).waitFor({ timeout: 5000 });
+    const state = await page.evaluate(() => ({
+      url: location.pathname,
+      modal: document.querySelector("dialog.enquiry-dialog").matches(":modal"),
+      locked: document.documentElement.style.overflow,
+      title: document.querySelector("dialog.enquiry-dialog h2")?.textContent,
+      focus: document.activeElement?.closest("dialog") !== null,
+    }));
+    check("pop-up", "the form opens on the same page, as a modal, with the page behind it locked", state.url === "/" && state.modal && state.locked === "hidden" && state.title === "Schedule a campus visit", JSON.stringify(state));
+    check("pop-up", "focus moves into the pop-up", state.focus);
+    check("pop-up", "the close button is in view", await page.locator(".enquiry-close").isVisible());
+    await page.keyboard.press("Escape");
+    await page.locator(dialogOpen).waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+    const closed = await page.evaluate(() => ({
+      open: document.querySelector("dialog.enquiry-dialog")?.open ?? false,
+      url: location.pathname,
+      locked: document.documentElement.style.overflow,
+      back: document.activeElement?.getAttribute("href"),
+    }));
+    check("pop-up", "Escape closes it, frees the page and returns focus to the link", !closed.open && closed.url === "/" && closed.locked === "" && closed.back === "/admissions/schedule-visit", JSON.stringify(closed));
+    await context.close();
+  });
+
+  await scenario("pop-up", "the close button, the dimmed page and the Back button close it", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector("dialog.enquiry-dialog")?.open);
+    check("pop-up", "the close button closes it", (await page.evaluate(() => location.pathname)) === "/");
+    const entries = await page.evaluate(() => history.length);
+
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    await page.mouse.click(8, 400);
+    await page.waitForFunction(() => !document.querySelector("dialog.enquiry-dialog")?.open);
+    check("pop-up", "pressing the dimmed page closes it", true);
+
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector("dialog.enquiry-dialog")?.open);
+    check("pop-up", "the browser Back button closes it and stays on the page", (await page.evaluate(() => location.pathname)) === "/");
+    const after = await page.evaluate(() => history.length);
+    check("pop-up", "opening and closing leaves no extra stops in the history", after <= entries + 1, `${entries} then ${after}`);
+    await context.close();
+  });
+
+  await scenario("pop-up", "focus stays inside the pop-up", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    let outside = 0;
+    for (let i = 0; i < 45; i += 1) {
+      await page.keyboard.press("Tab");
+      // Past the last control the browser's own toolbar takes focus, which shows here as the page body.
+      if (!(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.closest("dialog.enquiry-dialog") !== null))) outside += 1;
+    }
+    check("pop-up", "Tab never leaves the open pop-up", outside === 0, `${outside} stops outside`);
+    await context.close();
+  });
+
+  await scenario("pop-up", "switching between enquiry and visit keeps the answers", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    await page.getByRole("radio", { name: "Grade 7", exact: true }).check();
+    await page.getByRole("radio", { name: "Ask about admission" }).check();
+    const title = await page.locator("dialog.enquiry-dialog h2").textContent();
+    const kept = await page.getByRole("radio", { name: "Grade 7", exact: true }).isChecked();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const steps = await page.locator(".flow-steps li").count();
+    check("pop-up", "switching to an enquiry keeps the class and drops the visit-day step", title === "Admission enquiry" && kept && steps === 3, `${title} ${kept} ${steps}`);
+    await context.close();
+  });
+
+  await scenario("pop-up", "a date of birth chooses the class", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    const now = new Date();
+    const start = now.getUTCMonth() >= 10 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+    await page.locator("#flow-birth").fill(`${start - 9}-03-15`);
+    const note = await page.locator("#flow-birth-note").innerText();
+    check("pop-up", "a date of birth chooses the class by the handbook's age rule", (await page.getByRole("radio", { name: "Grade 4", exact: true }).isChecked()) && note.includes("Grade 4"), note);
+    await context.close();
+  });
+
+  await scenario("pop-up", "the class finder's link opens it with the class chosen", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    const now = new Date();
+    const start = now.getUTCMonth() >= 10 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+    await page.locator(".finder input[type=date]").fill(`${start - 3}-08-02`);
+    await page.locator(".finder-answer a").click();
+    await page.locator(dialogOpen).waitFor();
+    check("pop-up", "the class finder's link opens it with Pre KG chosen", (await page.getByRole("radio", { name: "Pre KG", exact: true }).isChecked()) && (await page.evaluate(() => location.pathname)) === "/");
+    await context.close();
+  });
+
+  await scenario("pop-up", "it says nothing was sent when the site has no destination", async () => {
+    const { context, page } = await open();
+    let apiCalls = 0;
+    page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
+    await visit(page, "/contact");
+    await page.evaluate(() => {
+      window.__opened = [];
+      window.open = (url) => (window.__opened.push(String(url)), null);
+    });
+    await page.getByRole("link", { name: /Schedule a visit/i }).first().click();
+    await page.locator(dialogOpen).waitFor();
+    await fillEnquiry(page, { visit: true });
+    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
+    await page.getByText("Not sent yet").waitFor({ timeout: 5000 });
+    const opened = await page.evaluate(() => window.__opened[0] ?? "");
+    check("pop-up", "it hands over to WhatsApp and says nothing has been sent", apiCalls === 0 && opened.includes("Preferred+day") === false && decodeURIComponent(opened).includes("Preferred day:") && (await page.getByText("has reached the school").count()) === 0, opened.slice(0, 80));
+    await context.close();
+  });
+
+  await scenario("pop-up", "it fits a phone and passes the accessibility checks", async () => {
+    const { context, page } = await open({ viewport: { width: 360, height: 740 } });
+    await visit(page, "/");
+    await page.locator("main").getByRole("link", { name: "Schedule a visit" }).first().click();
+    await page.locator(dialogOpen).waitFor();
+    await page.waitForTimeout(300);
+    const fit = await page.evaluate(() => {
+      const box = document.querySelector("dialog.enquiry-dialog").getBoundingClientRect();
+      const close = document.querySelector(".enquiry-close").getBoundingClientRect();
+      return { left: box.left, right: box.right, bottom: box.bottom, width: innerWidth, height: innerHeight, closeVisible: close.top >= 0 && close.bottom <= innerHeight, overflow: document.querySelector(".enquiry-scroll").scrollWidth > document.querySelector(".enquiry-scroll").clientWidth };
+    });
+    check("pop-up", "on a 360 px phone it is a sheet that fits the screen", fit.left >= 0 && fit.right <= fit.width && fit.bottom <= fit.height + 1 && fit.closeVisible && !fit.overflow, JSON.stringify(fit));
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    check("pop-up", "no accessibility violations with the pop-up open (360px)", axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
+    await context.close();
+
+    const wide = await open();
+    await visit(wide.page, "/");
+    await wide.page.locator("main").getByRole("link", { name: "Schedule a visit" }).first().click();
+    await wide.page.locator(dialogOpen).waitFor();
+    await wide.page.getByRole("radio", { name: "Grade 4", exact: true }).check();
+    await wide.page.getByRole("button", { name: "Continue", exact: true }).click();
+    const axeWide = await new AxeBuilder({ page: wide.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+    check("pop-up", "no accessibility violations with the pop-up open (desktop)", axeWide.violations.length === 0, axeWide.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
+    await wide.context.close();
   });
 }
 
@@ -686,7 +885,7 @@ async function interaction() {
     await page.goto(`${base}/gallery/sports`, { waitUntil: "load" });
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));
     await page.goto(`${base}/admissions/enquiry`, { waitUntil: "load" });
-    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Continue on WhatsApp" }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
+    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Continue", exact: true }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
     await context.close();
   });
 
@@ -737,8 +936,9 @@ async function journeys() {
     await header(page).getByRole("link", { name: "Academics", exact: true }).click();
     await page.waitForURL(`${base}/academics`);
     await header(page).getByRole("link", { name: /Schedule a visit/i }).click();
-    await page.waitForURL(`${base}/admissions/schedule-visit`);
-    check("journeys", "1. CBSE school search: home, academics, visit", title.includes("CBSE") && (await page.getByLabel("Day you would like to visit").isVisible()), title);
+    await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor({ timeout: 5000 });
+    const staysPut = page.url() === `${base}/academics`;
+    check("journeys", "1. CBSE school search: home, academics, visit", title.includes("CBSE") && staysPut && (await page.getByRole("heading", { name: "Schedule a campus visit" }).isVisible()), `${title} ${page.url()}`);
     await context.close();
   });
 
@@ -748,9 +948,9 @@ async function journeys() {
     await page.locator("main").getByRole("link", { name: /Early Years/ }).first().click();
     await page.waitForURL(`${base}/academics/early-years`);
     await page.locator("main").getByRole("link", { name: /enquir/i }).first().click();
-    await page.waitForURL(`${base}/admissions/enquiry`);
-    const options = await page.getByLabel("Grade your child would join").locator("option").allTextContents();
-    check("journeys", "2. Parent of a young child: Early Years, enquiry", options.includes("Pre KG") && options.includes("LKG"));
+    await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor({ timeout: 5000 });
+    const options = await page.locator("dialog.enquiry-dialog").getByRole("radio").evaluateAll((nodes) => nodes.map((n) => n.value));
+    check("journeys", "2. Parent of a young child: Early Years, enquiry", page.url() === `${base}/academics/early-years` && options.includes("Pre KG") && options.includes("LKG"), page.url());
     await context.close();
   });
 
@@ -820,6 +1020,7 @@ if (deliveryOnly) {
   await pages();
   await server();
   await forms();
+  await popup();
   await interaction();
   await journeys();
 }

@@ -118,6 +118,13 @@ commits still hold the files, so keep this repository private.
 
 There is no database. The admission enquiry and visit forms work in one of two ways.
 
+Every "Schedule a visit", "Enquire" or class-finder link opens the same guided form as a pop-up on
+the page the parent is reading (`components/EnquiryDialog.tsx`), so nobody is sent to another page
+mid-read. The pop-up has a close button, closes with Escape, a press on the dimmed page or the
+browser Back button, and offers the choice between an enquiry and a visit. The two pages
+(`/admissions/enquiry`, `/admissions/schedule-visit`) hold the same form for search engines,
+shared links and visitors without JavaScript, and every link still points at them.
+
 **Without a destination (the default).** The forms check what the parent typed, then hand over to
 WhatsApp or email with the details filled in for the parent to send. The page says plainly that the
 website has not sent anything. Nothing is stored.
@@ -150,6 +157,11 @@ described in `.env.example`.
    branches get preview addresses. Without the connection, deploy from a checkout with
    `npx vercel deploy --prod --project arisesalem` (name the project: Vercel project names must be
    lowercase, and a checkout folder called `Arisesalem` would otherwise be refused).
+
+**Which address to use.** Vercel gives each project one production address, here
+<https://arisesalem-eta.vercel.app>. The plain `arisesalem.vercel.app` is not attached to the
+project and shows a 404 (`NOT_FOUND`); that is the wrong address, not a broken site. Connecting
+the school's own domain (arisesalem.com) removes the question.
 
 **Where it is now.** The Vercel project `arisesalem` serves the site at
 <https://arisesalem-eta.vercel.app>. It was deployed from the command line on 9 December 2026,

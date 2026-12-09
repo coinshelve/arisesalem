@@ -21,6 +21,15 @@ export const stageNames: Array<{ key: StageKey; name: string }> = [
   { key: "senior", name: "Senior Secondary" },
 ];
 
+/** The stage a class belongs to, from its name as the enquiry form lists it ("Pre KG", "Grade 4"). */
+export function stageOfGrade(grade: string): StageKey {
+  if (grade === "Pre KG" || grade === "LKG" || grade === "UKG") return "early";
+  const number = Number(grade.replace("Grade ", ""));
+  if (number <= 5) return "primary";
+  if (number <= 10) return "secondary";
+  return "senior";
+}
+
 export function classForAge(age: number) {
   if (age === 3) return "Pre KG";
   if (age === 4) return "LKG";

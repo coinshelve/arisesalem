@@ -8,7 +8,7 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 
 | Check | Result |
 | --- | --- |
-| Site test (`npm run test:site`) | 915 of 915 checks passed |
+| Site test (`npm run test:site`) | 936 of 936 checks passed |
 | Online delivery (`npm run test:site -- --delivery-only`, with a test webhook) | 4 of 4 checks passed |
 | Layout: 26 pages at 12 widths from 320 to 2560 px (312 page loads), then the home and admissions pages again after the redesign (24 loads) | No sideways scrolling, nothing cut off at the edge, no tap target under 24 px, no text under 12 px |
 | Lighthouse accessibility, best practices and SEO | 100 on every page, as a phone and on a desktop |
@@ -36,8 +36,13 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 - **Server**: security headers, and the enquiry API: it refuses another website's request, a body
   that is not JSON, the hidden field, a form sent too fast, invalid fields and repeated requests
   from one address, and it answers honestly when no destination is set.
-- **Forms**: the error summary, field messages, the visit-day rules, and the hand-over to WhatsApp
-  or email when nothing can be sent.
+- **Forms**: the guided steps, the error summary, field messages checked as a field is left, the
+  visit-day rules, and the hand-over to WhatsApp or email when nothing can be sent.
+- **Pop-up**: every link to the enquiry or visit page opens the form in place. Opening and closing
+  (the close button, Escape, the dimmed page and the browser Back button), focus going in and
+  returning to the link, Tab staying inside, switching between enquiry and visit, a date of birth
+  choosing the class, the class finder's link choosing Pre KG, the honest hand-over, and a 360 px
+  phone sheet with axe at both sizes.
 - **Keyboard**: the menu, the skip link, the gallery viewer, the parents' comments and the opening
   book all work from the keyboard.
 - **Content and motion**: the school year shows all ten months at once, every day dated, every
