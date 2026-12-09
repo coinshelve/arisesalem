@@ -16,7 +16,7 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 | Lighthouse performance as a phone | 78 to 94 (home page median 78) before the school year and class finder were redesigned; the redesign measured faster than the old sections under the same conditions. See "Speed" |
 | Layout shift (CLS) | 0.000 on every local run. The deployed home page showed 0.063 to 0.066 as a phone (a late font re-wrapping the opening heading); fixed, see "Speed" |
 | Requests to other sites when a page loads | None. The maps load once they are on the screen, a video once it is started |
-| Deployed copy (<https://arisesalem-eta.vercel.app>) | Site test 915 of 916 (one connection reset, not repeated in six reloads); Lighthouse as a phone 69 on the home page (median of five, 43 to 92 with the laptop's speed), 94 on the gallery; 96 on a desktop. See "Deployed copy" |
+| Deployed copy (<https://arisesalem-eta.vercel.app>) | After the pop-up form went live, site test 936 of 936. Before it, Site test 915 of 916 (one connection reset, not repeated in six reloads); Lighthouse as a phone 69 on the home page (median of five, 43 to 92 with the laptop's speed), 94 on the gallery; 96 on a desktop. See "Deployed copy" |
 
 ## Site test
 
