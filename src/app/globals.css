@@ -1,0 +1,3770 @@
+@import "tailwindcss";
+
+/*
+ * ARISE design system. See docs/design-system.md.
+ * Every colour comes from the school logo: its blue, maroon, green, lime and yellow, and the
+ * white it is printed on. Tints and shades of those five give text, rules and depth. No other
+ * hue, no cream and no grey is used.
+ */
+@theme {
+  --color-*: initial;
+  /* The logo, as sampled */
+  --color-blue: #134a8b;
+  --color-burgundy: #590000;
+  --color-green: #19a601;
+  --color-leaf: #94c002;
+  --color-yellow: #fec200;
+  --color-white: #ffffff;
+  /* Shades and tints of the logo blue */
+  --color-ink: #0e1f38;
+  --color-blue-deep: #0d3566;
+  --color-blue-tint: #4e77a8;
+  --color-muted: #3d5679;
+  --color-field: #5f84b0;
+  --color-dim: #a1b7d1;
+  --color-soft: #d6dfea;
+  --color-rule: #d2dde9;
+  --color-mist: #eef2f7;
+  /* Shades and tints of the logo green and yellow */
+  --color-green-ink: #137a02;
+  --color-yellow-deep: #eab100;
+  --color-yellow-shade: #c79700;
+  --color-yellow-tint: #ffdd73;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-source-sans), "Nirmala UI", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-serif: var(--font-literata), "Nirmala UI", "Noto Serif Tamil", Georgia, serif;
+  --font-display: var(--font-literata-display), var(--font-literata), "Nirmala UI", "Noto Serif Tamil", Georgia, serif;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --shadow-*: initial;
+
+  --breakpoint-wide: 74rem;
+}
+
+:root {
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --measure: 82.5rem;
+  --section: clamp(4.5rem, 9vw, 8.5rem);
+  --header-height: 4.5rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 160ms;
+  --ui: 280ms;
+  --slow: 640ms;
+}
+
+@media (min-width: 74rem) {
+  :root {
+    --header-height: 5.5rem;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    background: var(--color-white);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  h4 {
+    font-weight: 700;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 3px;
+  }
+
+  .on-dark :focus-visible,
+  .on-dark:focus-visible,
+  .utility :focus-visible,
+  .footer-base :focus-visible,
+  .lightbox :focus-visible,
+  .embed :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+
+  ::selection {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* ------------------------------------------------------------ components */
+@layer components {
+  .wrap {
+    width: min(100% - 2 * var(--gutter), var(--measure));
+    margin-inline: auto;
+  }
+
+  .section {
+    padding-block: var(--section);
+  }
+
+  .section-tight {
+    padding-block: calc(var(--section) * 0.65);
+  }
+
+  .on-dark {
+    background: var(--color-blue-deep);
+    color: var(--color-white);
+  }
+
+  .on-mist {
+    --panel: var(--color-mist);
+    background: var(--color-mist);
+  }
+
+  .on-white {
+    background: var(--color-white);
+  }
+
+  .on-yellow {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  .on-yellow .lead {
+    color: var(--color-ink);
+  }
+
+  .on-yellow ::selection {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  /* Type */
+  .display {
+    font-size: clamp(2.5rem, 1.2rem + 4.9vw, 5.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+  }
+
+  .display-xl {
+    font-size: clamp(2.625rem, 1.05rem + 5.1vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.028em;
+  }
+
+  .title-1 {
+    font-size: clamp(2.25rem, 1.4rem + 3.2vw, 4.125rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .title-2 {
+    font-size: clamp(1.8125rem, 1.35rem + 1.8vw, 2.875rem);
+    line-height: 1.14;
+    letter-spacing: -0.014em;
+  }
+
+  .title-3 {
+    font-size: clamp(1.375rem, 1.22rem + 0.55vw, 1.75rem);
+    line-height: 1.26;
+    letter-spacing: -0.006em;
+  }
+
+  /* Literata comes as two fixed optical sizes. Type from about 48px uses the display cut, as
+     font-optical-sizing would, without the browser building a font instance per size. */
+  @media (min-width: 37.5rem) {
+    .display,
+    .display-xl {
+      font-family: var(--font-display);
+    }
+  }
+
+  @media (min-width: 50rem) {
+    .title-1 {
+      font-family: var(--font-display);
+    }
+  }
+
+  .lead {
+    font-size: clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem);
+    line-height: 1.55;
+    color: var(--color-muted);
+    max-width: 34em;
+  }
+
+  .on-dark .lead {
+    color: var(--color-soft);
+  }
+
+  .small {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .caption {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+    margin-top: 0.625rem;
+  }
+
+  .on-dark .caption {
+    color: var(--color-soft);
+  }
+
+  /* Grade ranges and similar short facts set beside a heading. */
+  .fact {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .on-dark .fact {
+    color: var(--color-yellow);
+  }
+
+  .prose {
+    max-width: 38em;
+  }
+
+  .prose > * + * {
+    margin-top: 1.1em;
+  }
+
+  .prose h2 {
+    font-size: clamp(1.625rem, 1.35rem + 1vw, 2.25rem);
+    line-height: 1.18;
+    margin-top: 2.2em;
+  }
+
+  .prose h3 {
+    font-size: 1.375rem;
+    line-height: 1.3;
+    margin-top: 1.8em;
+  }
+
+  .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .prose ul {
+    list-style: disc;
+    padding-left: 1.25em;
+  }
+
+  .prose ol {
+    list-style: decimal;
+    padding-left: 1.25em;
+  }
+
+  .prose li + li {
+    margin-top: 0.4em;
+  }
+
+  .prose a:not([class]),
+  .text-link {
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .prose a:not([class]):hover,
+  .text-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .on-dark .text-link {
+    color: var(--color-white);
+  }
+
+  /* Actions */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.375rem;
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      background-color var(--fast) var(--ease),
+      border-color var(--fast) var(--ease),
+      color var(--fast) var(--ease);
+  }
+
+  .btn-primary {
+    background: var(--color-yellow);
+    border-color: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  .btn-primary:hover {
+    background: var(--color-yellow-deep);
+    border-color: var(--color-yellow-deep);
+  }
+
+  .btn-blue {
+    background: var(--color-blue);
+    border-color: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  .btn-blue:hover {
+    background: var(--color-blue-deep);
+    border-color: var(--color-blue-deep);
+  }
+
+  .btn-line {
+    border-color: var(--color-blue);
+    color: var(--color-blue);
+  }
+
+  .btn-line:hover {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  .on-dark .btn-line {
+    border-color: var(--color-white);
+    color: var(--color-white);
+  }
+
+  .on-dark .btn-line:hover {
+    background: var(--color-white);
+    color: var(--color-ink);
+  }
+
+  .btn[disabled] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .link-arrow {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-height: 1.75rem;
+    font-weight: 700;
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--fast) var(--ease);
+  }
+
+  .link-arrow::after {
+    content: "\2192" / "";
+    transition: transform var(--ui) var(--ease);
+  }
+
+  .link-arrow:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .link-arrow:hover::after {
+    transform: translateX(0.25rem);
+  }
+
+  .on-dark .link-arrow {
+    color: var(--color-white);
+  }
+
+  /* Photographs */
+  .photo {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ratio-3x2 {
+    aspect-ratio: 3 / 2;
+  }
+
+  .ratio-4x3 {
+    aspect-ratio: 4 / 3;
+  }
+
+  .ratio-4x5 {
+    aspect-ratio: 4 / 5;
+  }
+
+  .ratio-3x4 {
+    aspect-ratio: 3 / 4;
+  }
+
+  .ratio-1x1 {
+    aspect-ratio: 1;
+  }
+
+  .ratio-16x9 {
+    aspect-ratio: 16 / 9;
+  }
+
+  .ratio-21x9 {
+    aspect-ratio: 21 / 9;
+  }
+
+  /* ------------------------------------------------------------ header */
+  .skip-link {
+    position: absolute;
+    left: var(--gutter);
+    top: -10rem;
+    z-index: 60;
+    background: var(--color-yellow);
+    color: var(--color-ink);
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  .utility {
+    background: var(--color-blue-deep);
+    color: var(--color-white);
+    font-size: 0.875rem;
+  }
+
+  .utility a {
+    display: inline-block;
+    padding-block: 0.4rem;
+  }
+
+  .utility a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .masthead-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: var(--header-height);
+  }
+
+  .brand img {
+    display: block;
+    height: 2.75rem;
+    width: auto;
+  }
+
+  /* On the narrowest phones the logo and the gap beside it shrink, so the bar fits in 320px */
+  @media (max-width: 22.49rem) {
+    .masthead-row {
+      gap: 0.625rem;
+    }
+
+    .brand img {
+      height: 2.25rem;
+    }
+  }
+
+  @media (min-width: 23.5rem) {
+    .brand img {
+      height: 3rem;
+    }
+  }
+
+  @media (min-width: 74rem) {
+    .brand img {
+      height: 3.75rem;
+    }
+  }
+
+  .nav-link {
+    position: relative;
+    display: inline-block;
+    padding-block: 0.6rem;
+    font-size: 0.975rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0.2rem 0;
+    height: 2px;
+    background: var(--color-blue);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--ui) var(--ease);
+  }
+
+  .nav-link:hover::after,
+  .nav-link[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .nav-link[aria-current] {
+    color: var(--color-blue);
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 4.5rem;
+    padding-inline: 0.9rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .menu {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-white);
+    color: var(--color-ink);
+    overflow-y: auto;
+  }
+
+  .menu[open] {
+    animation: menu-in var(--ui) var(--ease);
+  }
+
+  .menu-link {
+    display: block;
+    padding-block: 0.7rem;
+    font-family: var(--font-serif);
+    font-size: 1.625rem;
+    line-height: 1.2;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .menu-link[aria-current] {
+    color: var(--color-blue);
+  }
+
+  /* ------------------------------------------------------------ footer */
+  .footer {
+    background: var(--color-white);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .footer h2 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .footer li a,
+  .footer-link {
+    display: inline-block;
+    padding-block: 0.25rem;
+    color: var(--color-muted);
+  }
+
+  .footer li a:hover,
+  .footer-link:hover {
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* Social profiles (components/SocialLinks.tsx): the platforms' own marks in one colour, each a
+     44px target. The negative margin lines the first glyph up with the text above it. */
+  .social-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-inline-start: -0.625rem;
+  }
+
+  .social-links .social-link {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    color: var(--color-ink);
+    border-radius: var(--radius-sm);
+    transition:
+      color var(--fast) var(--ease),
+      transform var(--fast) var(--ease);
+  }
+
+  .social-links .social-link:hover {
+    color: var(--color-blue);
+    text-decoration: none;
+    transform: translateY(-0.125rem);
+  }
+
+  .social-link svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .footer-base {
+    background: var(--color-blue-deep);
+    color: var(--color-white);
+    font-size: 0.875rem;
+  }
+
+  /* ------------------------------------------------------------ home */
+  /* Headings set word by word (components/Words.tsx). Each word can rise from below its own line. */
+  .w {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-block: 0.06em 0.14em;
+    margin-block: -0.06em -0.14em;
+  }
+
+  .w > span {
+    display: inline-block;
+  }
+
+  .head-split {
+    display: grid;
+    gap: 1.25rem 4rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .head-stack {
+    max-width: 52rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .head-stack .lead {
+    margin-top: 1.25rem;
+  }
+
+  @media (min-width: 64rem) {
+    .head-split {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+  }
+
+  /* Opening: a short line beside the cube (components/home/SchoolCube.tsx) */
+  .hero {
+    display: grid;
+    background: var(--color-white);
+  }
+
+  .hero-copy {
+    padding: clamp(2.25rem, 7vw, 4rem) var(--gutter) 0;
+  }
+
+  .hero-school {
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .hero-title {
+    margin-top: 0.875rem;
+    max-width: 8.5em;
+    font-size: clamp(2.875rem, 1.3rem + 6.2vw, 6rem);
+    line-height: 0.98;
+    letter-spacing: -0.034em;
+  }
+
+  .hero-line {
+    margin-top: 1.375rem;
+    max-width: 24rem;
+    font-size: clamp(1.1875rem, 1.05rem + 0.55vw, 1.5rem);
+    line-height: 1.45;
+    color: var(--color-muted);
+  }
+
+  /* Each part is underlined in the colour of its side of the cube, and opens the book at its spread. */
+  .hero-line [data-cube-page] {
+    font-weight: 700;
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--tone);
+    text-decoration-thickness: 0.17em;
+    text-underline-offset: 0.2em;
+    text-decoration-skip-ink: none;
+  }
+
+  .hero .actions {
+    margin-top: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 2rem;
+      min-height: min(calc(100svh - var(--header-height)), 54rem);
+      padding-inline: max(var(--gutter), calc((100vw - var(--measure)) / 2));
+    }
+
+    .hero-copy {
+      align-self: center;
+      padding: 3rem 0 3.5rem;
+    }
+
+    .hero .cube {
+      padding: 1.5rem 0 2.5rem;
+    }
+  }
+
+  /* The cube is a book (components/home/SchoolCube.tsx). Shut, it is a cube with Studies on the
+     cover and Sports and Skills on its page edges. It opens in the middle like a thick picture
+     book: the top half swings over to the left on the spine, and the leaves turn after it, two
+     photographs to a spread. --book-open (0 to 1), --book-page (how many leaves are turned) and
+     --book-breath (0 to 1) drive it; --tilt and --spin, and the shading of each wall, are set on
+     the element. The book lies on the ground plane of .cube-world, and up is +Z. */
+  .cube {
+    --s: clamp(7.75rem, 3.75rem + 11vw, 14rem);
+    --h: calc(var(--s) / 2);
+    --scale: 1;
+    --lift: calc(var(--s) * 0.4);
+    --shift: 0px;
+    --turn: 900ms;
+    --book-open: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem var(--gutter) clamp(1.5rem, 5vw, 3rem);
+    /* Shutting, the leaves go back first and the book closes after them */
+    transition:
+      --book-open 640ms var(--ease-in-out) 320ms,
+      --book-page 380ms var(--ease-in-out);
+  }
+
+  /* Open, the book lies across the left half of its place, so it moves right by half a side. */
+  .cube[data-open] {
+    --book-open: 1;
+    --scale: 0.92;
+    --lift: calc(var(--s) * 0.18);
+    --shift: calc(var(--s) * 0.46);
+    transition:
+      --book-open 640ms var(--ease-in-out) 80ms,
+      --book-page 680ms var(--ease-in-out);
+  }
+
+  :where(.cube, .hero-line) [data-tone="blue"] {
+    --tone: var(--color-blue);
+    --on-tone: var(--color-white);
+    --label: var(--color-blue);
+  }
+
+  :where(.cube, .hero-line) [data-tone="yellow"] {
+    --tone: var(--color-yellow);
+    --on-tone: var(--color-ink);
+    --label: var(--color-yellow);
+  }
+
+  :where(.cube, .hero-line) [data-tone="green"] {
+    --tone: var(--color-green);
+    --on-tone: var(--color-white);
+    --label: var(--color-green-ink);
+  }
+
+  :where(.cube, .hero-line) [data-tone="burgundy"] {
+    --tone: var(--color-burgundy);
+    --on-tone: var(--color-white);
+    --label: var(--color-burgundy);
+  }
+
+  :where(.cube, .hero-line) [data-tone="leaf"] {
+    --tone: var(--color-leaf);
+    --on-tone: var(--color-ink);
+    --label: var(--color-leaf);
+  }
+
+  :where(.cube, .hero-line) [data-tone="deep"] {
+    --tone: var(--color-blue-deep);
+    --on-tone: var(--color-white);
+    --label: var(--color-blue-deep);
+  }
+
+  /* The stage is the control: the mouse resting on it opens the book. */
+  .cube-stage {
+    position: relative;
+    flex: 1 0 auto;
+    min-height: calc(var(--s) * 2.6);
+    perspective: calc(var(--s) * 8);
+    perspective-origin: 50% 25%;
+    touch-action: pan-y;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The keyboard's button is hidden from view (SchoolCube.tsx); its focus shows on the cube */
+  .cube-toggle:focus-visible + .cube-stage {
+    outline: 3px solid var(--color-blue);
+    outline-offset: -3px;
+  }
+
+  .cube[data-dragging] .cube-stage {
+    cursor: grabbing;
+  }
+
+  /* Leans towards the mouse (--look-x and --look-y are set as it moves over the opening) */
+  .cube-look {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--look-x, 0deg)) rotateY(var(--look-y, 0deg));
+    transition: transform 800ms var(--ease-out);
+  }
+
+  .cube-world {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-style: preserve-3d;
+    transform: translate(var(--shift, 0px), var(--lift)) rotateX(var(--tilt)) rotateZ(var(--spin)) scale(var(--scale));
+    transition: transform var(--turn) var(--ease-in-out);
+  }
+
+  .cube-shadow,
+  .book {
+    position: absolute;
+    left: calc(var(--s) / -2);
+    top: calc(var(--s) / -2);
+    width: var(--s);
+    height: var(--s);
+  }
+
+  /* The ground under the book, on the side away from the light. It fades as the book opens. */
+  .cube-shadow {
+    transform: translate3d(calc(var(--s) * var(--shadow-x, 0)), calc(var(--s) * var(--shadow-y, 0)), -1px);
+    transition: transform var(--turn) var(--ease-in-out);
+  }
+
+  .cube-shadow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-mist);
+    transform-origin: 100% 50%;
+    transform: scale(calc(1 - var(--book-breath) * 0.07));
+    opacity: calc((1 - var(--book-breath) * 0.45) * (1 - var(--book-open)));
+  }
+
+  .book,
+  .book-half,
+  .book-leaf {
+    transform-style: preserve-3d;
+  }
+
+  /* Breathing, the book rises a little off the ground */
+  .book {
+    transform: translateZ(calc(var(--s) * 0.05 * var(--book-breath) * (1 - var(--book-open))));
+  }
+
+  .book-half {
+    position: absolute;
+    inset: 0;
+  }
+
+  .book-lower {
+    transform: translateZ(calc(var(--h) / 2));
+  }
+
+  /* The top half turns on the spine, along the left edge halfway up: right over to open, a
+     little way to breathe. */
+  .book-upper {
+    transform-origin: 0 50%;
+    transform: translateZ(var(--h))
+      rotateY(calc(var(--book-open) * -180deg - var(--book-breath) * (1 - var(--book-open)) * 16deg))
+      translateZ(calc(var(--h) / 2));
+  }
+
+  /* The leaves turn on the same spine, a pixel apart: whichever turned last lies on top. Leaf n of
+     --leaves (set on .book) turns while --book-page passes from n - 1 to n, and in a breath the
+     leaves nearest the cover fan out furthest. */
+  .book-leaf {
+    --turned: clamp(0, var(--book-page) - var(--leaf) + 1, 1);
+    --fan: calc(13deg * (var(--leaves) + 1 - var(--leaf)) / var(--leaves));
+    --lie: calc((var(--leaves) + 1 - 2 * var(--leaf)) * 0.5px);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: calc(100% - 1px);
+    height: calc(100% - 2px);
+    transform-origin: 0 50%;
+    transform: translateZ(calc(var(--h) + (var(--leaves) + 3) * 0.5px))
+      rotateY(calc(var(--turned) * -180deg - var(--fan) * var(--book-breath) * (1 - var(--book-open))))
+      translateZ(var(--lie));
+  }
+
+  .book-side {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--s);
+    height: var(--s);
+    overflow: hidden;
+    background: var(--tone);
+    color: var(--on-tone);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .book-leaf > .book-side {
+    width: 100%;
+    height: 100%;
+  }
+
+  .book-top {
+    transform: translateZ(calc(var(--h) / 2));
+  }
+
+  .book-bottom {
+    transform: rotateY(180deg) translateZ(calc(var(--h) / 2));
+  }
+
+  .book-back {
+    transform: rotateY(180deg);
+  }
+
+  /* The four walls of each half stand on its edges, facing out and the right way up */
+  .book-wall {
+    top: calc((var(--s) - var(--h)) / 2);
+    height: var(--h);
+  }
+
+  .book-wall[data-wall="front"] {
+    --shade: var(--shade-front);
+    transform: rotateX(-90deg) translateZ(calc(var(--s) / 2));
+  }
+
+  .book-wall[data-wall="right"] {
+    --shade: var(--shade-right);
+    transform: rotateZ(-90deg) rotateX(-90deg) translateZ(calc(var(--s) / 2));
+  }
+
+  .book-wall[data-wall="back"] {
+    --shade: var(--shade-back);
+    transform: rotateZ(180deg) rotateX(-90deg) translateZ(calc(var(--s) / 2));
+  }
+
+  .book-wall[data-wall="left"] {
+    --shade: var(--shade-left);
+    transform: rotateZ(90deg) rotateX(-90deg) translateZ(calc(var(--s) / 2));
+  }
+
+  /* Open, the edges are seen side on, so their words fade */
+  .book-wall .cube-word {
+    opacity: calc(1 - var(--book-open));
+  }
+
+  /* Walls turned away from the light are darker */
+  .book-wall::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
+    opacity: var(--shade, 0);
+    transition: opacity var(--turn) var(--ease-in-out);
+  }
+
+  .cube[data-dragging] .cube-world,
+  .cube[data-dragging] .cube-shadow,
+  .cube[data-dragging] .book-wall::before {
+    transition: none;
+  }
+
+  .cube-word {
+    position: absolute;
+    inset: auto 0 0;
+    padding: calc(var(--s) * 0.085) calc(var(--s) * 0.095);
+    font-family: var(--font-serif);
+    font-size: max(calc(var(--s) * 0.2), 1.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .cube-note {
+    display: block;
+    margin-top: 0.5em;
+    font-family: var(--font-sans);
+    font-size: max(0.4em, 0.75rem);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  @media (min-width: 37.5rem) {
+    .cube-word {
+      font-family: var(--font-display);
+    }
+  }
+
+  .book-page {
+    background: var(--color-mist);
+  }
+
+  .book-page .photo {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A page darkens a little towards the spine */
+  .book-page::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgb(14 31 56 / 0.3), rgb(14 31 56 / 0) 16%);
+  }
+
+  .book-page[data-side="left"]::after {
+    background: linear-gradient(to left, rgb(14 31 56 / 0.3), rgb(14 31 56 / 0) 16%);
+  }
+
+  .book-caption {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    bottom: 0;
+    padding: 0.3em 0.6em 0.35em;
+    background: var(--label, var(--tone));
+    font-size: max(calc(var(--s) * 0.1), 0.875rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .book-page[data-side="right"] .book-caption {
+    left: auto;
+    right: 0;
+  }
+
+  .cube:not([data-photos]) .book-caption {
+    display: none;
+  }
+
+  /* The school day now (components/home/NowAtArise.tsx) */
+  .now {
+    padding: 1.5rem var(--gutter) 1.625rem;
+  }
+
+  /* Beside the heading of the school day section */
+  .day-head .now {
+    padding: 0;
+  }
+
+  .now-label {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .now-line {
+    margin-top: 0.3rem;
+    max-width: 34rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
+    line-height: 1.35;
+  }
+
+  .now-bar {
+    margin-top: 1.375rem;
+  }
+
+  .now-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    color: var(--color-soft);
+  }
+
+  .now-foot a {
+    font-weight: 700;
+    color: var(--color-white);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .now-foot a:hover {
+    text-decoration-color: var(--color-yellow);
+  }
+
+  /* The school day drawn to scale (components/DayBar.tsx). Always on a dark ground. */
+  .daybar {
+    --track: 0.625rem;
+    position: relative;
+  }
+
+  .daybar-track {
+    position: relative;
+    height: var(--track);
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .daybar-track > [data-kind] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 2px solid var(--color-blue-deep);
+    background: var(--color-field);
+  }
+
+  .daybar-track > [data-kind="start"],
+  .daybar-track > [data-kind="assembly"] {
+    background: var(--color-yellow);
+  }
+
+  .daybar-track > [data-kind="break"],
+  .daybar-track > [data-kind="lunch"] {
+    background: var(--color-leaf);
+  }
+
+  .daybar-track > [data-kind="home"] {
+    background: var(--color-green);
+  }
+
+  .daybar-track > [data-kind="evening"] {
+    background: var(--color-soft);
+  }
+
+  .daybar-marker {
+    position: absolute;
+    top: -0.4375rem;
+    left: calc(var(--at, 0) * 100%);
+    width: 0.1875rem;
+    height: calc(var(--track) + 0.875rem);
+    margin-left: -0.09375rem;
+    background: var(--color-white);
+  }
+
+  .daybar-marker::before {
+    content: "";
+    position: absolute;
+    top: -0.3125rem;
+    left: 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-left: -0.3125rem;
+    border-radius: 50%;
+    background: var(--color-white);
+  }
+
+  .daybar-hours {
+    position: relative;
+    height: 1.25rem;
+    margin-top: 0.375rem;
+  }
+
+  .daybar-hours > span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: var(--color-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Learning stages: four photographs that open on hover or focus (components/home/StageRow.tsx) */
+  .stage-row {
+    display: grid;
+    gap: 2.5rem 1.5rem;
+  }
+
+  .stage-panel {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+
+  .stage-panel .photo {
+    aspect-ratio: 3 / 2;
+  }
+
+  .stage-panel-grades {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .stage-panel-name {
+    margin-top: 0.25rem;
+    font-size: clamp(1.625rem, 1.35rem + 1vw, 2.25rem);
+    line-height: 1.12;
+  }
+
+  .stage-panel-name a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage-panel-more > div {
+    min-height: 0;
+  }
+
+  .stage-panel-more ul {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: 0.875rem;
+  }
+
+  .stage-panel-more li {
+    position: relative;
+    padding-left: 1rem;
+  }
+
+  .stage-panel-more li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.4rem;
+    height: 0.4rem;
+    background: var(--color-yellow-deep);
+  }
+
+  .stage-panel-entry {
+    margin-top: 0.875rem;
+    font-weight: 700;
+  }
+
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .stage-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .stage-row {
+      display: flex;
+      gap: 0.75rem;
+      height: clamp(32rem, 70vh, 42rem);
+    }
+
+    .stage-panel {
+      flex: 1 1 0;
+      display: block;
+      overflow: hidden;
+      background: var(--color-ink);
+      color: var(--color-white);
+      transition: flex-grow 700ms var(--ease-out);
+    }
+
+    .stage-panel .photo {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+
+    .stage-panel .photo img {
+      transition: transform 900ms var(--ease-out);
+    }
+
+    .stage-panel:is(:hover, :focus-within) .photo img {
+      transform: scale(1.04);
+    }
+
+    .stage-panel-body {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: clamp(1.25rem, 2vw, 2rem);
+      background: linear-gradient(to top, rgb(14 31 56 / 0.94), rgb(14 31 56 / 0.62) 42%, rgb(14 31 56 / 0) 74%);
+    }
+
+    .stage-panel-grades {
+      color: var(--color-yellow);
+    }
+
+    .stage-panel :focus-visible {
+      outline-color: var(--color-yellow);
+    }
+
+    .stage-panel-more {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        grid-template-rows 600ms var(--ease-out),
+        opacity var(--ui) var(--ease),
+        visibility 0s 600ms;
+    }
+
+    .stage-panel-more > div {
+      overflow: hidden;
+      min-width: 22rem;
+    }
+
+    .stage-panel-more li::before {
+      background: var(--color-yellow);
+    }
+
+    /* The first stage is open until another one is pointed at or focused. */
+    :is(
+      .stage-row:not(:has(.stage-panel:hover, .stage-panel:focus-within)) > .stage-panel:first-child,
+      .stage-row > .stage-panel:hover,
+      .stage-row > .stage-panel:focus-within
+    ) {
+      flex-grow: 2.6;
+    }
+
+    :is(
+        .stage-row:not(:has(.stage-panel:hover, .stage-panel:focus-within)) > .stage-panel:first-child,
+        .stage-row > .stage-panel:hover,
+        .stage-row > .stage-panel:focus-within
+      )
+      .stage-panel-more {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      transition:
+        grid-template-rows 600ms var(--ease-out),
+        opacity 400ms var(--ease) 180ms,
+        visibility 0s;
+    }
+  }
+
+  /* Class finder (components/ClassFinder.tsx) */
+  .finder-band {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .finder {
+    display: grid;
+    gap: 2rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    background: var(--color-white);
+    border-top: 6px solid var(--color-yellow);
+  }
+
+  .finder-title {
+    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2.125rem);
+    line-height: 1.15;
+  }
+
+  .finder-intro {
+    margin-top: 0.5rem;
+    max-width: 34rem;
+    color: var(--color-muted);
+  }
+
+  .finder-fields {
+    display: grid;
+    gap: 1rem 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  /* The answer is a solid blue card with depth; a new answer turns over onto it. */
+  .finder-answer {
+    --depth: 0.875rem;
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-height: 11rem;
+    margin: var(--depth) var(--depth) 0 0;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--color-blue);
+    color: var(--color-white);
+    perspective: 900px;
+  }
+
+  .finder-answer::before,
+  .finder-answer::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .finder-answer::before {
+    left: 0;
+    bottom: 100%;
+    width: 100%;
+    height: var(--depth);
+    background: var(--color-blue-tint);
+    transform: skewX(-45deg);
+    transform-origin: bottom left;
+  }
+
+  .finder-answer::after {
+    top: 0;
+    left: 100%;
+    width: var(--depth);
+    height: 100%;
+    background: var(--color-blue-deep);
+    transform: skewY(-45deg);
+    transform-origin: top left;
+  }
+
+  .finder-answer :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+
+  .finder-answer .link-arrow {
+    color: var(--color-white);
+  }
+
+  .finder-found {
+    transform-origin: left center;
+  }
+
+  .finder-rule {
+    color: var(--color-soft);
+  }
+
+  .finder-age {
+    font-weight: 700;
+    color: var(--color-yellow);
+  }
+
+  .finder-grade {
+    margin-top: 0.25rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+    line-height: 1.1;
+  }
+
+  .finder-note {
+    margin-top: 0.75rem;
+    color: var(--color-soft);
+  }
+
+  @media (min-width: 40rem) {
+    .finder-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .finder {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: 3rem;
+    }
+  }
+
+  /* A school day, hour by hour (components/DayStory.tsx) */
+  .day-ribbon {
+    display: none;
+  }
+
+  .day[data-enhanced] .day-ribbon {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
+    padding: 1.125rem 0 0.375rem;
+    background: var(--color-blue-deep);
+  }
+
+  .day-clock {
+    min-width: 5.2ch;
+    font-family: var(--font-serif);
+    font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.75rem);
+    line-height: 1;
+    text-align: right;
+    color: var(--color-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day-frame {
+    display: none;
+  }
+
+  .day-moments {
+    display: grid;
+    gap: 3.5rem;
+  }
+
+  .day-moment-media .photo,
+  .day-moment-media .day-panel {
+    aspect-ratio: 3 / 2;
+    margin-bottom: 1.25rem;
+  }
+
+  .day-time {
+    font-weight: 700;
+    color: var(--color-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day-title {
+    margin-top: 0.25rem;
+    font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.5rem);
+    line-height: 1.14;
+  }
+
+  .day-text {
+    margin-top: 0.75rem;
+    max-width: 32rem;
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    color: var(--color-soft);
+  }
+
+  .day-panel {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  .day-panel[data-tone="leaf"] {
+    background: var(--color-leaf);
+  }
+
+  .day-panel[data-tone="blue"] {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+
+  .day-panel-big {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(4.5rem, 2rem + 9vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+  }
+
+  .day-panel-small {
+    margin-top: 0.75rem;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    font-weight: 700;
+  }
+
+  @media (min-width: 64rem) {
+    .day[data-enhanced] .day-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      gap: clamp(3rem, 6vw, 6rem);
+      align-items: start;
+    }
+
+    .day[data-enhanced] .day-frame {
+      position: sticky;
+      top: calc(var(--header-height) + 7.5rem);
+      display: block;
+      height: min(62vh, 36rem);
+    }
+
+    .day-slide {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(100% 0 0 0);
+      transition: clip-path 700ms var(--ease-out);
+    }
+
+    .day-slide[data-shown] {
+      clip-path: inset(0 0 0 0);
+    }
+
+    .day-slide .photo,
+    .day-slide .day-panel {
+      height: 100%;
+    }
+
+    .day-slide-time {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      padding: 0.5rem 0.875rem;
+      background: var(--color-blue-deep);
+      font-weight: 700;
+      color: var(--color-yellow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day[data-enhanced] .day-moment-media {
+      display: none;
+    }
+
+    .day[data-enhanced] .day-moments {
+      gap: 0;
+      padding-bottom: 8vh;
+    }
+
+    .day[data-enhanced] .day-moment {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 46vh;
+      padding-block: 2.5rem;
+      border-top: 1px solid rgb(255 255 255 / 0.14);
+      color: var(--color-dim);
+      transition: color var(--ui) var(--ease);
+    }
+
+    .day[data-enhanced] .day-moment:first-child {
+      border-top: 0;
+    }
+
+    .day[data-enhanced] .day-moment:not([data-active]) :is(.day-time, .day-text) {
+      color: var(--color-dim);
+    }
+
+    .day[data-enhanced] .day-moment[data-active] {
+      color: var(--color-white);
+    }
+  }
+
+  /* Studies, Skills and Sports (components/home/StrandRows.tsx). Each part's photographs are
+     printed on a leaflet in the colour of its side of the cube, folded in a zigzag. */
+  .strand {
+    display: grid;
+    grid-template-areas: "head" "leaflet" "body";
+    gap: 1.5rem;
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .strand[data-tone="blue"] {
+    --tone: var(--color-blue);
+    --on-tone: var(--color-white);
+  }
+
+  .strand[data-tone="green"] {
+    --tone: var(--color-green);
+    --on-tone: var(--color-ink);
+  }
+
+  .strand[data-tone="yellow"] {
+    --tone: var(--color-yellow);
+    --on-tone: var(--color-ink);
+  }
+
+  .strand-head {
+    grid-area: head;
+  }
+
+  .strand-word {
+    font-size: clamp(3.25rem, 1.5rem + 6.4vw, 7.25rem);
+    font-weight: 500;
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+
+  @media (min-width: 37.5rem) {
+    .strand-word {
+      font-family: var(--font-display);
+    }
+  }
+
+  .strand-hint {
+    margin-top: 0.875rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+
+  .strand-body {
+    grid-area: body;
+    max-width: 36rem;
+  }
+
+  .strand-body p + p {
+    margin-top: 0.75rem;
+  }
+
+  .strand-body .link-arrow {
+    margin-top: 1.25rem;
+  }
+
+  .leaflet {
+    --fold: 9deg;
+    grid-area: leaflet;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    perspective: 1500px;
+  }
+
+  /* Neighbouring panels lean opposite ways, so the three read as one folded sheet. */
+  .leaf {
+    margin: 0 -1px;
+    padding: clamp(0.375rem, 0.9vw, 0.625rem) clamp(0.375rem, 0.9vw, 0.625rem) 0;
+    background: var(--tone);
+    color: var(--on-tone);
+    transform: rotateY(var(--fold));
+    transition: transform 500ms var(--ease-out);
+  }
+
+  .leaf:nth-child(2) {
+    transform: rotateY(calc(var(--fold) * -1));
+  }
+
+  .leaf .photo {
+    aspect-ratio: 1;
+  }
+
+  .leaf figcaption {
+    padding: 0.5em 0.1em 0.6em;
+    font-size: clamp(0.8125rem, 0.76rem + 0.25vw, 0.9375rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  @media (hover: hover) {
+    .leaflet:hover {
+      --fold: 0deg;
+    }
+
+    .leaflet .leaf:hover {
+      transform: translateZ(3rem);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .strand {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "head leaflet" "body leaflet";
+      column-gap: clamp(2.5rem, 5vw, 5rem);
+      row-gap: 1.5rem;
+      align-items: start;
+    }
+
+    .leaflet {
+      align-self: center;
+    }
+  }
+
+  /* The school year on one sheet (components/YearCalendar.tsx), on the yellow ground: all ten
+     months at once like a wall planner, this month marked, and a key printed along the foot
+     of the sheet saying when each kind of date falls. */
+  .year-section {
+    padding-bottom: calc(var(--section) * 0.85);
+  }
+
+  .year-calendar [data-kind="event"] {
+    --kind: var(--color-yellow);
+    --kind-ink: var(--color-ink);
+  }
+
+  .year-calendar [data-kind="assessment"] {
+    --kind: var(--color-blue);
+    --kind-ink: var(--color-white);
+  }
+
+  .year-calendar [data-kind="meeting"] {
+    --kind: var(--color-burgundy);
+    --kind-ink: var(--color-white);
+  }
+
+  .year-calendar [data-kind="holiday"] {
+    --kind: var(--color-leaf);
+    --kind-ink: var(--color-ink);
+  }
+
+  .year-calendar [data-kind="admission"] {
+    --kind: var(--color-green);
+    --kind-ink: var(--color-ink);
+  }
+
+  .year-sheet {
+    display: grid;
+    gap: 2rem;
+    margin-top: clamp(2.25rem, 4vw, 3.5rem);
+  }
+
+  /* One white sheet hung from a blue rail; the hairlines between months are the gaps of the grid */
+  .sheet {
+    border-top: 0.375rem solid var(--color-blue);
+    background: var(--color-white);
+  }
+
+  .sheet-months {
+    display: grid;
+    gap: 1px;
+    background: var(--color-rule);
+  }
+
+  .sheet-month {
+    padding: 1.125rem 1.125rem 1.375rem;
+    background: var(--color-white);
+  }
+
+  .sheet-month[data-now] {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .sheet-name {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem);
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--color-blue);
+  }
+
+  .sheet-month[data-now] .sheet-name {
+    color: var(--color-white);
+  }
+
+  .sheet-now {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-yellow);
+  }
+
+  /* Each date with its tag beside it; on the five-column sheet the tag sits above */
+  .page-items {
+    display: grid;
+    gap: 0.625rem;
+    margin-top: 0.875rem;
+  }
+
+  .page-items li,
+  .sheet-keys li {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.45;
+    transition: opacity var(--fast) var(--ease);
+  }
+
+  .page-tag {
+    justify-self: start;
+    padding: 0.125rem 0.4375rem;
+    background: var(--kind);
+    color: var(--kind-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* The key, printed along the foot of the sheet below a ruled line */
+  .sheet-key {
+    padding: 1.125rem 1.125rem 1.375rem;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .sheet-key-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .sheet-keys {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 0.875rem;
+  }
+
+  .sheet-keys .page-tag {
+    grid-row: span 2;
+  }
+
+  .key-label {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .key-when {
+    grid-column: 2;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    color: var(--color-muted);
+  }
+
+  .calendar-notes {
+    display: grid;
+    gap: 0.875rem;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .calendar-notes ul {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .calendar-notes li {
+    position: relative;
+    padding-left: 1rem;
+  }
+
+  .calendar-notes li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    background: var(--color-ink);
+  }
+
+  /* Pointing at a kind in the key picks out its dates across the year */
+  @media (hover: hover) {
+    .year-sheet:has(.sheet-keys [data-kind]:hover) .sheet-month .page-items li {
+      opacity: 0.28;
+    }
+
+    .year-sheet:has(.sheet-keys [data-kind="event"]:hover) .sheet-month .page-items li[data-kind="event"],
+    .year-sheet:has(.sheet-keys [data-kind="assessment"]:hover) .sheet-month .page-items li[data-kind="assessment"],
+    .year-sheet:has(.sheet-keys [data-kind="meeting"]:hover) .sheet-month .page-items li[data-kind="meeting"],
+    .year-sheet:has(.sheet-keys [data-kind="holiday"]:hover) .sheet-month .page-items li[data-kind="holiday"],
+    .year-sheet:has(.sheet-keys [data-kind="admission"]:hover) .sheet-month .page-items li[data-kind="admission"] {
+      opacity: 1;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .sheet-months {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sheet-keys {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 2rem;
+    }
+  }
+
+  /* Five columns: June to October above, November to March below, the key in step with them */
+  @media (min-width: 64rem) {
+    .sheet-months {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .sheet-month {
+      padding: 1.125rem 1rem 1.375rem;
+    }
+
+    .page-items li,
+    .sheet-keys li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.3125rem;
+      font-size: 0.9375rem;
+    }
+
+    .sheet-keys .page-tag {
+      grid-row: auto;
+    }
+
+    .key-when {
+      grid-column: auto;
+    }
+
+    .sheet-key {
+      padding: 1.125rem 0 1.375rem;
+    }
+
+    .sheet-key-title {
+      padding-inline: 1rem;
+    }
+
+    .sheet-keys {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0 1px;
+    }
+
+    .sheet-keys li {
+      align-content: start;
+      padding-inline: 1rem;
+    }
+
+    .year-sheet > .calendar-notes {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      column-gap: 3rem;
+    }
+  }
+
+  /* Affiliation and board results (components/home/Evidence.tsx) */
+  .evidence {
+    display: grid;
+    gap: 3.5rem;
+  }
+
+  .evidence-label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .affiliation-number {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 2.5rem + 4.5vw, 6rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums;
+    color: var(--color-blue);
+  }
+
+  .affiliation-text {
+    max-width: 28rem;
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+  }
+
+  .evidence-links {
+    display: grid;
+    justify-items: start;
+    gap: 0.625rem;
+    margin-top: 1.75rem;
+  }
+
+  .results-table caption {
+    padding-bottom: 1rem;
+  }
+
+  .results-table tbody th,
+  .results-table td {
+    vertical-align: baseline;
+  }
+
+  .results-table tbody th {
+    font-weight: 400;
+  }
+
+  .results-table td {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+    line-height: 1.1;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  @media (min-width: 64rem) {
+    .evidence {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: clamp(4rem, 8vw, 8rem);
+      align-items: start;
+    }
+  }
+
+  /* Campus: a list of places; pointing at one shows its photograph */
+  .places {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .place-tabs {
+    display: none;
+  }
+
+  .place-panel {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  @media (min-width: 40rem) {
+    .places {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* One photograph at a time only where a mouse can point at the list; touch screens show them all */
+  @media (min-width: 64rem) and (hover: hover) {
+    .places[data-enhanced] + .places-more {
+      display: none;
+    }
+
+    .places[data-enhanced] {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      column-gap: clamp(3rem, 6vw, 6rem);
+      align-items: start;
+    }
+
+    .places[data-enhanced] .place-tabs {
+      display: block;
+    }
+
+    .places[data-enhanced] .place-panel:not([data-active]) {
+      display: none;
+    }
+
+    .places[data-enhanced] .place-panel figcaption {
+      display: none;
+    }
+
+    .places[data-enhanced] .place-panel .place-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+  }
+
+  .place-tab {
+    display: block;
+    width: 100%;
+    padding: 1.05rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-family: var(--font-serif);
+    font-size: clamp(1.375rem, 1rem + 1vw, 1.875rem);
+    line-height: 1.2;
+    text-align: left;
+    color: var(--color-muted);
+    transition:
+      color var(--fast) var(--ease),
+      padding var(--ui) var(--ease);
+  }
+
+  .place-tab:hover {
+    color: var(--color-ink);
+  }
+
+  .place-note {
+    padding: 0.25rem 0 1.125rem 0.75rem;
+    color: var(--color-muted);
+  }
+
+  .place-tab[aria-pressed="true"] {
+    color: var(--color-blue);
+    padding-left: 0.75rem;
+    border-bottom: 2px solid var(--color-blue);
+  }
+
+  /* Outside the textbook: rows of photographs that drift as the page scrolls (components/home/FilmStrip.tsx) */
+  .film-section {
+    overflow: hidden;
+  }
+
+  .film-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin-top: 1.5rem;
+  }
+
+  .film {
+    display: grid;
+    gap: clamp(0.75rem, 1.2vw, 1.25rem);
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .film-row {
+    display: flex;
+    gap: clamp(0.75rem, 1.2vw, 1.25rem);
+    width: max-content;
+  }
+
+  .film-row[data-direction="right"] {
+    margin-left: -12vw;
+  }
+
+  .film-photo {
+    flex: none;
+    width: clamp(14rem, 24vw, 26rem);
+    aspect-ratio: 4 / 3;
+  }
+
+  /* From A.R. Matriculation School to ARISE */
+  .story {
+    display: grid;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  .story-photos {
+    position: relative;
+    padding-bottom: 16%;
+  }
+
+  .story-photos .photo:first-child {
+    width: 84%;
+  }
+
+  .story-photos .photo:last-child {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 54%;
+    border: 0.5rem solid var(--color-white);
+  }
+
+  @media (min-width: 64rem) {
+    .story {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      column-gap: clamp(3rem, 7vw, 7rem);
+    }
+  }
+
+  /* At the foot of Perumal Malai (components/home/SchoolMap.tsx). The map sits in a white frame on
+     a solid board: a blue bottom face and a darker side face give it thickness, as the other 3D
+     shapes on the site have. */
+  .school-map {
+    display: grid;
+    gap: 3rem;
+  }
+
+  .school-map-address {
+    margin-top: 1.75rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+    font-style: normal;
+    line-height: 1.4;
+  }
+
+  .school-map-facts {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .school-map-facts dt {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .school-map-actions {
+    margin-top: 2rem;
+    align-items: center;
+  }
+
+  .school-map-board {
+    position: relative;
+    margin: 0 0.75rem 0.75rem 0;
+    padding: 0.5rem;
+    background: var(--color-white);
+  }
+
+  .school-map-board::before,
+  .school-map-board::after {
+    content: "";
+    position: absolute;
+  }
+
+  /* Side face */
+  .school-map-board::before {
+    top: 0;
+    left: 100%;
+    width: 0.75rem;
+    height: 100%;
+    background: var(--color-blue-deep);
+    transform: skewY(45deg);
+    transform-origin: left top;
+  }
+
+  /* Bottom face */
+  .school-map-board::after {
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 0.75rem;
+    background: var(--color-blue);
+    transform: skewX(45deg);
+    transform-origin: left top;
+  }
+
+  /* The frame keeps its size before the map loads (components/MapFrame.tsx) */
+  .map-frame {
+    aspect-ratio: 1 / 1;
+    background: var(--color-soft);
+  }
+
+  .map-frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .map-frame {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .school-map {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: clamp(3rem, 6vw, 6rem);
+      align-items: center;
+    }
+
+    .school-map .map-frame {
+      aspect-ratio: auto;
+      height: clamp(26rem, 36vw, 34rem);
+    }
+  }
+
+  /* From the first call to the first day (components/home/AdmissionPath.tsx). Each step is a
+     solid block in the logo yellow, with a lighter top and a darker side; the last is green.
+     On wide screens the blocks climb as a staircase. */
+  .path {
+    padding-block: var(--section);
+  }
+
+  .path-head {
+    display: grid;
+    gap: 1.25rem 4rem;
+  }
+
+  .path-steps {
+    --depth: 0.625rem;
+    position: relative;
+    display: grid;
+    gap: 2rem;
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+
+  .path-step {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    column-gap: 1.25rem;
+    align-items: start;
+  }
+
+  .path-block {
+    --face: var(--color-yellow);
+    --top: var(--color-yellow-tint);
+    --side: var(--color-yellow-shade);
+    position: relative;
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.625rem;
+    height: 2.625rem;
+    margin-top: var(--depth);
+    background: var(--face);
+    color: var(--color-ink);
+    transform-origin: bottom center;
+  }
+
+  .path-step:last-child .path-block {
+    --face: var(--color-green);
+    --top: var(--color-leaf);
+    --side: var(--color-green-ink);
+  }
+
+  .path-block::before,
+  .path-block::after {
+    content: "";
+    position: absolute;
+  }
+
+  .path-block::before {
+    left: 0;
+    bottom: 100%;
+    width: 100%;
+    height: var(--depth);
+    background: var(--top);
+    transform: skewX(-45deg);
+    transform-origin: bottom left;
+  }
+
+  .path-block::after {
+    top: calc(-1 * var(--depth));
+    left: 100%;
+    width: var(--depth);
+    height: calc(100% + var(--depth));
+    background: var(--side);
+    clip-path: polygon(0 var(--depth), 100% 0, 100% 100%, 0 100%);
+  }
+
+  .path-number {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .path-title {
+    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+    line-height: 1.2;
+  }
+
+  .path-text {
+    margin-top: 0.5rem;
+    max-width: 30rem;
+    color: var(--color-soft);
+  }
+
+  .path-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: clamp(3rem, 5vw, 4rem);
+  }
+
+  .path-call {
+    font-weight: 700;
+    color: var(--color-white);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .path-call:hover {
+    text-decoration-color: var(--color-yellow);
+  }
+
+  .path-more {
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .path-head {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
+
+    .path-steps {
+      --depth: 1.25rem;
+      --rise: 13rem;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0;
+      padding-top: var(--depth);
+    }
+
+    /* The ground the staircase stands on */
+    .path-steps::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--depth) + var(--rise));
+      height: 2px;
+      background: var(--color-yellow);
+      transform-origin: left center;
+    }
+
+    .path-step {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--rise) auto 1fr;
+    }
+
+    .path-block {
+      grid-row: auto;
+      align-self: end;
+      place-items: start;
+      width: calc(100% - var(--depth));
+      height: calc(3.25rem + var(--i, 0) * 1.95rem);
+      margin-top: 0;
+      padding: 0.625rem 0.875rem;
+    }
+
+    .path-number {
+      font-size: clamp(1.75rem, 1.2rem + 1vw, 2.5rem);
+    }
+
+    .path-title {
+      margin-top: 1.5rem;
+      padding-right: 1.5rem;
+    }
+
+    .path-text {
+      padding-right: 1.5rem;
+    }
+  }
+
+  /* Parent voices: all four comments with their themed phrases underlined; a theme under the
+     mouse, or chosen, keeps only its own phrases marked */
+  .voices {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .voice-index {
+    display: grid;
+    align-content: start;
+    align-self: start;
+    gap: 1rem;
+  }
+
+  .voices:not([data-enhanced]) .voice-index {
+    display: none;
+  }
+
+  .voice-index-title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-soft);
+  }
+
+  .voice-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem 0.75rem;
+  }
+
+  /* Keys with a solid edge: the chosen theme is pressed in and turns yellow */
+  .voice-keys button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    width: 100%;
+    padding: 0.6875rem 1rem 0.75rem;
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: left;
+    box-shadow: 0 0.3125rem 0 var(--color-blue-tint);
+    transition:
+      transform var(--fast) var(--ease),
+      box-shadow var(--fast) var(--ease),
+      background-color var(--fast) var(--ease);
+  }
+
+  .voice-keys button:hover {
+    transform: translateY(-0.125rem);
+    box-shadow: 0 0.4375rem 0 var(--color-blue-tint);
+  }
+
+  .voice-keys button[aria-pressed="true"] {
+    transform: translateY(0.25rem);
+    background: var(--color-yellow);
+    box-shadow: 0 0.0625rem 0 var(--color-yellow-shade);
+  }
+
+  .voice-key-count {
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--color-muted);
+  }
+
+  .voice-who {
+    min-height: 1.45em;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--color-soft);
+  }
+
+  .voice-list {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  .voice {
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--color-blue-tint);
+    transition:
+      color var(--ui) var(--ease),
+      border-color var(--ui) var(--ease);
+  }
+
+  .voice p {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+    line-height: 1.5;
+  }
+
+  .voice-name {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-soft);
+  }
+
+  /* While a theme is in focus, comments that do not mention it step back; those that do are ruled in yellow */
+  .voices[data-focus] .voice:not([data-match]) {
+    color: var(--color-dim);
+  }
+
+  .voices[data-focus] .voice[data-match] {
+    border-top-color: var(--color-yellow);
+  }
+
+  /* The underline is a solid yellow stroke drawn from the left. A one-colour image is used
+     only because a background image, unlike a border, can grow along a line of text. */
+  .voice-phrase {
+    padding-bottom: 0.04em;
+    background-image: linear-gradient(var(--color-yellow), var(--color-yellow));
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 100% 0.07em;
+    transition:
+      background-size 700ms var(--ease-out),
+      color var(--ui) var(--ease);
+  }
+
+  .voices[data-focus] .voice-phrase {
+    background-size: 0% 0.12em;
+  }
+
+  .voices[data-focus="teachers"] [data-theme="teachers"],
+  .voices[data-focus="attention"] [data-theme="attention"],
+  .voices[data-focus="balance"] [data-theme="balance"],
+  .voices[data-focus="growth"] [data-theme="growth"],
+  .voices[data-focus="place"] [data-theme="place"] {
+    background-size: 100% 0.12em;
+    color: var(--color-yellow);
+  }
+
+  @media (min-width: 30rem) {
+    .voice-keys button {
+      width: auto;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .voice-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .voices {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      column-gap: clamp(3rem, 5vw, 5rem);
+    }
+
+    .voice-index {
+      position: sticky;
+      top: calc(var(--header-height) + 2rem);
+    }
+
+    .voice-keys {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .voice-keys button {
+      width: 100%;
+    }
+  }
+
+  /* Admissions invitation beside a campus photograph */
+  .visit {
+    display: grid;
+  }
+
+  .visit .photo {
+    aspect-ratio: 4 / 3;
+  }
+
+  .visit-panel {
+    padding: 2.5rem var(--gutter) 3.25rem;
+  }
+
+  @media (min-width: 64rem) {
+    .visit {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .visit .photo {
+      order: 2;
+      aspect-ratio: auto;
+      height: 100%;
+      min-height: 36rem;
+      position: relative;
+    }
+
+    .visit .photo img {
+      position: absolute;
+      inset: 0;
+    }
+
+    .visit-panel {
+      align-self: center;
+      justify-self: stretch;
+      padding: 4rem 3.5rem 4rem max(var(--gutter), calc((100vw - var(--measure)) / 2));
+    }
+  }
+
+  /* ------------------------------------------------------- admissions */
+  .age-rules {
+    display: grid;
+    gap: 1rem 2rem;
+    margin-top: 1.5rem;
+  }
+
+  .age-rules div {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .age-rules dt {
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .age-rules dd {
+    color: var(--color-muted);
+  }
+
+  .steps-layout {
+    display: grid;
+    gap: 2.5rem 5rem;
+  }
+
+  .steps {
+    position: relative;
+    display: grid;
+  }
+
+  .steps::before {
+    content: "";
+    position: absolute;
+    left: 1.4375rem;
+    top: 1rem;
+    bottom: 1.5rem;
+    width: 2px;
+    background: var(--color-rule);
+    transform-origin: top center;
+  }
+
+  .step {
+    position: relative;
+    padding: 0 0 2.75rem 4.5rem;
+  }
+
+  .step:last-child {
+    padding-bottom: 0;
+  }
+
+  .step-number {
+    position: absolute;
+    left: 0;
+    top: -0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.875rem;
+    height: 2.875rem;
+    border: 2px solid var(--color-blue);
+    border-radius: 50%;
+    background: var(--panel, var(--color-white));
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--color-blue);
+  }
+
+  .step:last-child .step-number {
+    border-color: var(--color-yellow);
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  .step-title {
+    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.875rem);
+    line-height: 1.2;
+  }
+
+  .step-text {
+    margin-top: 0.5rem;
+    max-width: 36rem;
+  }
+
+  .step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    margin-top: 0.875rem;
+  }
+
+  .appointments {
+    max-width: 30rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-rule);
+    font-size: 0.9375rem;
+  }
+
+  .appointments div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.125rem 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .appointments dt {
+    font-weight: 700;
+  }
+
+  .appointments dd {
+    color: var(--color-muted);
+  }
+
+  .checklist {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--color-mist);
+    border-top: 6px solid var(--color-green);
+  }
+
+  .checklist-count {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.3rem + 0.7vw, 2rem);
+    line-height: 1.15;
+  }
+
+  .checklist-bar {
+    height: 0.375rem;
+    margin-top: 0.875rem;
+    overflow: hidden;
+    background: var(--color-white);
+  }
+
+  .checklist-bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-green);
+    transform: scaleX(var(--done, 0));
+    transform-origin: left center;
+    transition: transform var(--ui) var(--ease-out);
+  }
+
+  .checklist ul {
+    margin-top: 1rem;
+  }
+
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .checklist input {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.1rem;
+    accent-color: var(--color-green-ink);
+  }
+
+  .checklist label {
+    cursor: pointer;
+  }
+
+  .checklist input:checked + label {
+    color: var(--color-green-ink);
+    font-weight: 700;
+  }
+
+  .checklist-note {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .admissions-daybar {
+    --track: 1rem;
+  }
+
+  .day-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--color-soft);
+  }
+
+  .day-key li {
+    position: relative;
+    padding-left: 1.125rem;
+  }
+
+  .day-key li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.45em;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background: var(--color-field);
+  }
+
+  .day-key [data-kind="assembly"]::before {
+    background: var(--color-yellow);
+  }
+
+  .day-key [data-kind="break"]::before {
+    background: var(--color-leaf);
+  }
+
+  .day-key [data-kind="home"]::before {
+    background: var(--color-green);
+  }
+
+  .day-key [data-kind="evening"]::before {
+    background: var(--color-soft);
+  }
+
+  .dispersal {
+    max-width: 42rem;
+    margin-top: 2.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .dispersal div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .dispersal dd {
+    font-weight: 700;
+    color: var(--color-yellow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 48rem) {
+    .age-rules {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .steps-layout {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      align-items: start;
+    }
+
+    .steps-intro {
+      position: sticky;
+      top: calc(var(--header-height) + 2.5rem);
+    }
+  }
+
+  /* ------------------------------------------------------- interior pages */
+  .crumbs {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .crumbs li + li::before {
+    content: "/" / "";
+    margin-right: 0.5rem;
+    color: var(--color-field);
+  }
+
+  .crumbs a {
+    display: inline-block;
+    padding-block: 0.2rem;
+  }
+
+  .crumbs a:hover {
+    color: var(--color-blue);
+    text-decoration: underline;
+  }
+
+  .on-dark .crumbs,
+  .on-dark.crumbs {
+    color: var(--color-soft);
+  }
+
+  .on-dark .crumbs a:hover {
+    color: var(--color-white);
+  }
+
+  /* Page openings. Each section of the site has its own composition. */
+  .open-side {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 64rem) {
+    .open-side {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      column-gap: clamp(3rem, 5vw, 5rem);
+      align-items: end;
+    }
+  }
+
+  .open-lead {
+    display: grid;
+    gap: 1.25rem;
+    align-content: end;
+  }
+
+  @media (min-width: 64rem) {
+    .open-split-head {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      column-gap: 4rem;
+      align-items: end;
+      justify-content: space-between;
+    }
+  }
+
+  .overlap-panel {
+    position: relative;
+    padding-block: 1.75rem;
+  }
+
+  @media (min-width: 52rem) {
+    .overlap-panel {
+      margin-top: -5.5rem;
+      max-width: 40rem;
+      padding: 2.5rem 3rem 1rem 0;
+      background: var(--panel, var(--color-white));
+    }
+  }
+
+  /* Alternating text and photograph rows */
+  .row {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  @media (min-width: 52rem) {
+    .row {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      column-gap: clamp(2.5rem, 6vw, 6rem);
+      align-items: center;
+    }
+
+    .row-flip {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+
+    .row-flip > :first-child {
+      order: 2;
+    }
+  }
+
+  /* A heading column beside body text */
+  .columns {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .columns {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      column-gap: clamp(3rem, 6vw, 6rem);
+      align-items: start;
+    }
+  }
+
+  /* Plain lists of items separated by rules */
+  .index-list {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .index-list > li,
+  .index-list > div {
+    border-bottom: 1px solid var(--color-rule);
+    padding-block: 1.25rem;
+  }
+
+  .subject-list {
+    columns: 2 13rem;
+    column-gap: 2rem;
+  }
+
+  .subject-list li {
+    break-inside: avoid;
+    padding-block: 0.4rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  /* Tables */
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.8rem 1rem 0.8rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: top;
+  }
+
+  .table thead th {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+    border-bottom-color: var(--color-ink);
+  }
+
+  .table caption {
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: 0.5rem;
+  }
+
+  /* Documents */
+  .doc-link {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: baseline;
+    padding-block: 1rem;
+  }
+
+  .doc-link:hover .doc-title {
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Gallery: justified rows that never crop a photograph */
+  .shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .shots::after {
+    content: "";
+    flex-grow: 1000;
+  }
+
+  .shot {
+    flex-grow: var(--r);
+    flex-basis: calc(var(--r) * 9rem);
+  }
+
+  .shot a {
+    display: block;
+  }
+
+  .shot .photo {
+    aspect-ratio: var(--r);
+  }
+
+  .shot .photo img {
+    transition: opacity var(--fast) var(--ease);
+  }
+
+  .shot a:hover .photo img {
+    opacity: 0.86;
+  }
+
+  @media (min-width: 52rem) {
+    .shots {
+      gap: 0.75rem;
+    }
+
+    .shot {
+      flex-basis: calc(var(--r) * 14rem);
+    }
+  }
+
+  .lightbox {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .lightbox[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    animation: fade-in var(--ui) var(--ease);
+  }
+
+  .lightbox-image {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--gutter);
+  }
+
+  .lightbox-image img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .lightbox button {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border: 2px solid rgb(255 255 255 / 0.55);
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+  }
+
+  .lightbox button:hover {
+    border-color: var(--color-white);
+  }
+
+  /* Load-on-request video and map */
+  /* The cover stays in the flow, so a narrow frame grows instead of spilling its text. */
+  .embed {
+    position: relative;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .embed iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .embed-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.9rem;
+    padding: 1.25rem;
+  }
+
+  @media (min-width: 40rem) {
+    .embed-cover {
+      padding: 2rem;
+    }
+  }
+
+  /* Forms */
+  .form {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  .form-pair {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  @media (min-width: 40rem) {
+    .form-pair {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .field > label,
+  .field legend {
+    font-weight: 700;
+  }
+
+  .field .hint {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-field);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    color: var(--color-ink);
+    font: inherit;
+  }
+
+  textarea.input {
+    min-height: 7.5rem;
+    resize: vertical;
+  }
+
+  .input[aria-invalid="true"] {
+    border: 2px solid var(--color-burgundy);
+  }
+
+  .error {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-burgundy);
+  }
+
+  .choice {
+    display: flex;
+    gap: 0.7rem;
+    align-items: flex-start;
+    min-height: 2.75rem;
+    padding-block: 0.4rem;
+  }
+
+  .choice input {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.1rem;
+    accent-color: var(--color-blue);
+  }
+
+  .notice {
+    padding: 1.25rem 1.5rem;
+    border-left: 4px solid var(--color-blue);
+    background: var(--color-white);
+  }
+
+  .notice-error {
+    border-left-color: var(--color-burgundy);
+  }
+
+  .notice-ok {
+    border-left-color: var(--color-green-ink);
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+/*
+ * Motion runs only for visitors who have not asked for reduced motion.
+ * Reveals: the script in <head> (src/lib/motion.ts) sets data-motion on <html> and marks each
+ * [data-reveal] element data-revealed as it scrolls into view. Hidden states exist only under
+ * [data-motion], so if the script does not run, everything is simply visible.
+ * Animations use fill-mode backwards: once finished they leave nothing behind.
+ * Durations follow docs/design-system.md: micro 120 to 250ms, interface 200 to 450ms,
+ * editorial 450 to 800ms.
+ */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes cube-arrive {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--s) * 0.25);
+  }
+}
+
+@keyframes cube-breathe {
+  0%,
+  88%,
+  100% {
+    --book-breath: 0;
+  }
+
+  40%,
+  52% {
+    --book-breath: 1;
+  }
+}
+
+@keyframes leaf-open {
+  from {
+    transform: rotateY(88deg);
+  }
+}
+
+@keyframes leaf-open-back {
+  from {
+    transform: rotateY(-88deg);
+  }
+}
+
+@keyframes word-rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+@keyframes photo-open {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes photo-settle {
+  from {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes curtain {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes film-left {
+  to {
+    transform: translateX(-18%);
+  }
+}
+
+@keyframes film-right {
+  from {
+    transform: translateX(-18%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes block-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes card-turn {
+  from {
+    transform: rotateY(-80deg);
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  to {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+/* The home page cube (components/home/SchoolCube.tsx) is driven by numbers that must ease
+   smoothly between values, so they are registered. */
+@property --book-open {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --book-page {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --book-breath {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Waiting to be revealed */
+  [data-motion] [data-reveal="rise"]:not([data-revealed]),
+  [data-motion] [data-reveal="stagger"]:not([data-revealed]) > * {
+    opacity: 0.001;
+  }
+
+  [data-motion] [data-reveal="words"]:not([data-revealed]) .w > span {
+    transform: translateY(108%);
+  }
+
+  [data-motion] [data-reveal="photo"]:not([data-revealed]) {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  /* Revealed */
+  [data-motion] [data-reveal="rise"][data-revealed] {
+    animation: rise-in 700ms var(--ease-out) backwards;
+  }
+
+  [data-motion] [data-reveal="words"][data-revealed] .w > span {
+    animation: word-rise 800ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  [data-motion] [data-reveal="stagger"][data-revealed] > * {
+    animation: rise-in 650ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  [data-motion] [data-reveal="photo"][data-revealed] {
+    animation: photo-open 800ms var(--ease-out) backwards;
+  }
+
+  [data-motion] [data-reveal="photo"][data-revealed] img {
+    animation: photo-settle 800ms var(--ease-out) backwards;
+  }
+
+  /* Page openings: a yellow curtain draws back from the first photograph while the
+     heading rises. On the home page the line and actions follow the heading. */
+  [data-motion] .photo[data-priority]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-yellow);
+    transform: scaleX(0);
+    transform-origin: right center;
+    animation: curtain 760ms var(--ease-in-out) 140ms backwards;
+  }
+
+  [data-motion] .photo[data-priority] img {
+    animation: photo-settle 800ms var(--ease-out) 260ms backwards;
+  }
+
+  [data-motion] main h1:not([data-reveal]) {
+    animation: rise-in 700ms var(--ease-out) backwards;
+  }
+
+  [data-motion] main h1:not([data-reveal]) ~ * {
+    animation: rise-in 700ms var(--ease-out) 140ms backwards;
+  }
+
+  [data-motion] .hero-school {
+    animation: rise-in 600ms var(--ease-out) backwards;
+  }
+
+  [data-motion] .hero-line {
+    animation: rise-in 700ms var(--ease-out) 380ms backwards;
+  }
+
+  [data-motion] .hero .actions {
+    animation: rise-in 700ms var(--ease-out) 480ms backwards;
+  }
+
+  /* The home page cube rises into place as the page opens */
+  [data-motion] .cube-look {
+    animation: cube-arrive 900ms var(--ease-out) 200ms backwards;
+  }
+
+  /* At rest the book breathes: it rises a little and its top half lifts, then settles
+     (components/home/SchoolCube.tsx sets data-breathing, and lets it end between breaths). */
+  [data-motion] .cube[data-breathing] {
+    animation: cube-breathe 3.2s var(--ease-in-out) infinite;
+  }
+
+  /* Stage photographs open one after another */
+  [data-motion] .stage-row[data-revealed] .photo {
+    animation: photo-open 800ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  /* Each leaflet unfolds as it comes into view, one panel after another */
+  [data-motion] .leaflet[data-reveal]:not([data-revealed]) .leaf {
+    transform: rotateY(88deg);
+  }
+
+  [data-motion] .leaflet[data-reveal]:not([data-revealed]) .leaf:nth-child(2) {
+    transform: rotateY(-88deg);
+  }
+
+  [data-motion] .leaflet[data-revealed] .leaf {
+    animation: leaf-open 800ms var(--ease-out) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 110ms);
+  }
+
+  [data-motion] .leaflet[data-revealed] .leaf:nth-child(2) {
+    animation-name: leaf-open-back;
+  }
+
+  /* The admission steps on the admissions page */
+  [data-motion] .steps:not([data-revealed])::before {
+    transform: scaleY(0);
+  }
+
+  [data-motion] .steps[data-revealed]::before {
+    animation: draw-y 800ms var(--ease-out) backwards;
+  }
+
+  /* Underlines in the parent comments draw in once the comments are in view */
+  [data-motion] .voice-list[data-reveal]:not([data-revealed]) .voice-phrase {
+    background-size: 0% 0.12em;
+  }
+
+  /* A new answer from the class finder turns over onto the card */
+  [data-motion] .finder-found {
+    animation: card-turn 520ms var(--ease-out) backwards;
+  }
+
+  /* The admission steps rise from the ground one after another */
+  [data-motion] .path-steps:not([data-revealed]) .path-block {
+    transform: scaleY(0);
+  }
+
+  [data-motion] .path-steps[data-revealed] .path-block {
+    animation: block-rise 700ms var(--ease-out) calc(var(--i, 0) * 90ms + 200ms) backwards;
+  }
+
+  /* On wide screens the ground is drawn first and the steps rise from it */
+  @media (min-width: 64rem) {
+    [data-motion] .path-steps:not([data-revealed])::before {
+      transform: scaleX(0);
+    }
+
+    [data-motion] .path-steps[data-revealed]::before {
+      animation: draw-x 800ms var(--ease-out) backwards;
+    }
+  }
+
+  /* Scroll-linked drift, where the browser supports it */
+  @supports (animation-timeline: view()) {
+    .film-row {
+      animation: film-left linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+
+    .film-row[data-direction="right"] {
+      animation-name: film-right;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+@media print {
+  .utility,
+  .masthead,
+  .footer-base,
+  .visit {
+    display: none !important;
+  }
+
+  * {
+    animation: none !important;
+    clip-path: none !important;
+  }
+}

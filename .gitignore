@@ -1,0 +1,28 @@
+# dependencies
+/node_modules
+
+# next
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# local tooling
+.vercel
+*.log
+.DS_Store
+Thumbs.db
+
+# original source photographs, kept outside the repository (see README)
+/source-media/
+
+# test output
+/test-output/
+
+# local tooling
+.claude/

@@ -1,0 +1,1308 @@
+{
+ "photos": {
+  "sports-torch-handover": {
+   "width": 2400,
+   "height": 1600,
+   "widths": [
+    640,
+    800,
+    960,
+    1440,
+    1920,
+    2400
+   ],
+   "hash": "0851b69f",
+   "color": "#b6c1b2"
+  },
+  "march-past-drum-major": {
+   "width": 2400,
+   "height": 1600,
+   "widths": [
+    640,
+    800,
+    960,
+    1440,
+    1920,
+    2400
+   ],
+   "hash": "0f6b7ff6",
+   "color": "#c2d1c6"
+  },
+  "chemistry-lab-two-students": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "7084bed5",
+   "color": "#727799"
+  },
+  "chemistry-lab-pair-measuring": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "4481479b",
+   "color": "#a4a8c4"
+  },
+  "chemistry-lab-burette": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "9ef9b72d",
+   "color": "#7d83af"
+  },
+  "chemistry-lab-pouring-flask": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "c93531fc",
+   "color": "#7475a4"
+  },
+  "chemistry-lab-transfer": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "6779e734",
+   "color": "#8d8aa9"
+  },
+  "chemistry-lab-titration-group": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "69161ecd",
+   "color": "#8a8eb0"
+  },
+  "chemistry-lab-test-tube": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "b10a38c2",
+   "color": "#5a5e7d"
+  },
+  "chemistry-lab-dropper": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "87c06497",
+   "color": "#95a3d0"
+  },
+  "physics-lab-circuit": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "1d5ba1bb",
+   "color": "#6b7dbc"
+  },
+  "physics-lab-group-practical": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "7da05f8e",
+   "color": "#848ec0"
+  },
+  "physics-lab-four-students": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "9ce0a908",
+   "color": "#727aa2"
+  },
+  "biology-lab-microscope-pair": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "265ca500",
+   "color": "#6e8bba"
+  },
+  "biology-lab-microscopes": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "fa5c0e5b",
+   "color": "#9faacc"
+  },
+  "biology-lab-specimen-jar": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "271941ea",
+   "color": "#7a88b4"
+  },
+  "biology-lab-chalk-lungs": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "49562f17",
+   "color": "#6f8fc2"
+  },
+  "early-years-linking-cubes": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "e3a04e79",
+   "color": "#8c97ae"
+  },
+  "early-years-number-wall": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "be7bc712",
+   "color": "#8394a9"
+  },
+  "early-years-teacher-and-children": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "3f1894cd",
+   "color": "#a5b4cb"
+  },
+  "early-years-building-together": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "dd1eee42",
+   "color": "#8fa1be"
+  },
+  "early-years-classroom-table": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "ffa1dabf",
+   "color": "#626d7b"
+  },
+  "primary-students-with-books": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "9b1c3726",
+   "color": "#8d97b3"
+  },
+  "science-expo-models": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "b7357733",
+   "color": "#8e8b94"
+  },
+  "science-expo-stall": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "38611bc4",
+   "color": "#8b7378"
+  },
+  "science-expo-transport-room": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "86067b8b",
+   "color": "#838a92"
+  },
+  "science-expo-space-costumes": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "6c384bb5",
+   "color": "#918ba1"
+  },
+  "computer-lab-headphones": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "d28c6857",
+   "color": "#aba39a"
+  },
+  "computer-lab-teacher-guiding": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "e6385f75",
+   "color": "#5e6d80"
+  },
+  "computer-lab-row": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "34973d5a",
+   "color": "#69717e"
+  },
+  "computer-lab-shared-screen": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "b3331000",
+   "color": "#5f5f71"
+  },
+  "computer-lab-senior-row": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "12f5477f",
+   "color": "#707088"
+  },
+  "maths-charts-display": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "2b1af7ce",
+   "color": "#938d89"
+  },
+  "maths-charts-class": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "e072299b",
+   "color": "#989691"
+  },
+  "sandwich-activity-young-chef": {
+   "width": 576,
+   "height": 1280,
+   "widths": [
+    480,
+    576
+   ],
+   "hash": "7cb3c09e",
+   "color": "#787774"
+  },
+  "sandwich-activity-team": {
+   "width": 576,
+   "height": 1280,
+   "widths": [
+    480,
+    576
+   ],
+   "hash": "0377ed92",
+   "color": "#767677"
+  },
+  "sandwich-activity-preparing": {
+   "width": 576,
+   "height": 1280,
+   "widths": [
+    480,
+    576
+   ],
+   "hash": "d30d6b55",
+   "color": "#747a7f"
+  },
+  "model-united-nations-delegation": {
+   "width": 1200,
+   "height": 1019,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "ec118fd2",
+   "color": "#818274"
+  },
+  "students-with-rosettes": {
+   "width": 1200,
+   "height": 540,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "31d6f400",
+   "color": "#867571"
+  },
+  "student-leaders-house-flags": {
+   "width": 1280,
+   "height": 576,
+   "widths": [
+    640,
+    800,
+    960,
+    1280
+   ],
+   "hash": "f3ae41f3",
+   "color": "#827a7a"
+  },
+  "karate-front-kick": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "49a7d1dc",
+   "color": "#b8bbc2"
+  },
+  "karate-class-open-ground": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "8ce77a67",
+   "color": "#b7b2b3"
+  },
+  "karate-wide-stance": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "d2b1fe30",
+   "color": "#c3bfc8"
+  },
+  "karate-guard-position": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "62e7c2c3",
+   "color": "#b8bcd1"
+  },
+  "karate-blocking-drill": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "a77a43d0",
+   "color": "#b8babe"
+  },
+  "karate-self-defence-drill": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "bc0b3444",
+   "color": "#968d95"
+  },
+  "karate-pair-punch": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "d3564034",
+   "color": "#b9bdc9"
+  },
+  "karate-pair-kick": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "4cb78861",
+   "color": "#867b81"
+  },
+  "silambam-practice-ground": {
+   "width": 1148,
+   "height": 764,
+   "widths": [
+    480,
+    800,
+    1148
+   ],
+   "hash": "7a20341f",
+   "color": "#796f62"
+  },
+  "silambam-class-under-trees": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "382649fa",
+   "color": "#8f9791"
+  },
+  "silambam-class-drill": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "7098c7e7",
+   "color": "#868c88"
+  },
+  "silambam-class-practice": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "a1481281",
+   "color": "#8a938e"
+  },
+  "silambam-shaded-practice": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "a93c9a46",
+   "color": "#9a8c7f"
+  },
+  "gymnastics-human-pyramid": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "94417d34",
+   "color": "#9890a1"
+  },
+  "gymnastics-bridge": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "6c76d581",
+   "color": "#7b8692"
+  },
+  "gymnastics-handstand": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "1ed601ce",
+   "color": "#7f8b99"
+  },
+  "gymnastics-pyramid-with-coach": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "9bafeff7",
+   "color": "#8e8a9b"
+  },
+  "gymnastics-team-splits": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "497432f2",
+   "color": "#928da2"
+  },
+  "yoga-kneeling-breathing": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "46092650",
+   "color": "#858db0"
+  },
+  "yoga-hall-instructor": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "d63f9d2c",
+   "color": "#99a3be"
+  },
+  "yoga-seated-meditation": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "21f888d0",
+   "color": "#a3b2c6"
+  },
+  "yoga-two-students": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "02e4ebba",
+   "color": "#a6a1b0"
+  },
+  "courtyard-morning-stretch": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "e547db6e",
+   "color": "#6b6869"
+  },
+  "courtyard-exercise-class": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "d7dc80ab",
+   "color": "#5b635a"
+  },
+  "courtyard-yoga-mats": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "f7ee343c",
+   "color": "#7b767b"
+  },
+  "chess-considering-a-move": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "a7561ded",
+   "color": "#9c9ba6"
+  },
+  "chess-class-pairs": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "59e4e399",
+   "color": "#98a4b1"
+  },
+  "chess-class-concentration": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "280bd54c",
+   "color": "#87929f"
+  },
+  "chess-row-of-players": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "ae03a33f",
+   "color": "#828393"
+  },
+  "chess-in-the-hall": {
+   "width": 1200,
+   "height": 900,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "f25b87c0",
+   "color": "#86807e"
+  },
+  "chess-hall-pairs": {
+   "width": 1200,
+   "height": 900,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "2db11711",
+   "color": "#948a86"
+  },
+  "kick-practice-on-court": {
+   "width": 1200,
+   "height": 675,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "235b41af",
+   "color": "#656562"
+  },
+  "sports-day-house-march": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "583ad4cb",
+   "color": "#a8a1a4"
+  },
+  "sports-day-red-carpet": {
+   "width": 400,
+   "height": 300,
+   "widths": [
+    400
+   ],
+   "hash": "d6c29b26",
+   "color": "#9f969b"
+  },
+  "sports-torch-run": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "b6911de4",
+   "color": "#8b7c73"
+  },
+  "expo-karate-display": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "0d5fde25",
+   "color": "#a998a4"
+  },
+  "expo-courtyard-display": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "a5395c03",
+   "color": "#87808f"
+  },
+  "expo-flower-formation": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "2189d347",
+   "color": "#ac9492"
+  },
+  "expo-scouts-salute": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "0b58cd15",
+   "color": "#afc3cc"
+  },
+  "expo-band-on-the-path": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "723d2830",
+   "color": "#c1d3c5"
+  },
+  "expo-marching-drummers": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "96ad48aa",
+   "color": "#bdd2c2"
+  },
+  "expo-march-past": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "e4c226db",
+   "color": "#a9beb5"
+  },
+  "expo-emerald-house": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "4472f8ae",
+   "color": "#b3b6ac"
+  },
+  "expo-ruby-house": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "168bd311",
+   "color": "#bcb8af"
+  },
+  "expo-band-in-courtyard": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "65959dbf",
+   "color": "#88777b"
+  },
+  "expo-flag-unfurled": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "1c2352a9",
+   "color": "#a2c0c8"
+  },
+  "expo-flame-lighting": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "f07d305d",
+   "color": "#627581"
+  },
+  "expo-house-oath": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "5026053b",
+   "color": "#8a8eb1"
+  },
+  "expo-green-ball-drill": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "b4c3a266",
+   "color": "#778382"
+  },
+  "expo-blue-ball-drill": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "afcb6491",
+   "color": "#4c6372"
+  },
+  "expo-hoop-dance": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "ec768253",
+   "color": "#6c7094"
+  },
+  "expo-hoop-formation": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "dbc964f7",
+   "color": "#71647d"
+  },
+  "expo-pom-pom-routine": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "1ec703cf",
+   "color": "#5d4364"
+  },
+  "expo-youngest-performers": {
+   "width": 2400,
+   "height": 1600,
+   "widths": [
+    640,
+    800,
+    960,
+    1440,
+    1920,
+    2400
+   ],
+   "hash": "3df214a3",
+   "color": "#717c8e"
+  },
+  "expo-yoga-circle": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "b6ae5fbb",
+   "color": "#77799f"
+  },
+  "expo-floor-splits": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "dab92c3e",
+   "color": "#909ebf"
+  },
+  "expo-martial-arts-stances": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "7de12e68",
+   "color": "#6e6d92"
+  },
+  "expo-martial-arts-demonstration": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "84906163",
+   "color": "#9186a5"
+  },
+  "expo-high-kick": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "6f028904",
+   "color": "#6c6189"
+  },
+  "expo-pad-kick": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "7a78786c",
+   "color": "#87829e"
+  },
+  "medals-young-winners": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "571d1a8b",
+   "color": "#947f9c"
+  },
+  "medals-presentation": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "9cef34c3",
+   "color": "#696f90"
+  },
+  "medals-group": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "4e8ebf94",
+   "color": "#89859f"
+  },
+  "medals-podium": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "482fc90a",
+   "color": "#8f8395"
+  },
+  "expo-students-and-mascots": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "48e3be9d",
+   "color": "#737388"
+  },
+  "expo-staff-team": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "a4f6d29a",
+   "color": "#848b8d"
+  },
+  "band-on-the-ground": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "15681ef6",
+   "color": "#b0b4b0"
+  },
+  "band-with-bass-drum": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "e501de65",
+   "color": "#a4a7a9"
+  },
+  "ace-dance-ensemble": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "51c4a77f",
+   "color": "#a096a3"
+  },
+  "ace-band-in-uniform": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "928c1a5d",
+   "color": "#9da3c3"
+  },
+  "ace-fairy-chorus": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "dc5fc530",
+   "color": "#835654"
+  },
+  "ace-folk-costumes": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "978ca3eb",
+   "color": "#8e7089"
+  },
+  "ace-jacket-dance": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "b31473b6",
+   "color": "#4c6eaf"
+  },
+  "ace-staff-on-stage": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "9097b7b5",
+   "color": "#806f76"
+  },
+  "ace-wings-solo": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "63fcabf7",
+   "color": "#9832be"
+  },
+  "stage-folk-dance": {
+   "width": 650,
+   "height": 815,
+   "widths": [
+    480,
+    650
+   ],
+   "hash": "cffa7e52",
+   "color": "#bf7977"
+  },
+  "graduation-courtyard-stage": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "80ed07e3",
+   "color": "#707a8a"
+  },
+  "graduation-line-in-gowns": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "abbf5aa6",
+   "color": "#554966"
+  },
+  "graduation-young-speaker": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "4a68a060",
+   "color": "#967c6c"
+  },
+  "graduation-performers": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "1c424e26",
+   "color": "#7b8185"
+  },
+  "graduation-class-photo": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    1200
+   ],
+   "hash": "96a04af4",
+   "color": "#6c6a7f"
+  },
+  "campus-building-and-play-area": {
+   "width": 650,
+   "height": 650,
+   "widths": [
+    480,
+    650
+   ],
+   "hash": "0242a3de",
+   "color": "#798a9e"
+  },
+  "campus-classroom-corridor": {
+   "width": 650,
+   "height": 485,
+   "widths": [
+    480,
+    650
+   ],
+   "hash": "6ba7ef9e",
+   "color": "#7f807e"
+  },
+  "campus-classroom": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "e8e7a44c",
+   "color": "#44443d"
+  },
+  "campus-science-laboratory": {
+   "width": 1200,
+   "height": 800,
+   "widths": [
+    480,
+    800,
+    1200
+   ],
+   "hash": "ef6ce072",
+   "color": "#797977"
+  },
+  "campus-evening-sign": {
+   "width": 600,
+   "height": 780,
+   "widths": [
+    480,
+    600
+   ],
+   "hash": "fd44d0eb",
+   "color": "#454f2c"
+  }
+ },
+ "social": {
+  "home": "/media/og-home.b2a8cfcd.jpg",
+  "about": "/media/og-about.053a26be.jpg",
+  "academics": "/media/og-academics.e4a621dd.jpg",
+  "admissions": "/media/og-admissions.bab97715.jpg",
+  "campus": "/media/og-campus.d7ced094.jpg",
+  "life": "/media/og-life.f2303933.jpg"
+ }
+}

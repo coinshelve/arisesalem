@@ -1,0 +1,928 @@
+{
+  "note": "Photo catalogue. Run `npm run images` after adding an entry. Put each master in source-media/ named <id>.jpg (not committed). origin records the file on the previous website. Only photographs taken at ARISE belong here.",
+  "sets": {
+    "hero": [
+      640,
+      800,
+      960,
+      1440,
+      1920,
+      2400
+    ],
+    "page": [
+      480,
+      800,
+      1200
+    ],
+    "gallery": [
+      480,
+      1200
+    ]
+  },
+  "photos": [
+    {
+      "id": "sports-torch-handover",
+      "origin": "ari57.png",
+      "set": "hero",
+      "tone": "sunlit",
+      "focus": "52% 38%",
+      "alt": "A senior student in a blazer kneels to hand the sports torch to a young boy"
+    },
+    {
+      "id": "march-past-drum-major",
+      "origin": "ari37.png",
+      "set": "hero",
+      "focus": "32% 55%",
+      "alt": "A drum major leads the march past along the garden path at ARISE"
+    },
+    {
+      "id": "chemistry-lab-two-students",
+      "origin": "chem10.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "52% 32%",
+      "alt": "Two students pour solutions with care at a chemistry lab bench"
+    },
+    {
+      "id": "chemistry-lab-pair-measuring",
+      "origin": "chem9.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "50% 35%",
+      "alt": "Two students measure and pour solutions side by side"
+    },
+    {
+      "id": "chemistry-lab-burette",
+      "origin": "chem1.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "60% 35%",
+      "alt": "A student adjusts a burette during a chemistry practical"
+    },
+    {
+      "id": "chemistry-lab-pouring-flask",
+      "origin": "chem3.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "65% 35%",
+      "alt": "A student pours a dark solution from a flask into a test tube"
+    },
+    {
+      "id": "chemistry-lab-transfer",
+      "origin": "chem5.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "50% 40%",
+      "alt": "A student carefully transfers a liquid between glass vessels"
+    },
+    {
+      "id": "chemistry-lab-titration-group",
+      "origin": "chem6.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "60% 40%",
+      "alt": "Students work around a burette stand in the chemistry lab"
+    },
+    {
+      "id": "chemistry-lab-test-tube",
+      "origin": "chem7.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "45% 35%",
+      "alt": "A student pours a solution into a test tube"
+    },
+    {
+      "id": "chemistry-lab-dropper",
+      "origin": "chem8.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "35% 45%",
+      "alt": "A student uses a dropper to add liquid to a beaker"
+    },
+    {
+      "id": "physics-lab-circuit",
+      "origin": "physics1.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "36% 35%",
+      "alt": "A senior student works on a circuit at a physics lab bench"
+    },
+    {
+      "id": "physics-lab-group-practical",
+      "origin": "physics3.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "50% 45%",
+      "alt": "Four students set up apparatus together in the physics lab"
+    },
+    {
+      "id": "physics-lab-four-students",
+      "origin": "physics2.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "50% 40%",
+      "alt": "Four students give a thumbs up behind apparatus in the physics lab"
+    },
+    {
+      "id": "biology-lab-microscope-pair",
+      "origin": "biology3.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "60% 45%",
+      "alt": "Two students study specimens and a microscope in the biology lab"
+    },
+    {
+      "id": "biology-lab-microscopes",
+      "origin": "biology1.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "45% 45%",
+      "alt": "Three students examine specimens beside microscopes in the biology lab"
+    },
+    {
+      "id": "biology-lab-specimen-jar",
+      "origin": "biology2.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "40% 35%",
+      "alt": "A student stands beside a microscope while another looks at a specimen jar"
+    },
+    {
+      "id": "biology-lab-chalk-lungs",
+      "origin": "biology4.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "35% 40%",
+      "alt": "A student with a microscope in front of a chalk drawing of the lungs"
+    },
+    {
+      "id": "early-years-linking-cubes",
+      "origin": "maths3.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "40% 55%",
+      "alt": "Two young children build frames with coloured linking cubes"
+    },
+    {
+      "id": "early-years-number-wall",
+      "origin": "maths4.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "36% 50%",
+      "alt": "A young child works at a table in front of a painted number wall"
+    },
+    {
+      "id": "early-years-teacher-and-children",
+      "origin": "maths1.jpg",
+      "set": "page",
+      "tone": "lab",
+      "focus": "40% 35%",
+      "alt": "A teacher leans in while young children build with linking cubes"
+    },
+    {
+      "id": "early-years-building-together",
+      "origin": "maths2.jpg",
+      "set": "gallery",
+      "tone": "lab",
+      "focus": "50% 50%",
+      "alt": "Young children build with coloured cubes at a shared table"
+    },
+    {
+      "id": "early-years-classroom-table",
+      "origin": "maths5.jpg",
+      "set": "page",
+      "focus": "50% 60%",
+      "alt": "Young children sit around a classroom table with shape tiles and worksheets"
+    },
+    {
+      "id": "primary-students-with-books",
+      "origin": "skill1.jpg",
+      "set": "page",
+      "focus": "50% 35%",
+      "alt": "Three primary students hold their activity books"
+    },
+    {
+      "id": "science-expo-models",
+      "origin": "scixpo1.jpg",
+      "set": "page",
+      "focus": "45% 45%",
+      "alt": "Students present working models, including a kidney model, at the science expo"
+    },
+    {
+      "id": "science-expo-stall",
+      "origin": "scixpo2.jpg",
+      "set": "gallery",
+      "focus": "40% 50%",
+      "alt": "Four students stand behind their science expo exhibits"
+    },
+    {
+      "id": "science-expo-transport-room",
+      "origin": "scixpo4.jpg",
+      "set": "gallery",
+      "focus": "55% 55%",
+      "alt": "A visitor looks at a model road display while young students explain it"
+    },
+    {
+      "id": "science-expo-space-costumes",
+      "origin": "scixpo5.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Teachers and children in space costumes welcome visitors to the expo"
+    },
+    {
+      "id": "computer-lab-headphones",
+      "origin": "skill6.jpg",
+      "set": "page",
+      "focus": "35% 55%",
+      "alt": "Students wearing headphones work at computers in the computer lab"
+    },
+    {
+      "id": "computer-lab-teacher-guiding",
+      "origin": "coding1.jpg",
+      "set": "gallery",
+      "focus": "50% 45%",
+      "alt": "A teacher guides a student at a computer"
+    },
+    {
+      "id": "computer-lab-row",
+      "origin": "coding3.jpg",
+      "set": "gallery",
+      "focus": "60% 55%",
+      "alt": "A row of young students work at computers"
+    },
+    {
+      "id": "computer-lab-shared-screen",
+      "origin": "coding5.jpg",
+      "set": "gallery",
+      "focus": "65% 60%",
+      "alt": "Students share a workstation in the computer lab"
+    },
+    {
+      "id": "computer-lab-senior-row",
+      "origin": "coding7.jpg",
+      "set": "gallery",
+      "focus": "65% 45%",
+      "alt": "Students type at computers along a lab bench"
+    },
+    {
+      "id": "maths-charts-display",
+      "origin": "art2.jpg",
+      "set": "gallery",
+      "focus": "50% 50%",
+      "alt": "Students hold up bar graphs and pie charts they have drawn"
+    },
+    {
+      "id": "maths-charts-class",
+      "origin": "art3.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "A class shows hand drawn charts at their desks"
+    },
+    {
+      "id": "sandwich-activity-young-chef",
+      "origin": "ari64.png",
+      "set": "gallery",
+      "focus": "50% 45%",
+      "alt": "A child in a chef's hat makes a sandwich during an ELGA activity"
+    },
+    {
+      "id": "sandwich-activity-team",
+      "origin": "ari65.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Children give a thumbs up at a sandwich preparation table"
+    },
+    {
+      "id": "sandwich-activity-preparing",
+      "origin": "ari66.png",
+      "set": "gallery",
+      "focus": "50% 45%",
+      "alt": "A student in a chef's hat prepares sandwiches"
+    },
+    {
+      "id": "model-united-nations-delegation",
+      "origin": "ari74.png",
+      "set": "page",
+      "focus": "50% 40%",
+      "alt": "The ARISE delegation at the CHEMUN XIX Model United Nations in Chennai"
+    },
+    {
+      "id": "students-with-rosettes",
+      "origin": "ari75.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Students wearing rosettes stand with teachers before a mural of India"
+    },
+    {
+      "id": "student-leaders-house-flags",
+      "origin": "ari76.png",
+      "set": "hero",
+      "focus": "50% 55%",
+      "alt": "Student leaders in sashes stand with house flags on the courtyard stage"
+    },
+    {
+      "id": "karate-front-kick",
+      "origin": "karta5.jpg",
+      "set": "page",
+      "focus": "40% 55%",
+      "alt": "Students practise front kicks together on the school ground"
+    },
+    {
+      "id": "karate-class-open-ground",
+      "origin": "karta1.jpg",
+      "set": "page",
+      "focus": "50% 65%",
+      "alt": "A karate class lines up on the school ground with the hills behind"
+    },
+    {
+      "id": "karate-wide-stance",
+      "origin": "karta3.jpg",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "Students hold a wide stance with fists forward"
+    },
+    {
+      "id": "karate-guard-position",
+      "origin": "karta4.jpg",
+      "set": "gallery",
+      "focus": "55% 40%",
+      "alt": "A student holds a guard position during practice"
+    },
+    {
+      "id": "karate-blocking-drill",
+      "origin": "karta6.jpg",
+      "set": "gallery",
+      "focus": "55% 50%",
+      "alt": "Students rehearse a blocking drill"
+    },
+    {
+      "id": "karate-self-defence-drill",
+      "origin": "karta7.jpg",
+      "set": "gallery",
+      "focus": "35% 55%",
+      "alt": "An instructor supervises a self-defence drill"
+    },
+    {
+      "id": "karate-pair-punch",
+      "origin": "karta8.jpg",
+      "set": "gallery",
+      "focus": "55% 60%",
+      "alt": "Two students practise a lunge and punch"
+    },
+    {
+      "id": "karate-pair-kick",
+      "origin": "karta10.jpg",
+      "set": "page",
+      "focus": "60% 55%",
+      "alt": "Two students practise a kick and block"
+    },
+    {
+      "id": "silambam-practice-ground",
+      "origin": "playground.jpg",
+      "set": "page",
+      "trim": 0.022,
+      "focus": "55% 60%",
+      "alt": "Students practise silambam with long staffs on the open ground"
+    },
+    {
+      "id": "silambam-class-under-trees",
+      "origin": "sil1.jpg",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "A silambam class holds long staffs under the trees"
+    },
+    {
+      "id": "silambam-class-drill",
+      "origin": "sil3.jpg",
+      "set": "gallery",
+      "focus": "55% 65%",
+      "alt": "Students move through a silambam drill"
+    },
+    {
+      "id": "silambam-class-practice",
+      "origin": "sil5.jpg",
+      "set": "gallery",
+      "focus": "55% 65%",
+      "alt": "Silambam practice near the goalpost"
+    },
+    {
+      "id": "silambam-shaded-practice",
+      "origin": "skill5.jpg",
+      "set": "gallery",
+      "focus": "55% 55%",
+      "alt": "A group practises with staffs in the shade beside the rock face"
+    },
+    {
+      "id": "gymnastics-human-pyramid",
+      "origin": "gy3.jpg",
+      "set": "page",
+      "focus": "45% 55%",
+      "alt": "Gymnastics students form a human pyramid below the ARISE sign"
+    },
+    {
+      "id": "gymnastics-bridge",
+      "origin": "gy1.jpg",
+      "set": "gallery",
+      "focus": "45% 55%",
+      "alt": "Two students hold a bridge position while classmates watch"
+    },
+    {
+      "id": "gymnastics-handstand",
+      "origin": "gy2.jpg",
+      "set": "gallery",
+      "focus": "40% 45%",
+      "alt": "A coach supports a student in a handstand"
+    },
+    {
+      "id": "gymnastics-pyramid-with-coach",
+      "origin": "gy5.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "A tall gymnastics pyramid with the coach alongside"
+    },
+    {
+      "id": "gymnastics-team-splits",
+      "origin": "gy6.jpg",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "The gymnastics group poses with three students in side splits"
+    },
+    {
+      "id": "yoga-kneeling-breathing",
+      "origin": "yoga2.jpg",
+      "set": "page",
+      "focus": "55% 55%",
+      "alt": "Children kneel with their eyes closed on yoga mats"
+    },
+    {
+      "id": "yoga-hall-instructor",
+      "origin": "yoga1.jpg",
+      "set": "page",
+      "focus": "50% 60%",
+      "alt": "An instructor leads a breathing exercise in the activity hall"
+    },
+    {
+      "id": "yoga-seated-meditation",
+      "origin": "yoga4.jpg",
+      "set": "gallery",
+      "focus": "45% 45%",
+      "alt": "Children sit in meditation on yoga mats"
+    },
+    {
+      "id": "yoga-two-students",
+      "origin": "yoga5.jpg",
+      "set": "gallery",
+      "focus": "45% 55%",
+      "alt": "Two children sit cross-legged with their eyes closed"
+    },
+    {
+      "id": "courtyard-morning-stretch",
+      "origin": "skill3.jpg",
+      "set": "page",
+      "focus": "45% 45%",
+      "alt": "Young children stretch on mats in the courtyard beside the play equipment"
+    },
+    {
+      "id": "courtyard-exercise-class",
+      "origin": "skill4.jpg",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "Young children follow an exercise lead in the courtyard"
+    },
+    {
+      "id": "courtyard-yoga-mats",
+      "origin": "skill7.jpg",
+      "set": "gallery",
+      "focus": "45% 55%",
+      "alt": "Young children stand on coloured mats before a yoga session"
+    },
+    {
+      "id": "chess-considering-a-move",
+      "origin": "chess4.jpg",
+      "set": "page",
+      "focus": "60% 40%",
+      "alt": "A student considers the next move at the chessboard"
+    },
+    {
+      "id": "chess-class-pairs",
+      "origin": "chess.jpg",
+      "set": "gallery",
+      "focus": "55% 55%",
+      "alt": "Students play chess in pairs at low tables"
+    },
+    {
+      "id": "chess-class-concentration",
+      "origin": "chess3.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Two students study the board during a chess session"
+    },
+    {
+      "id": "chess-row-of-players",
+      "origin": "chess5.jpg",
+      "set": "gallery",
+      "focus": "35% 45%",
+      "alt": "A row of students playing chess"
+    },
+    {
+      "id": "chess-in-the-hall",
+      "origin": "ari67.png",
+      "set": "gallery",
+      "focus": "40% 60%",
+      "alt": "Many students play chess on the floor of a large hall"
+    },
+    {
+      "id": "chess-hall-pairs",
+      "origin": "ari69.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Pairs of children play chess in the activity hall"
+    },
+    {
+      "id": "kick-practice-on-court",
+      "origin": "ari68.png",
+      "set": "gallery",
+      "focus": "45% 55%",
+      "alt": "A student kicks a pad held by an instructor on the courtyard court"
+    },
+    {
+      "id": "sports-day-house-march",
+      "origin": "sports1.jpg",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "Students in house colours march with flags"
+    },
+    {
+      "id": "sports-day-red-carpet",
+      "origin": "sports5.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Students in house colours line a red carpet in the courtyard"
+    },
+    {
+      "id": "sports-torch-run",
+      "origin": "playground2.jpg",
+      "set": "gallery",
+      "focus": "48% 55%",
+      "alt": "A student carries the sports torch across the courtyard"
+    },
+    {
+      "id": "expo-karate-display",
+      "origin": "sports11.jpg",
+      "set": "gallery",
+      "focus": "55% 55%",
+      "alt": "Students in karate uniforms hold a stance on the stage"
+    },
+    {
+      "id": "expo-courtyard-display",
+      "origin": "sports12.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "A ribbon and martial arts display before the courtyard stage"
+    },
+    {
+      "id": "expo-flower-formation",
+      "origin": "sports13.jpg",
+      "set": "gallery",
+      "focus": "55% 60%",
+      "alt": "Seated children raise large paper flowers on stage"
+    },
+    {
+      "id": "expo-scouts-salute",
+      "origin": "ari34.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Scouts and guides salute at the school entrance"
+    },
+    {
+      "id": "expo-band-on-the-path",
+      "origin": "ari38.png",
+      "set": "gallery",
+      "focus": "30% 55%",
+      "alt": "Students play trumpets and drums while marching along the campus path"
+    },
+    {
+      "id": "expo-marching-drummers",
+      "origin": "ari39.png",
+      "set": "gallery",
+      "focus": "35% 55%",
+      "alt": "Drummers march ahead of the contingents"
+    },
+    {
+      "id": "expo-march-past",
+      "origin": "ari50.png",
+      "set": "gallery",
+      "focus": "48% 60%",
+      "alt": "The march past approaches, led by a drum major"
+    },
+    {
+      "id": "expo-emerald-house",
+      "origin": "ari51.png",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "The Emerald house contingent marches in"
+    },
+    {
+      "id": "expo-ruby-house",
+      "origin": "ari52.png",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "The Ruby house contingent follows the ARISE flag"
+    },
+    {
+      "id": "expo-band-in-courtyard",
+      "origin": "ari53.png",
+      "set": "gallery",
+      "focus": "55% 60%",
+      "alt": "Drummers play beside the stage as families watch"
+    },
+    {
+      "id": "expo-flag-unfurled",
+      "origin": "ari48.png",
+      "set": "gallery",
+      "focus": "52% 55%",
+      "alt": "The national flag opens in a shower of petals"
+    },
+    {
+      "id": "expo-flame-lighting",
+      "origin": "ari58.png",
+      "set": "gallery",
+      "focus": "50% 45%",
+      "alt": "A guest in uniform lights the games flame"
+    },
+    {
+      "id": "expo-house-oath",
+      "origin": "ari59.png",
+      "set": "gallery",
+      "focus": "52% 55%",
+      "alt": "House flag bearers kneel to take the oath"
+    },
+    {
+      "id": "expo-green-ball-drill",
+      "origin": "ari3.png",
+      "set": "page",
+      "focus": "50% 45%",
+      "alt": "Young students raise green balls together during a drill"
+    },
+    {
+      "id": "expo-blue-ball-drill",
+      "origin": "ari4.png",
+      "set": "gallery",
+      "focus": "50% 50%",
+      "alt": "Children lift blue and green balls in formation"
+    },
+    {
+      "id": "expo-hoop-dance",
+      "origin": "ari5.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Children dance with tinsel hoops"
+    },
+    {
+      "id": "expo-hoop-formation",
+      "origin": "ari6.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "A hoop routine on the courtyard stage"
+    },
+    {
+      "id": "expo-pom-pom-routine",
+      "origin": "ari8.png",
+      "set": "gallery",
+      "focus": "45% 60%",
+      "alt": "Children crouch with pom-poms during a routine"
+    },
+    {
+      "id": "expo-youngest-performers",
+      "origin": "ari9.png",
+      "set": "hero",
+      "focus": "50% 50%",
+      "alt": "The youngest students perform a pom-pom drill beneath the ARISE sign"
+    },
+    {
+      "id": "expo-yoga-circle",
+      "origin": "ari10.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Students hold yoga poses in a circle on stage"
+    },
+    {
+      "id": "expo-floor-splits",
+      "origin": "ari11.png",
+      "set": "gallery",
+      "focus": "50% 60%",
+      "alt": "A floor gymnastics split on mats"
+    },
+    {
+      "id": "expo-martial-arts-stances",
+      "origin": "ari12.png",
+      "set": "gallery",
+      "focus": "45% 55%",
+      "alt": "Students hold martial arts stances"
+    },
+    {
+      "id": "expo-martial-arts-demonstration",
+      "origin": "ari13.png",
+      "set": "gallery",
+      "focus": "50% 60%",
+      "alt": "A martial arts demonstration at small desks with an instructor"
+    },
+    {
+      "id": "expo-high-kick",
+      "origin": "ari15.png",
+      "set": "gallery",
+      "focus": "65% 55%",
+      "alt": "A high kick while classmates hold balls"
+    },
+    {
+      "id": "expo-pad-kick",
+      "origin": "ari16.png",
+      "set": "gallery",
+      "focus": "45% 60%",
+      "alt": "A child kicks a pad held by an instructor"
+    },
+    {
+      "id": "medals-young-winners",
+      "origin": "ari24.png",
+      "set": "gallery",
+      "focus": "48% 60%",
+      "alt": "Young medal winners stand with guests"
+    },
+    {
+      "id": "medals-presentation",
+      "origin": "ari25.png",
+      "set": "gallery",
+      "focus": "48% 40%",
+      "alt": "A guest places a medal on a young student"
+    },
+    {
+      "id": "medals-group",
+      "origin": "ari26.png",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "A large group of young medal winners with guests"
+    },
+    {
+      "id": "medals-podium",
+      "origin": "ari27.png",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "Three young winners stand on the podium"
+    },
+    {
+      "id": "expo-students-and-mascots",
+      "origin": "ari31.png",
+      "set": "gallery",
+      "focus": "50% 50%",
+      "alt": "Students in blazers and scout uniforms pose with mascots"
+    },
+    {
+      "id": "expo-staff-team",
+      "origin": "ari30.png",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "The school staff gather on the stage steps"
+    },
+    {
+      "id": "band-on-the-ground",
+      "origin": "band/band1.jpg",
+      "set": "page",
+      "focus": "48% 50%",
+      "alt": "The school band plays on the ground, led by a student with a mace"
+    },
+    {
+      "id": "band-with-bass-drum",
+      "origin": "band/band2.jpg",
+      "set": "gallery",
+      "focus": "55% 50%",
+      "alt": "Band members with trumpets and drums in practice"
+    },
+    {
+      "id": "ace-dance-ensemble",
+      "origin": "ace/a7.jpg",
+      "set": "page",
+      "focus": "50% 50%",
+      "alt": "A dance ensemble holds its final pose on stage"
+    },
+    {
+      "id": "ace-band-in-uniform",
+      "origin": "ace/a1.jpg",
+      "set": "page",
+      "focus": "50% 60%",
+      "alt": "The school band stands in dress uniform"
+    },
+    {
+      "id": "ace-fairy-chorus",
+      "origin": "ace/a5.jpg",
+      "set": "gallery",
+      "focus": "45% 60%",
+      "alt": "Children in pink and white costumes perform on stage"
+    },
+    {
+      "id": "ace-folk-costumes",
+      "origin": "ace/a6.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "Four performers in folk costume and headdresses"
+    },
+    {
+      "id": "ace-jacket-dance",
+      "origin": "ace/a8.jpg",
+      "set": "gallery",
+      "focus": "45% 70%",
+      "alt": "Four students in red jackets dance on stage"
+    },
+    {
+      "id": "ace-staff-on-stage",
+      "origin": "ace/a9.jpg",
+      "set": "page",
+      "focus": "50% 65%",
+      "alt": "Teachers and staff gather on the stage in the courtyard"
+    },
+    {
+      "id": "ace-wings-solo",
+      "origin": "ace/a10.jpg",
+      "set": "gallery",
+      "focus": "50% 55%",
+      "alt": "A solo dancer opens wide white wings on stage"
+    },
+    {
+      "id": "stage-folk-dance",
+      "origin": "gallery/02.jpg",
+      "set": "gallery",
+      "focus": "40% 55%",
+      "alt": "Dancers in cream and gold perform on stage"
+    },
+    {
+      "id": "graduation-courtyard-stage",
+      "origin": "graduation1.jpg",
+      "set": "gallery",
+      "focus": "50% 60%",
+      "alt": "The courtyard stage set for the kindergarten graduation day"
+    },
+    {
+      "id": "graduation-line-in-gowns",
+      "origin": "graduation2.jpg",
+      "set": "gallery",
+      "focus": "55% 55%",
+      "alt": "Kindergarten graduates in blue gowns stand with their families behind"
+    },
+    {
+      "id": "graduation-young-speaker",
+      "origin": "graduation3.jpg",
+      "set": "gallery",
+      "focus": "55% 45%",
+      "alt": "A young child speaks into a microphone at graduation day"
+    },
+    {
+      "id": "graduation-performers",
+      "origin": "graduation5.jpg",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "Young performers line the graduation stage"
+    },
+    {
+      "id": "graduation-class-photo",
+      "origin": "graduation6.jpg",
+      "set": "gallery",
+      "focus": "50% 65%",
+      "alt": "Kindergarten graduates hold their certificates on stage"
+    },
+    {
+      "id": "campus-building-and-play-area",
+      "origin": "gallery/04.jpg",
+      "set": "page",
+      "focus": "50% 60%",
+      "alt": "The white ARISE school building with a play area in front and hills behind"
+    },
+    {
+      "id": "campus-classroom-corridor",
+      "origin": "gallery/06.jpg",
+      "set": "page",
+      "focus": "50% 50%",
+      "alt": "A bright first floor corridor outside the classrooms"
+    },
+    {
+      "id": "campus-classroom",
+      "origin": "classroom.jpg",
+      "set": "page",
+      "tone": "lift",
+      "focus": "50% 55%",
+      "alt": "A classroom with rows of desks and benches"
+    },
+    {
+      "id": "campus-science-laboratory",
+      "origin": "labs.jpg",
+      "set": "page",
+      "focus": "40% 60%",
+      "alt": "A science laboratory with fitted benches and reagent shelves"
+    },
+    {
+      "id": "campus-evening-sign",
+      "origin": "contact/01.jpg",
+      "set": "gallery",
+      "focus": "50% 60%",
+      "alt": "A lit ARISE sign with a red heart in the evening"
+    }
+  ]
+}

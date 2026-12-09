@@ -1,0 +1,176 @@
+# Design system
+
+Everything visual is defined in `src/app/globals.css`. This page explains the decisions so they
+can be kept when the site changes.
+
+## Colour: only the logo
+
+Every colour on the site comes from the ARISE logo, sampled from `public/brand/arise-logo.png`.
+There is no cream, beige, grey or any hue the logo does not use. Tints and shades of the five logo
+colours give text, rules and depth.
+
+| Token | Hex | From the logo | Used for |
+| --- | --- | --- | --- |
+| `blue` | `#134a8b` | The "ARISE" letters | Links, primary buttons, month names, the cube's Studies cover, assessment tags |
+| `burgundy` | `#590000` | "International School of Excellence", the pencil | Small labels, "Now", parent–teacher meetings |
+| `green` | `#19a601` | The leaves | "First day", admissions dates, the staircase's final step, the cube's Skills side |
+| `leaf` | `#94c002` | The light leaves | Breaks and holidays |
+| `yellow` | `#fec200` | The pencil tip | Main actions, the school year ground, the staircase, the cube's Sports side |
+| `white` | `#ffffff` | The ground the logo sits on | The page |
+| `ink` | `#0e1f38` | Logo blue, darkest shade | Body text |
+| `blue-deep` | `#0d3566` | Logo blue, shaded | Dark sections, button hover |
+| `muted` | `#3d5679` | Logo blue, shaded | Secondary text (7.5:1 on white) |
+| `field` | `#5f84b0` | Logo blue, 68% on white | Form borders (3.9:1), lesson periods in the day bar |
+| `dim`, `soft` | `#a1b7d1`, `#d6dfea` | Logo blue tints | Text on dark grounds |
+| `rule` | `#d2dde9` | Logo blue, 19% on white | Hairlines |
+| `mist` | `#eef2f7` | Logo blue, 7% on white | The quiet alternate ground |
+| `blue-tint`, `yellow-tint`, `yellow-shade`, `green-ink`, `yellow-deep` | | Tints and shades | The faces of 3D shapes, hover, green text |
+
+### Grounds
+
+Sections take one of five grounds, set with a class on the section:
+
+- `on-white`: the default.
+- `on-mist`: the alternate ground for quieter sections, and the home page map.
+- `on-dark`: logo blue, shaded. The school day, the admission staircase, the parents' comments,
+  the visit band.
+- `on-yellow`: the logo yellow. Used once on the home page, for the school year, so it reads as
+  the page's warmest moment.
+- Photographs.
+
+## Type
+
+- Headings: **Literata** (a book serif with Tamil-capable fallbacks), weight 500. It is self-hosted
+  as two fixed optical sizes (`src/app/fonts/`): the 24pt text cut for serif text and headings
+  below about 48px, and the 72pt display cut (`--font-display`) for `display` and `display-xl`
+  from 600px wide, `title-1` from 800px wide, the affiliation number and the big numbers in the
+  school day. One variable font with an optical-size axis looked the same but cost phones a
+  separate font instance for every heading size.
+- Text: **Source Sans 3**, 17px base, line height 1.65.
+- Sizes are fluid (`clamp`). `display-xl`, `title-1` to `title-3`, `lead`, `small`.
+- Numbers in times and results use tabular figures.
+
+## Depth: solid shapes, no soft shadows
+
+The 3D language is **solid blocks in the logo colours**: a flat face, a lighter top face and a
+darker side face, drawn with CSS only. No blurred drop shadows, no glass and no gradients.
+
+| Where | What |
+| --- | --- |
+| Opening (home) | A cube in the logo colours (Studies on the blue cover, Skills and Sports on its sides, Pre KG to Grade 12 and the CBSE affiliation on the others) that is also a picture book: it opens in the middle and its pages turn, showing twelve school photographs in six spreads, two each for Studies, Skills and Sports. Walls turned from the light are darker and its shadow falls away from the light. See "The opening book" below. |
+| Studies, Skills and Sports (home) | A leaflet in the colour of each side of the cube, folded in a zigzag, with three photographs. It unfolds as it comes into view and lies flat under the mouse. |
+| Admission steps (home) | Six yellow blocks climbing as a staircase to a green final step. On wide screens the ground line draws across and the blocks rise from it in turn when the section comes into view. On phones each step is a small cube. |
+| Class finder | The answer is a solid blue card. A new answer turns over onto it (a 3D turn about its left edge). |
+| School year (home) | One white wall-planner sheet hung from a blue rail on the yellow ground: all ten months at once (five columns on wide screens, so June to October sits above November to March), this month in ink with a yellow "This month" label, and a key printed along the foot of the sheet saying when each kind of date falls. Pointing at a kind in the key fades the other dates. |
+| Parents' comments (home) | Every phrase that speaks to a theme is underlined in yellow from the start. The theme keys are white keycaps with a solid blue edge and a count ("3 of 4"); the chosen key is yellow and pressed in. |
+| Map (home and contact) | The Google map sits in a white frame on a solid board, with a blue bottom face and a darker side face. |
+
+## Motion
+
+Motion explains what changed; nothing moves only to decorate. Rules:
+
+- **Reduced motion is respected.** With "reduce motion" set, the motion script never runs, and
+  a global rule shortens any remaining animation to nothing. The site test checks that nothing animates.
+- **Content never depends on motion.** Hidden starting states apply only after the script in the page
+  head has set `data-motion` on `<html>`. If the script fails or JavaScript is off, everything is visible.
+- **No scroll-jacking.** Scrolling is never intercepted. Scroll-linked effects use CSS scroll timelines
+  where the browser supports them and do nothing elsewhere.
+- **Durations:** micro 120–250 ms (key presses, hover), interface 200–450 ms (panels, answers),
+  editorial 450–800 ms (section reveals, page turns).
+
+The timing tokens are `--fast` (160 ms), `--ui` (280 ms) and `--slow` (640 ms), with the easings
+`--ease`, `--ease-out` and `--ease-in-out`.
+
+| Animation | Duration | Easing |
+| --- | --- | --- |
+| Hover and key presses (buttons, theme keys, links) | 160 ms | `--ease` |
+| Menu opening and gallery fades | 280 ms | `--ease` |
+| Class finder answer turns over | 520 ms | `--ease-out` |
+| The opening book: cover opens (after 80 ms) | 640 ms | `--ease-in-out` |
+| The opening book: a page turns | 680 ms | `--ease-in-out` |
+| The opening book: leaves go home, then the cover shuts (after 320 ms) | 380 ms, 640 ms | `--ease-in-out` |
+| The opening book: one breath | 3.2 s | `--ease-in-out` |
+| A Studies, Skills or Sports leaflet unfolds, panels 110 ms apart | 800 ms | `--ease-out` |
+| Sections rise into view; list items 70 ms apart | 650–700 ms | `--ease-out` |
+| Staircase ground drawn, then blocks rise 90 ms apart | 700–800 ms | `--ease-out` |
+| Headline words rise, 45 ms apart | 800 ms | `--ease-out` |
+| Photograph opens (clip) and settles (scale) | 800 ms | `--ease-out` |
+| Opening photograph's yellow curtain | 760 ms | `--ease-in-out` |
+| Parents' comments: the yellow underlines draw in with the comments, and redraw for a chosen theme | 700 ms | `--ease-out` |
+
+### The opening book
+
+`components/home/SchoolCube.tsx` and the "cube is a book" rules in `globals.css`. It is drawn with
+CSS 3D transforms and moved by three registered custom properties (`@property`, numbers that
+inherit): `--book-open` (0 shut, 1 open), `--book-page` (how many leaves are turned) and
+`--book-breath` (0 to 1). Registering them lets CSS transition them smoothly and multiply them,
+so a breath fades out as the book opens. Nothing re-renders while it moves.
+
+- **At rest it breathes.** The book rises a little and its cover lifts, as a thick book does, so
+  the photographs show between the pages for a moment. With a mouse it breathes twice when it
+  first comes into view, then only while the mouse moves in the opening, and always stops between
+  breaths. Nothing moves on its own for more than five seconds (WCAG 2.2.2).
+- **The mouse resting on it opens it.** After 160 ms it turns to the reader and opens. The first
+  page turns 950 ms after the cover is open; then a page turns every 1.7 s to the last spread.
+  The words Studies, Skills and Sports in the opening line open it at their own spread.
+- **Shutting**, the leaves go home first and the cover follows. Opening at a later spread, the
+  leaves wait 380 ms for the cover to swing clear of them.
+- **On touch screens** it opens once when it comes into view, riffles to the first Skills and
+  Sports spreads and shuts again, all within five seconds. A tap opens or shuts it; a swipe turns
+  a page when it is open and spins it when it is shut.
+- **From the keyboard** it is a toggle button: Enter or Space opens and shuts it, the arrow keys
+  turn the pages and Escape shuts it. The button is hidden from view and the cube shows its focus
+  ring; its name starts with "Studies, Skills and Sports", and a hidden description names every
+  side and photograph. To screen readers the cube itself is a picture, so the words drawn on it
+  are not read twice.
+- **Its photographs load only once it is in view**, after the headline has painted.
+- **Leaves** share one spine, a pixel apart in each pile, so the last one turned lies on top.
+  Leaf n turns while `--book-page` passes from n - 1 to n; adding a spread to `bookPages` in
+  `src/app/page.tsx` adds a leaf.
+- With reduced motion it does not breathe, and on touch screens it does not open by itself. With
+  a mouse resting on it, it still opens and reads on, but each spread replaces the last without
+  a page turning.
+
+### Reveals
+
+How reveals work: elements carry `data-reveal` (`rise`, `words`, `stagger`, `photo`, `draw`, `leaflet`). One
+IntersectionObserver in `src/lib/motion.ts` marks them `data-revealed` as they come into view; a
+MutationObserver picks up elements added later. `reveal()` adds the attribute in components.
+
+## Components
+
+| Component | File | Notes |
+| --- | --- | --- |
+| Opening book | `components/home/SchoolCube.tsx` | A toggle button (`aria-pressed`) with a description; mouse, touch, swipe and keyboard as described above |
+| Studies, Skills and Sports | `components/home/StrandRows.tsx` | Everything in view from the start; the leaflets are decoration over real photographs and text |
+| Class finder | `components/ClassFinder.tsx` | Works out the class from a date of birth on the device; nothing is sent |
+| School day | `components/DayStory.tsx`, `components/DayBar.tsx` | The day drawn to scale; the clock follows the scroll |
+| School year | `components/YearCalendar.tsx` | An ordered list of ten months, each a heading with its dates; this month is marked (`aria-current="date"`) once the page has started up, using Salem's time zone. The key is a plain list |
+| Documents checklist | `components/DocumentChecklist.tsx` | Ticks stay in the browser only |
+| Parents' comments | `components/home/Voices.tsx` | All themed phrases are marked from the start. Theme keys are toggle buttons (`aria-pressed`) that also preview under the mouse; a polite live region names the comments that mention the chosen theme. The marked words come from `src/content/voices.ts`, so the comments themselves are never edited |
+| Campus places | `components/home/CampusPlaces.tsx` | On wide screens with a mouse, a list beside one photograph that changes as a place is pointed at; on touch screens and narrow screens every place and photograph is shown |
+| Affiliation and results | `components/home/Evidence.tsx` | The affiliation number, the board results as a table, and links to the filed PDFs |
+| Map | `components/home/SchoolMap.tsx`, `app/contact/page.tsx` | Address, office hours, admissions number and directions beside the school's Google Maps place (satellite view). The frame (`components/MapFrame.tsx`) has a title and keeps its size; the map loads only once the frame is on the screen, so Google is contacted only then |
+| Forms | `components/EnquiryForm.tsx` | Error summary, honest hand-over when nothing is sent |
+| Gallery viewer | `components/Lightbox.tsx` | Keyboard and swipe; returns focus |
+| Photographs | `components/Photo.tsx` | AVIF and WebP `<picture>`, sized per screen, lazy below the first screen |
+| Social profiles | `components/SocialLinks.tsx` | The platforms' own marks in one colour (ink, blue on hover), 44px targets, a hidden name for each |
+| Links | `lib/links.ts`, `components/SiteLink.tsx` | `external` (new tab, `nofollow noopener`) for other sites; `newTab` for this site's PDFs |
+
+## Rules kept throughout
+
+- The logo is shown exactly as supplied, on white, never recoloured or redrawn.
+- Real ARISE photographs only, used with permission. No captions under photographs.
+- No em dashes, slogans, motivational lines, invented statistics, counters or badges.
+- No carousels that move on their own, no testimonial boxes, no emoji, no icons for decoration.
+  The one set of icons is the social platforms' own marks, where a recognisable mark is the link.
+- No pictures of documents: certificates and disclosures are linked as PDFs.
+- Every link to another site opens in a new tab with `rel="nofollow noopener"`. The site test
+  fails any page where one does not.
+- Square corners (2px at most); buttons are rectangles, not pills.
+- Nothing is hidden behind a click. Every section reads in full with no interaction; hover, focus
+  and short automatic runs only add to it.
+- Interface text describes and never instructs: no "click", "tap", "scroll", "turn", "fold",
+  "explore" or "see the…". Links are named by where they go ("Directions on Google Maps").
+  Form error messages, which must say how to put a field right, are the one exception.
+- No shapes that read as a religious symbol.

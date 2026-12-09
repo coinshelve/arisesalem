@@ -1,0 +1,10 @@
+# A deployment from the command line uploads this folder as it is, and Vercel does not read
+# .gitignore for that. These stay on this computer: the original photographs, test output,
+# local tool settings and environment files. The docs are not needed to build the site.
+/source-media
+/test-output
+/.claude
+/docs
+.env
+.env.*
+!.env.example

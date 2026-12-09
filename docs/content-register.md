@@ -1,0 +1,50 @@
+# Content register
+
+Where every piece of content on the site came from, and what still needs the school's
+confirmation. Nothing on the site was invented: when a fact could not be found, the site leaves it
+out rather than guessing.
+
+## Sources
+
+| File | What it holds | Source |
+| --- | --- | --- |
+| `src/content/school.ts` | Name, affiliation number, address, enquiry and office contacts, office hours, principal, social links | arisesalem.com, audited 8 December 2026 |
+| `src/content/school.ts` (`map.embedSrc`) | The school's place on Google Maps, satellite view, embedded on the home and contact pages and linked for directions elsewhere | Embed code supplied for this site, 8 December 2026 |
+| `src/content/academics.ts` | Stages, subjects for each stage and class, senior secondary subject groups | arisesalem.com stage pages (`prekg-kg2`, `grade1-5`, `grade6-10`, `grade11-12`) and class pages |
+| `src/content/admissions.ts` | Age rules, admission steps, documents to bring, appointment hours | School handbook 2025–26 (disclosure document C2) |
+| `src/content/schoolDay.ts` | Bell schedule | School handbook 2025–26, C2 page 2 |
+| `src/content/year.ts` | What happens in each month, fee terms, attendance rule | School handbook 2025–26 calendar, C2 pages 28 to 30 |
+| `src/content/life.ts` | Clubs, skill programmes, events | School handbook 2025–26 and the previous website |
+| `src/content/people.ts` | Chairman, correspondent, principal, advisor | School handbook 2025–26 and the Parents Teachers Association record (C2 and C4) |
+| `src/content/voices.ts` | Four parent comments | Previous website, "What Our Parents Say", quoted without change (one repeated sentence dropped) |
+| `src/content/disclosure.ts` | CBSE mandatory public disclosure: general information, documents, results, staffing, infrastructure | `public-disclosure.html` on arisesalem.com, transcribed figure for figure |
+| `src/content/gallery.ts` | Gallery groups and albums | The previous website's gallery categories |
+| `src/content/photos.json` | Every photograph, its description and crop | The school's own photographs from the previous website (see README, "Photographs") |
+| `src/app/about/page.tsx` | History: A.R. Educational Trust, A.R. Matriculation School, renamed in 2023, affiliation 2024 to 2029 | arisesalem.com about page and the affiliation letter (B1) |
+
+## Waiting on the school
+
+Listed in order of urgency.
+
+| # | What | Why it matters | Where to change it |
+| --- | --- | --- | --- |
+| 1 | **Masked copies of B2 (trust deed), B9 (lease deed) and C3 (SMC document)** | The originals on arisesalem.com show Aadhaar numbers, thumbprints, home addresses and personal phone numbers. They are public today and should be masked or replaced now, whatever happens to this site. This site links to them on the old host and does not copy them. | Add masked PDFs under `public/assets/pdf`, then remove `heldOnPreviousSite` in `src/content/disclosure.ts` (README, "Moving the domain") |
+| 2 | **Photograph consent** | Children appear in most photographs. The school should confirm it holds parents' consent for each child shown to appear on the website. Remove any photograph it cannot confirm. | `src/content/photos.json` and `public/media` (README, "Photographs") |
+| 3 | **Parent comments** | The four comments name parents. Confirm each family still agrees to their name and words appearing. | `src/content/voices.ts` (remove an entry to remove it everywhere) |
+| 4 | **Where enquiries should go** | Until a destination is set, the enquiry and visit forms do not send anything: they say so and hand the details to WhatsApp or email. A CRM, automation tool or mail relay that accepts a JSON POST is needed. | `ENQUIRY_WEBHOOK_URL` and `ENQUIRY_WEBHOOK_SECRET` in Vercel (README, "Enquiries") |
+| 5 | **Parent and student login addresses** | The previous site showed both buttons with no destination. Until the addresses are known, both links lead to a note on how to get access. | `school.portals` in `src/content/school.ts` |
+| 6 | **The current handbook and calendar** | The school year, the bell schedule and the admission rules come from the 2025–26 handbook (C2), and the site says so on each page. Replace them with the 2026–27 handbook now, and with the 2027–28 calendar when it is ready. | `src/content/year.ts`, `schoolDay.ts`, `admissions.ts`; replace C2 in the disclosure |
+| 7 | **Fees for 2027–28** | C1 gives tuition for 2026–27. Families applying for the next school year will need its fees. | Replace the C1 file in `public/assets/pdf/newpdf/`; the admissions and resources pages link to it |
+| 8 | **Name of the G3 stream** | The previous senior secondary page calls G3 "Arts"; its curriculum page calls the same subjects "Commerce". The site uses "Commerce", matching the subjects. | `seniorGroups` in `src/content/academics.ts` |
+| 9 | **Founding year** | The previous site says "more than three and a half decades" without a year. The site repeats that wording and leaves the founding date out of its structured data. | `src/app/about/page.tsx`, `src/app/layout.tsx` (`foundingDate`) |
+| 10 | **School code** | The disclosure on the previous site gives none, so the site shows "Not stated". | `generalInformation` in `src/content/disclosure.ts` |
+
+## Removed on purpose
+
+- **Pictures of documents.** No page of any certificate or disclosure is shown as an image; the
+  documents are linked as PDFs. (B5, for one, shows an engineer's personal mobile number.)
+- **Individual staff phone numbers.** Only the school's published office and enquiry numbers appear.
+- **Captions under photographs** and the old site's slogans, which were not facts.
+- **Statistics with no source.** The only figures on the home page are the affiliation number and
+  the board results, both from the public disclosure. Staffing and infrastructure figures stay on
+  the disclosure, about and campus pages, where they are listed as filed.
