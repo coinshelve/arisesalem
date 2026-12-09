@@ -1,147 +1,196 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
+import {
+  admissionYear,
+  birthMap,
+  pinPosition,
+  placeChild,
+  schoolYearLabel,
+  stageNames,
+  type MapCell,
+  type Placement,
+} from "@/lib/classes";
 import { todayInIndia } from "@/lib/enquiry";
+import { reveal } from "@/lib/motion";
 import { useHydrated } from "@/lib/useHydrated";
 
-type Finding =
-  | { state: "empty" }
-  | { state: "invalid"; text: string }
-  | { state: "found"; age: string; grade: string; title: string; note: string };
+const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const dateText = (year: number, month: number, day: number) => longDate.format(new Date(Date.UTC(year, month - 1, day)));
 
-/** School years start in June. Offer the year now running (until October) and the next two. */
-function schoolYears(today: string) {
-  const [year, month] = today.split("-").map(Number);
-  const upcoming = month >= 6 ? year + 1 : year;
-  const years = [upcoming, upcoming + 1];
-  if (month >= 6 && month <= 10) years.unshift(year);
-  return years;
+const kindergartenRegistration = "Kindergarten registration opens in the first week of November.";
+
+/** What the handbook says about joining each class. */
+function noteFor(grade: string) {
+  if (grade === "Pre KG") {
+    return `${kindergartenRegistration} The handbook gives no age for Pre KG; three by 31 May follows the other classes, and the admissions office confirms it.`;
+  }
+  if (grade === "LKG") return `There is no written test for LKG. ${kindergartenRegistration}`;
+  if (grade === "UKG") return kindergartenRegistration;
+  if (grade === "Grade 1") return "Registration for Grade 1 opens in the fourth week of November.";
+  return "Registration opens in the fourth week of November. A place depends on the entrance test and on a seat being free, and a transfer certificate from the previous school is needed.";
 }
 
-const yearLabel = (start: number) => `${start}–${String(start + 1).slice(2)}`;
+function Answer({ placement, start }: { placement: Placement | null; start: number }) {
+  if (!placement) {
+    return (
+      <p className="finder-rule">
+        The class goes by age on 31 May: four for LKG and six for Grade 1, the handbook says, and a year more for each
+        class after that.
+      </p>
+    );
+  }
+  if (placement.state === "invalid") return <p className="finder-rule">{placement.text}</p>;
+
+  const born = `Born ${dateText(placement.year, placement.month, placement.day)}`;
+  const enquire = `/admissions/enquiry?grade=${encodeURIComponent(placement.grade)}`;
+
+  if (placement.state === "older") {
+    return (
+      <div className="finder-found" key="older">
+        <p className="finder-age">{born}</p>
+        <p className="finder-grade">Past Grade 12</p>
+        <p className="finder-note">
+          By 31 May {start} your child will be 18 or older, beyond the age for Grade 12 in the {schoolYearLabel(start)}{" "}
+          school year.
+        </p>
+        <p className="mt-5">
+          <Link href="/admissions/enquiry" className="link-arrow">
+            Ask the admissions office
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  const younger = placement.state === "younger";
+  const turnsThree = dateText(placement.year + 3, placement.month, placement.day);
+  return (
+    <div className="finder-found" key={`${placement.grade}-${placement.start}`}>
+      <p className="finder-age">{born}</p>
+      <p className="finder-grade">
+        {placement.grade}
+        <span className="finder-from"> from June {placement.start}</span>
+      </p>
+      <p className="finder-when">
+        {younger
+          ? `Pre KG takes children who are three by 31 May, and your child turns three on ${turnsThree}. That makes June ${placement.start} the first start, in the ${schoolYearLabel(placement.start)} school year.`
+          : `In the ${schoolYearLabel(placement.start)} school year.`}
+      </p>
+      <p className="finder-note">{noteFor(placement.grade)}</p>
+      <p className="mt-5">
+        <Link href={enquire} className="link-arrow">
+          Enquire about {placement.grade}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function Cell({ cell, pin }: { cell: MapCell; pin: number | null }) {
+  const stage = cell.kind === "class" ? cell.stage : cell.kind;
+  return (
+    <td
+      data-stage={stage}
+      data-match={pin === null ? undefined : ""}
+      data-pin={pin !== null && pin < 0.5 ? "start" : undefined}
+    >
+      {cell.label}
+      {pin !== null && <span className="map-pin" style={{ "--at": pin } as CSSProperties} aria-hidden="true" />}
+    </td>
+  );
+}
 
 /**
- * The handbook's rule: four or older on 31 May for LKG and six or older for Grade 1,
- * rising by a year for each class after that.
+ * Which class a child would join, two ways. The birth-year map shows every class at once for
+ * the coming school year: each birth year splits at 31 May into the two classes it feeds. A
+ * date of birth, if given, is placed on the map and answered in words. The date is worked out
+ * on this page and never sent anywhere.
+ *
+ * `startYear` is the school year worked out when the page was built; once the page runs it is
+ * worked out again from today's date in India, so a page built in October is right in November.
  */
-function findClass(birth: string, start: number, today: string): Finding {
-  const [by, bm, bd] = birth.split("-").map(Number);
-  if (!by || !bm || !bd) return { state: "invalid", text: "Enter the date of birth in full." };
-  if (birth > today) return { state: "invalid", text: "That date is in the future." };
-
-  // 31 May is the last day of the month, so only the month decides whether a birthday has passed.
-  const years = start - by - (bm > 5 ? 1 : 0);
-  const months = (5 - bm + 12) % 12;
-  if (years < 0) return { state: "invalid", text: `That date is after 31 May ${start}.` };
-
-  const age = `On 31 May ${start} your child will be ${years} ${years === 1 ? "year" : "years"} and ${months} ${months === 1 ? "month" : "months"} old.`;
-  const school = `for the ${yearLabel(start)} school year`;
-
-  if (years < 3) {
-    return {
-      state: "found",
-      age,
-      grade: "Pre KG",
-      title: "Below the usual starting age",
-      note: `The youngest class is Pre KG. Ask the admissions office whether a place ${school} would suit your child.`,
-    };
-  }
-  if (years === 3) {
-    return {
-      state: "found",
-      age,
-      grade: "Pre KG",
-      title: "Pre KG",
-      note: "A year below the LKG age. The handbook gives no age rule for Pre KG, so the admissions office will confirm.",
-    };
-  }
-  if (years >= 18) {
-    return { state: "invalid", text: `${age} That is older than the usual age for Grade 12.` };
-  }
-
-  const grade = years === 4 ? "LKG" : years === 5 ? "UKG" : `Grade ${years - 5}`;
-  const note =
-    years <= 5
-      ? `There is no written test for LKG. Registration for kindergarten opens in the first week of November.`
-      : years === 6
-        ? "Registration for Grade 1 opens in the fourth week of November."
-        : "A place depends on the entrance test and on a seat being free. A transfer certificate from the previous school is needed.";
-  return { state: "found", age, grade, title: `${grade}, ${school}`, note };
-}
-
-/** Works out the matching class from a date of birth. Nothing leaves the device. */
-export function ClassFinder({ compact = false }: { compact?: boolean }) {
+export function ClassFinder({ startYear }: { startYear: number }) {
   const hydrated = useHydrated();
   const id = useId();
-  // The fields work only with JavaScript; until it runs they stay disabled and the rule is shown in words.
   const today = hydrated ? todayInIndia() : "";
-  const years = hydrated ? schoolYears(today) : [];
+  const start = hydrated ? admissionYear(today) : startYear;
   const [birth, setBirth] = useState("");
-  const [start, setStart] = useState<number | null>(null);
-  const chosen = start ?? years[0] ?? 0;
-  const finding: Finding = birth && hydrated ? findClass(birth, chosen, today) : { state: "empty" };
+  const placement = birth && hydrated ? placeChild(birth, start, today) : null;
+  const placed = placement && placement.state !== "invalid" ? placement : null;
+  const pinHalf = placed ? (placed.month <= 5 ? "early" : "late") : null;
+  const pin = placed ? pinPosition(placed.month, placed.day) : 0;
+  const rows = birthMap(start);
 
   return (
-    <div className={compact ? "finder finder-compact" : "finder"}>
+    <div className="finder">
       <div className="finder-ask">
         <h3 className="finder-title">Which class would your child join?</h3>
         <p className="finder-intro">
-          Enter a date of birth. The class is worked out on this device from the age rule in the school handbook.
+          Classes go by age on 31 May, so each birth year splits in two: children born from January to May are a class
+          ahead of those born from June to December.
         </p>
-        <div className="finder-fields">
-          <div className="field">
-            <label htmlFor={`${id}-birth`}>Date of birth</label>
-            <input
-              id={`${id}-birth`}
-              type="date"
-              className="input"
-              value={birth}
-              min="2005-01-01"
-              max={today || undefined}
-              disabled={!hydrated}
-              onChange={(event) => setBirth(event.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={`${id}-year`}>School year</label>
-            <select
-              id={`${id}-year`}
-              className="input"
-              value={chosen}
-              disabled={!hydrated}
-              onChange={(event) => setStart(Number(event.target.value))}
-            >
-              {!hydrated && <option value={0}>The coming school year</option>}
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  {yearLabel(year)}, from June {year}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="field finder-field">
+          <label htmlFor={`${id}-birth`}>Date of birth</label>
+          <input
+            id={`${id}-birth`}
+            type="date"
+            className="input"
+            value={birth}
+            min="2000-01-01"
+            max={today || undefined}
+            disabled={!hydrated}
+            aria-describedby={`${id}-private`}
+            onChange={(event) => setBirth(event.target.value)}
+          />
+          <p className="finder-private" id={`${id}-private`}>
+            Worked out on this page. The date is not sent anywhere.
+          </p>
+        </div>
+        <div className="finder-answer" aria-live="polite">
+          <Answer placement={placement} start={start} />
         </div>
       </div>
 
-      <div className="finder-answer" aria-live="polite">
-        {finding.state === "empty" && (
-          <p className="finder-rule">
-            LKG at four and Grade 1 at six, on or before 31 May, with a year more for each class after that.
-          </p>
-        )}
-        {finding.state === "invalid" && <p className="finder-rule">{finding.text}</p>}
-        {finding.state === "found" && (
-          <div className="finder-found" key={finding.title}>
-            <p className="finder-age">{finding.age}</p>
-            <p className="finder-grade">{finding.title}</p>
-            <p className="finder-note">{finding.note}</p>
-            <p className="mt-5">
-              <Link href={`/admissions/enquiry?grade=${encodeURIComponent(finding.grade)}`} className="link-arrow">
-                Enquire about {finding.grade}
-              </Link>
-            </p>
-          </div>
-        )}
+      <div className="finder-map">
+        <table className="birth-map">
+          <caption>
+            Classes from June {start}, the {schoolYearLabel(start)} school year
+          </caption>
+          <colgroup>
+            <col className="map-year-col" />
+            <col className="map-early-col" />
+            <col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Born in</th>
+              <th scope="col">January to May</th>
+              <th scope="col">June to December</th>
+            </tr>
+          </thead>
+          <tbody {...reveal("map")}>
+            {rows.map((row, index) => {
+              const here = placed?.year === row.year;
+              return (
+                <tr key={row.year} style={{ "--i": index } as CSSProperties} data-match={here ? "" : undefined}>
+                  <th scope="row">{row.year}</th>
+                  <Cell cell={row.early} pin={here && pinHalf === "early" ? pin : null} />
+                  <Cell cell={row.late} pin={here && pinHalf === "late" ? pin : null} />
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <ul className="map-key" aria-label="Stages">
+          {stageNames.map((stage) => (
+            <li key={stage.key} data-stage={stage.key}>
+              <span className="map-swatch" aria-hidden="true" />
+              {stage.name}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

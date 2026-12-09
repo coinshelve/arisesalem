@@ -13,7 +13,7 @@ out rather than guessing.
 | `src/content/academics.ts` | Stages, subjects for each stage and class, senior secondary subject groups | arisesalem.com stage pages (`prekg-kg2`, `grade1-5`, `grade6-10`, `grade11-12`) and class pages |
 | `src/content/admissions.ts` | Age rules, admission steps, documents to bring, appointment hours | School handbook 2025–26 (disclosure document C2) |
 | `src/content/schoolDay.ts` | Bell schedule | School handbook 2025–26, C2 page 2 |
-| `src/content/year.ts` | What happens in each month, fee terms, attendance rule | School handbook 2025–26 calendar, C2 pages 28 to 30 |
+| `src/content/year.ts` | Every dated day of the 2025–26 school year, fee terms, attendance rule | School handbook 2025–26 (C2): the month-by-month planner on pages 35 to 44 for each day, the summary on pages 28 to 30 for how long each examination lasts. See "The 2025–26 calendar" below |
 | `src/content/life.ts` | Clubs, skill programmes, events | School handbook 2025–26 and the previous website |
 | `src/content/people.ts` | Chairman, correspondent, principal, advisor | School handbook 2025–26 and the Parents Teachers Association record (C2 and C4) |
 | `src/content/voices.ts` | Four parent comments | Previous website, "What Our Parents Say", quoted without change (one repeated sentence dropped) |
@@ -38,6 +38,28 @@ Listed in order of urgency.
 | 8 | **Name of the G3 stream** | The previous senior secondary page calls G3 "Arts"; its curriculum page calls the same subjects "Commerce". The site uses "Commerce", matching the subjects. | `seniorGroups` in `src/content/academics.ts` |
 | 9 | **Founding year** | The previous site says "more than three and a half decades" without a year. The site repeats that wording and leaves the founding date out of its structured data. | `src/app/about/page.tsx`, `src/app/layout.tsx` (`foundingDate`) |
 | 10 | **School code** | The disclosure on the previous site gives none, so the site shows "Not stated". | `generalInformation` in `src/content/disclosure.ts` |
+
+## The 2025–26 calendar
+
+The handbook gives the year twice: a summary on pages 28 to 30 and a month-by-month planner on
+pages 35 to 44. They disagree in a few places. The site follows the planner, where each date
+sits beside its weekday, and the school should confirm:
+
+| Day | Summary (pages 28 to 30) | Planner (pages 35 to 44), used on the site |
+| --- | --- | --- |
+| Skill Expo | 15 August 2025, printed as a Saturday (it was a Friday, and Independence Day) | Saturday 30 August 2025, "Skill Expo (Sports Day)" |
+| Cultural Exchange Expo | 30 September 2025, printed as a Saturday (it was a Tuesday) | Tuesday 30 September 2025 |
+| Parent–teacher meeting 3 | Saturday 1 November 2025 | Thursday 30 October 2025 |
+| ASTRA | Saturday 8 November 2025 | Saturday 1 November 2025 |
+| Term I holidays begin | Monday 20 October 2025 | Sunday 19 October 2025 |
+| Term II holidays begin | Wednesday 18 March 2026 | Thursday 19 March 2026, the day after "Term 2 exam over" |
+| Winter holidays end | "1 January 2025", a misprint for 2026 | 1 January 2026 |
+
+The planner also has days the summary leaves out (orientations, student elections, club days,
+kindergarten outings, the Puratasi holiday and the Cultural Expo on 15 November); the summary
+has two the planner leaves out (the Christmas celebration on 23 December and Thai Poosam on
+1 February). The site shows both. It does not expand SLC, SLM (ADDA), ASTRA or ACE beyond what
+the handbook and the gallery say.
 
 ## Removed on purpose
 

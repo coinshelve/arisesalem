@@ -20,6 +20,8 @@ import {
 import { academicDocuments } from "@/content/disclosure";
 import { addressOneLine, school, whatsappLink } from "@/content/school";
 import { dispersal } from "@/content/schoolDay";
+import { admissionYear } from "@/lib/classes";
+import { todayInIndia } from "@/lib/enquiry";
 import { external } from "@/lib/links";
 import { picture } from "@/lib/media";
 import { reveal } from "@/lib/motion";
@@ -104,7 +106,7 @@ export default function AdmissionsPage() {
           <h2 id="class-title" className="sr-only">
             Which class
           </h2>
-          <ClassFinder />
+          <ClassFinder startYear={admissionYear(todayInIndia())} />
           <dl className="age-rules">
             {ageRules.map((rule) => (
               <div key={rule.grade}>

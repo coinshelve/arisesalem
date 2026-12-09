@@ -20,7 +20,9 @@ import { academicDocuments, classTenResults, encodeFile } from "@/content/disclo
 import { school } from "@/content/school";
 import { dayMoments } from "@/content/schoolDay";
 import { parentVoices, voiceParts } from "@/content/voices";
-import { schoolYear } from "@/content/year";
+import { calendarMonths } from "@/content/year";
+import { admissionYear } from "@/lib/classes";
+import { todayInIndia } from "@/lib/enquiry";
 import { picture } from "@/lib/media";
 import { reveal } from "@/lib/motion";
 import { absolute, pageMetadata, schoolId, websiteId } from "@/lib/seo";
@@ -217,8 +219,18 @@ export default function HomePage() {
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
           <p className="hero-school">A CBSE school in {school.city}, Pre&nbsp;KG to Grade&nbsp;12</p>
+          {/* Set in three fixed lines, so the heading keeps its shape whichever font is showing: a web
+              font arriving late can then only nudge letters, not re-wrap the lines and move them. */}
           <h1 id="home-title" className="display-xl hero-title" {...reveal("words")}>
-            <Words text="Learning in three dimensions." />
+            <span className="title-line">
+              <Words text="Learning" />
+            </span>{" "}
+            <span className="title-line">
+              <Words text="in three" offset={1} />
+            </span>{" "}
+            <span className="title-line">
+              <Words text="dimensions." offset={3} />
+            </span>
           </h1>
           <p className="hero-line" data-cube-words>
             <span data-cube-page="0" data-tone="blue">
@@ -259,7 +271,7 @@ export default function HomePage() {
           </div>
           <StageRow stages={stagePanels} />
           <div className="finder-band" id="find-class">
-            <ClassFinder compact />
+            <ClassFinder startYear={admissionYear(todayInIndia())} />
           </div>
         </div>
       </section>
@@ -303,11 +315,11 @@ export default function HomePage() {
               <Words text="The school year, month by month" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              Examinations, holidays, parent–teacher meetings and celebrations across the year, from the 2025–26
-              calendar. The school confirms exact dates each year.
+              The 2025–26 calendar, day by day: six assessment windows, six parent–teacher meetings, the holidays
+              and every celebration in between. The school confirms the dates for each new year.
             </p>
           </div>
-          <YearCalendar months={schoolYear} calendarHref={calendarHref} />
+          <YearCalendar months={calendarMonths} calendarHref={calendarHref} />
         </div>
       </section>
 

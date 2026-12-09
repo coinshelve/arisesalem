@@ -8,13 +8,13 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 
 | Check | Result |
 | --- | --- |
-| Site test (`npm run test:site`) | 912 of 912 checks passed |
+| Site test (`npm run test:site`) | 915 of 915 checks passed |
 | Online delivery (`npm run test:site -- --delivery-only`, with a test webhook) | 4 of 4 checks passed |
-| Layout: 26 pages at 12 widths from 320 to 2560 px (312 page loads) | No sideways scrolling, nothing cut off at the edge, no tap target under 24 px, no text under 12 px |
+| Layout: 26 pages at 12 widths from 320 to 2560 px (312 page loads), then the home and admissions pages again after the redesign (24 loads) | No sideways scrolling, nothing cut off at the edge, no tap target under 24 px, no text under 12 px |
 | Lighthouse accessibility, best practices and SEO | 100 on every page, as a phone and on a desktop |
 | Lighthouse performance on a desktop | 98 to 100 |
-| Lighthouse performance as a phone | 78 to 94 (home page median 78); see "Speed" |
-| Layout shift (CLS) | 0.000 on every Lighthouse run |
+| Lighthouse performance as a phone | 78 to 94 (home page median 78) before the school year and class finder were redesigned; the redesign measured faster than the old sections under the same conditions. See "Speed" |
+| Layout shift (CLS) | 0.000 on every local run. The deployed home page showed 0.063 to 0.066 as a phone (a late font re-wrapping the opening heading); fixed, see "Speed" |
 | Requests to other sites when a page loads | None. The maps load once they are on the screen, a video once it is started |
 
 ## Site test
@@ -39,8 +39,12 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
   or email when nothing can be sent.
 - **Keyboard**: the menu, the skip link, the gallery viewer, the parents' comments and the opening
   book all work from the keyboard.
-- **Content and motion**: the school year shows every month at once; with reduced motion nothing
-  animates; without JavaScript every page's content is present and the forms explain what to do.
+- **Content and motion**: the school year shows all ten months at once, every day dated, every
+  holiday named as one, and Gandhi Jayanthi on 2 October; the class finder maps sixteen birth
+  years for the coming school year and places a date of birth on the right class, including a
+  child too young for Pre KG this June (told the June they can start) and a Grade 4 child; with
+  reduced motion nothing animates; without JavaScript every page's content is present, the
+  calendar and the birth-year map included, and the forms explain what to do.
 - **Privacy**: no third-party request and no cookie on page load; the maps on the home and contact
   pages load only once they are on the screen.
 - **Journeys**: seven visitor tasks from the home page, such as a parent of a young child reaching
@@ -67,6 +71,12 @@ The first pass found two problems, both fixed:
   checklist and the consent box (22 px) were under 24 px. All are now 24 px.
 
 The second pass found nothing.
+
+After the school year and the class finder were redesigned, the home and admissions pages were
+checked again at all twelve widths (1,669 elements and 98 links, buttons and fields on the home
+page). The new "Week" label on the November dates was first set at 11 px and was raised to 12 px
+before this pass, which found nothing. To be sure the check still catches problems, small text, a
+small button and a box past the edge were planted in the page once; it reported all three.
 
 ## Speed (Lighthouse)
 
@@ -120,12 +130,39 @@ What holds the phone score back:
   scripts, fonts and the first photographs arrive before that paint, so the simulation treats all
   of them (about 430 KB on the home page) as blocking it. Over a real network the page paints
   before the scripts arrive; see the deployed copy below.
-- **Compression.** `next start` compresses with gzip: the home page's HTML is 81 KB. Vercel uses
-  Brotli, which brings it to 36 KB.
+- **Compression.** `next start` compresses with gzip: the home page's HTML is 81 KB. Vercel sends
+  it with Brotli, measured at 49 KB on the deployed copy (408 KB uncompressed).
 - **Script and layout work.** React hydration and the first layout of a long page with a 3D
   opening cost 250 to 650 ms of blocking time on the slowed processor. This laptop's speed score
   (Lighthouse "benchmark index") varied between 1,186 and 2,445 during the runs, which moves this
   figure from run to run.
+
+### After the school year and the class finder were redesigned
+
+Both sections changed after the runs above. The school year is now drawn on the server and sends
+no script of its own; the class finder adds a table of sixteen birth years. The opening heading on
+the home page is now set in three fixed lines: on the deployed copy the web fonts arrived after the
+first paint and re-wrapped it on a 412 px phone, a layout shift of 0.063 to 0.066, the only one
+measured on any page. With the lines fixed, a late font can no longer move the words onto other
+lines.
+
+By the time of these runs the laptop had under 1 GB of its 8 GB of memory free and its processor
+was busy with other work, so single scores fell far below the morning's. To see whether the
+redesign cost anything, the deployed copy (still with the old sections) and the new build were
+run in turn, as a phone:
+
+| Run | Build | Performance | FCP | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Deployed copy, old sections | 45 | 3.0 s | 4.6 s | 3,690 ms | 0 |
+| 2 | New build, local | 56 | 2.0 s | 4.3 s | 1,430 ms | 0 |
+| 3 | Deployed copy, old sections | 54 | 1.9 s | 4.1 s | 4,440 ms | 0 |
+| 4 | New build, local | 63 | 1.9 s | 3.8 s | 1,090 ms | 0 |
+
+In each pair the new build blocked the main thread for under half as long. A local load and a
+deployed one are not strictly alike (gzip against Brotli, and the network is simulated from
+different loads), but blocking time is processor work, and there the new build is ahead. The
+table at the top of this section was not repeated under these conditions; it would not be
+comparable.
 
 ## The opening book
 
@@ -147,8 +184,10 @@ What holds the phone score back:
 
 `docs/screenshots/` holds full pages at 1440, 1024, 768, 390 and 360 px: the home page,
 admissions, academics, the campus, contact, and the mandatory public disclosure (35 WebP files,
-about 10 MB, taken with reduced motion so the book is shut). A WebP image cannot be taller than
-16,383 px, so the home page, 17,500 px long on a desktop and 24,300 px on a phone, is in two
+about 11 MB, taken with reduced motion so the book is shut and the calendar leaves are open). The
+home and admissions pages were retaken after the school year and the class finder were redesigned.
+A WebP image cannot be taller than 16,383 px, so the home page, 18,300 px long on a desktop and
+26,700 px on a phone, is in two
 parts at full width: `home-390-1.webp` is the top half and `home-390-2.webp` the rest. Retake
 them with `npm run screenshots -- / /admissions` and so on; they are written as PNG to
 `test-output/screenshots`.

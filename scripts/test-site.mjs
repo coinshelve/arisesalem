@@ -478,32 +478,96 @@ async function interaction() {
     await context.close();
   });
 
-  await scenario("content", "the school year shows every month at once", async () => {
+  await scenario("content", "the school year shows every month at once, each day dated", async () => {
     const { context, page } = await open();
     await visit(page, "/");
-    // The month is marked once the page has started up, as the voices list is.
-    await page.locator(".voices[data-enhanced]").waitFor();
     const state = await page.evaluate(() => {
-      const months = [...document.querySelectorAll(".sheet-month")];
-      const today = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Asia/Kolkata" }).format(new Date());
-      const marked = months.filter((month) => month.hasAttribute("data-now"));
+      const leaves = [...document.querySelectorAll(".year-leaf")];
+      const days = [...document.querySelectorAll(".year-day")];
+      const october = leaves.find((leaf) => leaf.querySelector(".leaf-month")?.textContent === "October");
       return {
-        shown: months.filter((month) => month.getBoundingClientRect().height > 0).length,
-        names: months.map((month) => month.querySelector(".sheet-name")?.textContent ?? ""),
-        today,
-        marked: marked.map((month) => month.querySelector(".sheet-name")?.textContent ?? ""),
-        current: marked.map((month) => month.getAttribute("aria-current")),
-        buttons: document.querySelectorAll(".year-sheet button").length,
+        shown: leaves.filter((leaf) => leaf.getBoundingClientRect().height > 0).length,
+        names: leaves.map((leaf) => leaf.querySelector(".leaf-month")?.textContent ?? "").join(" "),
+        empty: leaves.filter((leaf) => !leaf.querySelector(".year-day")).length,
+        undated: days.filter((day) => !day.querySelector(".day-chip")?.textContent?.trim()).length,
+        unsaid: days.filter((day) => day.dataset.kind === "holiday" && !/holiday/i.test(day.textContent ?? "")).length,
+        gandhi: [...(october?.querySelectorAll(".year-day") ?? [])]
+          .filter((day) => day.textContent?.includes("Gandhi Jayanthi"))
+          .map((day) => day.querySelector("time")?.getAttribute("datetime")),
+        kinds: [...new Set(days.map((day) => day.dataset.kind))].sort().join(","),
+        key: document.querySelectorAll(".year-key li").length,
+        buttons: document.querySelectorAll(".year-board button").length,
       };
     });
-    const inYear = state.names.some((name) => name.endsWith(state.today));
     check(
       "content",
-      "the school year shows every month at once",
+      "the school year shows every month at once, each day dated",
       state.shown === 10 &&
-        state.buttons === 0 &&
-        (inYear ? state.marked.length === 1 && state.marked[0].endsWith(state.today) && state.current[0] === "date" : state.marked.length === 0),
+        state.names === "June July August September October November December January February March" &&
+        state.empty === 0 &&
+        state.undated === 0 &&
+        state.unsaid === 0 &&
+        state.gandhi.join() === "2025-10-02" &&
+        state.kinds === "event,exam,holiday,meeting,school" &&
+        state.key === 5 &&
+        state.buttons === 0,
       JSON.stringify(state),
+    );
+    await context.close();
+  });
+
+  await scenario("content", "the class finder maps every birth year and places a date of birth", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    // The finder works out the coming school year as the page does: from November, the year that starts next June.
+    const [year, month] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" })
+      .format(new Date())
+      .split("-")
+      .map(Number);
+    const start = month >= 11 ? year + 1 : year;
+    const finder = page.locator(".finder").first();
+    const input = finder.getByLabel("Date of birth");
+    await finder.scrollIntoViewIfNeeded();
+    // The date field is switched on once the page has started up.
+    await page.waitForFunction(() => document.querySelector(".finder input")?.disabled === false);
+    const map = await finder.evaluate((element) => ({
+      caption: element.querySelector("caption")?.textContent ?? "",
+      years: [...element.querySelectorAll("tbody th")].map((cell) => Number(cell.textContent)),
+      first: [...element.querySelectorAll("tbody tr:first-child td")].map((cell) => cell.textContent),
+      last: [...element.querySelectorAll("tbody tr:last-child td")].map((cell) => cell.textContent),
+    }));
+    check(
+      "content",
+      "the class finder shows every class for the coming school year",
+      map.caption.includes(`June ${start}`) &&
+        map.years.length === 16 &&
+        map.years[0] === start - 3 &&
+        map.years[15] === start - 18 &&
+        map.first.join() === `Pre KG,Pre KG from June ${start + 1}` &&
+        map.last.join() === "Past Grade 12,Grade 12",
+      JSON.stringify(map),
+    );
+
+    // A child born in August three years before the start is too young this time: Pre KG a year later.
+    await input.fill(`${start - 3}-08-02`);
+    const young = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
+    const youngCell = await finder.locator("td[data-match]").allInnerTexts();
+    const youngLink = await finder.locator(".finder-answer a").getAttribute("href");
+    check(
+      "content",
+      "a child too young to start is told when Pre KG begins",
+      young.includes(`Pre KG from June ${start + 1}`) && youngCell.join() === `Pre KG from June ${start + 1}` && youngLink === "/admissions/enquiry?grade=Pre%20KG",
+      `${young} | ${youngCell} | ${youngLink}`,
+    );
+
+    await input.fill(`${start - 9}-03-15`);
+    const grade = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
+    const gradeCell = await finder.locator("td[data-match]").allInnerTexts();
+    check(
+      "content",
+      "a date of birth is placed in its class",
+      grade.includes(`Grade 4 from June ${start}`) && gradeCell.join() === "Grade 4" && (await finder.locator(".map-pin").count()) === 1,
+      `${grade} | ${gradeCell}`,
     );
     await context.close();
   });
@@ -606,13 +670,14 @@ async function interaction() {
     await page.goto(`${base}/`, { waitUntil: "load" });
     const strands = await page.locator(".strand .leaflet").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const places = await page.locator(".place-panel").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
-    const months = await page.locator(".sheet-month").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
+    const months = await page.locator(".year-leaf").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
+    const classes = await page.locator(".birth-map tbody tr").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const comments = await page.locator(".voice").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     check(
       "no JavaScript",
       "content is present without JavaScript",
-      (await page.locator("h1").isVisible()) && strands === 3 && places >= 3 && months === 10 && comments === 4,
-      `strands ${strands}, places ${places}, months ${months}, comments ${comments}`,
+      (await page.locator("h1").isVisible()) && strands === 3 && places >= 3 && months === 10 && classes === 16 && comments === 4,
+      `strands ${strands}, places ${places}, months ${months}, birth years ${classes}, comments ${comments}`,
     );
     await page.goto(`${base}/gallery/sports`, { waitUntil: "load" });
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));

@@ -60,8 +60,8 @@ darker side face, drawn with CSS only. No blurred drop shadows, no glass and no 
 | Opening (home) | A cube in the logo colours (Studies on the blue cover, Skills and Sports on its sides, Pre KG to Grade 12 and the CBSE affiliation on the others) that is also a picture book: it opens in the middle and its pages turn, showing twelve school photographs in six spreads, two each for Studies, Skills and Sports. Walls turned from the light are darker and its shadow falls away from the light. See "The opening book" below. |
 | Studies, Skills and Sports (home) | A leaflet in the colour of each side of the cube, folded in a zigzag, with three photographs. It unfolds as it comes into view and lies flat under the mouse. |
 | Admission steps (home) | Six yellow blocks climbing as a staircase to a green final step. On wide screens the ground line draws across and the blocks rise from it in turn when the section comes into view. On phones each step is a small cube. |
-| Class finder | The answer is a solid blue card. A new answer turns over onto it (a 3D turn about its left edge). |
-| School year (home) | One white wall-planner sheet hung from a blue rail on the yellow ground: all ten months at once (five columns on wide screens, so June to October sits above November to March), this month in ink with a yellow "This month" label, and a key printed along the foot of the sheet saying when each kind of date falls. Pointing at a kind in the key fades the other dates. |
+| Class finder | A birth-year map beside the question: a row for each year of birth from the youngest Pre KG child to the oldest in Grade 12, split at 31 May into its two classes and coloured by stage (Early Years yellow, Primary School leaf green, Middle and Secondary blue, Senior Secondary burgundy), so every class can be read without typing anything. A date of birth rings its cell and drops a pin on the day; the answer is a solid blue card that turns over (a 3D turn about its left edge). |
+| School year (home) | Ten white calendar leaves hung from blue bindings on the yellow ground, June to March, every dated day on its leaf beside a block in the colour of its kind: assessments blue, parent–teacher meetings burgundy, holidays green, celebrations yellow, term dates and admissions in blue outline. A key across the top uses the same blocks, and holidays also say "holiday" in words. Five leaves to a row on wide screens, so June to October sits above November to March. As each leaf comes into view, a deep blue page over it lifts away from the binding like a desk calendar. |
 | Parents' comments (home) | Every phrase that speaks to a theme is underlined in yellow from the start. The theme keys are white keycaps with a solid blue edge and a count ("3 of 4"); the chosen key is yellow and pressed in. |
 | Map (home and contact) | The Google map sits in a white frame on a solid board, with a blue bottom face and a darker side face. |
 
@@ -86,6 +86,9 @@ The timing tokens are `--fast` (160 ms), `--ui` (280 ms) and `--slow` (640 ms), 
 | Hover and key presses (buttons, theme keys, links) | 160 ms | `--ease` |
 | Menu opening and gallery fades | 280 ms | `--ease` |
 | Class finder answer turns over | 520 ms | `--ease-out` |
+| Birth-year map fills in, rows 40 ms apart, each year from January on | 560 ms | `--ease-out` |
+| Class finder pin drops onto the day | 360 ms | `--ease-out` |
+| A calendar leaf's cover lifts, leaves of a row 110 ms apart | 720 ms | `--ease-in-out` |
 | The opening book: cover opens (after 80 ms) | 640 ms | `--ease-in-out` |
 | The opening book: a page turns | 680 ms | `--ease-in-out` |
 | The opening book: leaves go home, then the cover shuts (after 320 ms) | 380 ms, 640 ms | `--ease-in-out` |
@@ -143,9 +146,9 @@ MutationObserver picks up elements added later. `reveal()` adds the attribute in
 | --- | --- | --- |
 | Opening book | `components/home/SchoolCube.tsx` | A toggle button (`aria-pressed`) with a description; mouse, touch, swipe and keyboard as described above |
 | Studies, Skills and Sports | `components/home/StrandRows.tsx` | Everything in view from the start; the leaflets are decoration over real photographs and text |
-| Class finder | `components/ClassFinder.tsx` | Works out the class from a date of birth on the device; nothing is sent |
+| Class finder | `components/ClassFinder.tsx`, `lib/classes.ts` | The birth-year map is a table (a row header for each year, a column for each half of it). The school year is worked out when the page is built and again from the date in India once it runs: from November, the year that starts next June. A date of birth is placed on the device and answered in a polite live region; nothing is sent |
 | School day | `components/DayStory.tsx`, `components/DayBar.tsx` | The day drawn to scale; the clock follows the scroll |
-| School year | `components/YearCalendar.tsx` | An ordered list of ten months, each a heading with its dates; this month is marked (`aria-current="date"`) once the page has started up, using Salem's time zone. The key is a plain list |
+| School year | `components/YearCalendar.tsx` | Rendered on the server with no script. An ordered list of ten months, each a heading with its days; each day's date is a `time` element, and a span reads "7 to 11". The key is a plain list |
 | Documents checklist | `components/DocumentChecklist.tsx` | Ticks stay in the browser only |
 | Parents' comments | `components/home/Voices.tsx` | All themed phrases are marked from the start. Theme keys are toggle buttons (`aria-pressed`) that also preview under the mouse; a polite live region names the comments that mention the chosen theme. The marked words come from `src/content/voices.ts`, so the comments themselves are never edited |
 | Campus places | `components/home/CampusPlaces.tsx` | On wide screens with a mouse, a list beside one photograph that changes as a place is pointed at; on touch screens and narrow screens every place and photograph is shown |

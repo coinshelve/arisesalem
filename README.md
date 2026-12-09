@@ -70,7 +70,7 @@ confirmation is `docs/content-register.md`.
 | Address, phone numbers, email, office hours, portal links, social links | `src/content/school.ts` |
 | Ages for admission, admission steps, documents, fees summary | `src/content/admissions.ts` |
 | Bell times and the school day story | `src/content/schoolDay.ts` |
-| The school year (months and what happens in each) | `src/content/year.ts` |
+| The school year (every dated day of the latest published calendar) | `src/content/year.ts` |
 | Stages, subjects and streams | `src/content/academics.ts` |
 | Sport, clubs, arts and events | `src/content/life.ts` |
 | Disclosure documents, board results, staffing | `src/content/disclosure.ts` |
@@ -148,7 +148,15 @@ described in `.env.example`.
    `ENQUIRY_WEBHOOK_URL`, `ENQUIRY_WEBHOOK_SECRET`.
 3. Deploy. With the repository connected, every push to `main` deploys to production and other
    branches get preview addresses. Without the connection, deploy from a checkout with
-   `npx vercel --prod`.
+   `npx vercel deploy --prod --project arisesalem` (name the project: Vercel project names must be
+   lowercase, and a checkout folder called `Arisesalem` would otherwise be refused).
+
+**Where it is now.** The Vercel project `arisesalem` serves the site at
+<https://arisesalem-eta.vercel.app>. It was deployed from the command line on 9 December 2026,
+because the Vercel account does not yet have access to this GitHub repository. To have every push
+deploy by itself, give the Vercel GitHub app access to the repository, then connect it in the
+project (Settings, Git). Each deployment's own address (with a random part) needs a Vercel sign-in;
+the production address is public.
 
 Copies served from `*.vercel.app` send `X-Robots-Tag: noindex`, so search engines index only the
 school's own domain.
