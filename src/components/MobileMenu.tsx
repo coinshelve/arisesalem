@@ -9,6 +9,15 @@ import { Logo } from "@/components/Logo";
 import { isCurrent } from "@/components/NavLinks";
 import { SiteLink } from "@/components/SiteLink";
 
+/** Three leaves of a book, the middle one shorter: the menu button, drawn rather than written. */
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M3 6h18M3 12h12M3 18h18" stroke="currentColor" strokeWidth="2.75" fill="none" />
+    </svg>
+  );
+}
+
 type MobileMenuProps = {
   items: NavItem[];
   secondary: NavItem[];
@@ -25,7 +34,8 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
   if (!hydrated) {
     return (
       <a href="#footer-nav" className="menu-button">
-        Menu
+        <MenuIcon />
+        <span className="sr-only">Menu</span>
       </a>
     );
   }
@@ -44,7 +54,8 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
   return (
     <>
       <button type="button" className="menu-button" aria-haspopup="dialog" aria-expanded={open} onClick={show}>
-        Menu
+        <MenuIcon />
+        <span className="sr-only">Menu</span>
       </button>
       <dialog ref={dialog} className="menu" aria-label="Site menu" onClose={closed}>
         <div className="wrap masthead-row">
@@ -52,7 +63,10 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
             <Logo alt="ARISE International School of Excellence, home" sizes="(min-width: 74rem) 210px, 168px" lazy />
           </Link>
           <button type="button" className="menu-button" onClick={close}>
-            Close
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+              <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.75" fill="none" />
+            </svg>
+            <span className="sr-only">Close</span>
           </button>
         </div>
         <div className="wrap pb-10">

@@ -7,6 +7,7 @@ import { EnquiryDialog } from "@/components/EnquiryDialog";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { JsonLd } from "@/components/JsonLd";
+import { MobileDock } from "@/components/MobileDock";
 import { PageEnter } from "@/components/PageEnter";
 import { school } from "@/content/school";
 import { socialImage } from "@/lib/media";
@@ -124,6 +125,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PageEnter />
         <EnquiryDialog canSend={Boolean(process.env.ENQUIRY_WEBHOOK_URL)} />
         <Footer />
+        <MobileDock />
         <JsonLd data={organisation} />
       </body>
     </html>

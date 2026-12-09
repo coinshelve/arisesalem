@@ -8,7 +8,7 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 
 | Check | Result |
 | --- | --- |
-| Site test (`npm run test:site`) | 936 of 936 checks passed |
+| Site test (`npm run test:site`) | 937 of 937 checks passed |
 | Online delivery (`npm run test:site -- --delivery-only`, with a test webhook) | 4 of 4 checks passed |
 | Layout: 26 pages at 12 widths from 320 to 2560 px (312 page loads), then the home and admissions pages again after the redesign (24 loads) | No sideways scrolling, nothing cut off at the edge, no tap target under 24 px, no text under 12 px |
 | Lighthouse accessibility, best practices and SEO | 100 on every page, as a phone and on a desktop |
@@ -46,11 +46,11 @@ Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwa
 - **Keyboard**: the menu, the skip link, the gallery viewer, the parents' comments and the opening
   book all work from the keyboard.
 - **Content and motion**: the school year shows all ten months at once, every day dated, every
-  holiday named as one, and Gandhi Jayanthi on 2 October; the class finder maps sixteen birth
-  years for the coming school year and places a date of birth on the right class, including a
+  holiday named as one, and Gandhi Jayanthi on 2 October; the class finder lists fifteen classes with
+  the birth dates each takes for the coming school year, can look a year or more ahead, and places a date of birth on the right class, including a
   child too young for Pre KG this June (told the June they can start) and a Grade 4 child; with
   reduced motion nothing animates; without JavaScript every page's content is present, the
-  calendar and the birth-year map included, and the forms explain what to do.
+  calendar and the class staircase included, and the forms explain what to do.
 - **Privacy**: no third-party request and no cookie on page load; the maps on the home and contact
   pages load only once they are on the screen.
 - **Journeys**: seven visitor tasks from the home page, such as a parent of a young child reaching
@@ -83,6 +83,11 @@ checked again at all twelve widths (1,669 elements and 98 links, buttons and fie
 page). The new "Week" label on the November dates was first set at 11 px and was raised to 12 px
 before this pass, which found nothing. To be sure the check still catches problems, small text, a
 small button and a box past the edge were planted in the page once; it reported all three.
+
+After the phone header (icon menu button and the action bar at the foot), the new opening typography,
+the larger book and the class staircase, the layout check was run again at twelve widths from 320 to
+2560 px on the home, contact, enquiry and visit pages (36 page loads): nothing scrolled sideways,
+nothing ran past the screen edge, no tap target was under 24 px and no text under 12 px.
 
 ## Speed (Lighthouse)
 
@@ -146,7 +151,7 @@ What holds the phone score back:
 ### After the school year and the class finder were redesigned
 
 Both sections changed after the runs above. The school year is now drawn on the server and sends
-no script of its own; the class finder adds a table of sixteen birth years. The opening heading on
+no script of its own; the class finder then added a table of sixteen birth years (later replaced by a staircase of fifteen classes). The opening heading on
 the home page is now set in three fixed lines: on the deployed copy the web fonts arrived after the
 first paint and re-wrapped it on a 412 px phone, a layout shift of 0.063 to 0.066, the only one
 measured on any page. With the lines fixed, a late font can no longer move the words onto other

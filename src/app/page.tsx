@@ -218,15 +218,17 @@ export default function HomePage() {
     <>
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-copy">
-          <p className="hero-school">A CBSE school in {school.city}, Pre&nbsp;KG to Grade&nbsp;12</p>
+          <p className="hero-school">
+            <span className="hero-bars" aria-hidden="true" />A CBSE school in {school.city}, Pre&nbsp;KG to Grade&nbsp;12
+          </p>
           {/* Set in three fixed lines, so the heading keeps its shape whichever font is showing: a web
               font arriving late can then only nudge letters, not re-wrap the lines and move them. */}
           <h1 id="home-title" className="display-xl hero-title" {...reveal("words")}>
-            <span className="title-line">
-              <Words text="Learning" />
+            <span className="title-line title-lead">
+              <Words text="Learning in" />
             </span>{" "}
-            <span className="title-line">
-              <Words text="in three" offset={1} />
+            <span className="title-line title-key">
+              <Words text="three" offset={2} />
             </span>{" "}
             <span className="title-line">
               <Words text="dimensions." offset={3} />

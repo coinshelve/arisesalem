@@ -560,17 +560,75 @@
     color: var(--color-blue);
   }
 
+  /* Drawn, not written: three leaves of a book. Its name for screen readers is "Menu". */
   .menu-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 2.75rem;
-    min-width: 4.5rem;
-    padding-inline: 0.9rem;
+    min-width: 2.75rem;
+    padding-inline: 0.6rem;
     border: 2px solid var(--color-ink);
     border-radius: var(--radius-sm);
-    font-weight: 700;
     line-height: 1;
+    transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+  }
+
+  .menu-button:hover,
+  .menu-button[aria-expanded="true"] {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  /* Phones: the three actions a parent most often wants, at the thumb (components/MobileDock.tsx) */
+  .dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 35;
+    background: var(--color-white);
+    border-top: 2px solid var(--color-blue);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .dock ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+  }
+
+  .dock a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 3.5rem;
+    padding: 0.35rem 0.25rem;
+    color: var(--color-blue);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .dock li + li a {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .dock a[data-primary] {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+    border-left: 0;
+  }
+
+  .dock a[data-primary]:hover {
+    background: var(--color-yellow-deep);
+  }
+
+  /* The page ends clear of the bar */
+  @media (max-width: 73.99rem) {
+    body {
+      padding-bottom: calc(3.5rem + 2px + env(safe-area-inset-bottom));
+    }
   }
 
   .menu {
@@ -715,15 +773,40 @@
     padding: clamp(2.25rem, 7vw, 4rem) var(--gutter) 0;
   }
 
+  /* A small stack of the three strand colours, then the line that says what the school is */
   .hero-school {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    color: var(--color-burgundy);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 40rem) {
+    .hero-school {
+      font-size: 0.9375rem;
+      letter-spacing: 0.06em;
+    }
+  }
+
+  .hero-bars {
+    flex: none;
+    width: 2.25rem;
+    height: 0.9rem;
+    background:
+      linear-gradient(var(--color-blue) 0 0) top / 100% 0.25rem,
+      linear-gradient(var(--color-green) 0 0) center / 78% 0.25rem,
+      linear-gradient(var(--color-yellow) 0 0) bottom / 56% 0.25rem;
+    background-repeat: no-repeat;
   }
 
   .hero-title {
-    margin-top: 0.875rem;
+    margin-top: 1rem;
     max-width: 8.5em;
-    font-size: clamp(2.875rem, 1.3rem + 6.2vw, 6rem);
+    font-size: clamp(3.125rem, 1.3rem + 6.2vw, 6rem);
     line-height: 0.98;
     letter-spacing: -0.034em;
   }
@@ -732,11 +815,43 @@
     display: block;
   }
 
+  /* "Learning in" leads, small and plain, so the two large lines carry the idea */
+  .title-lead {
+    margin-bottom: 0.12em;
+    font-family: var(--font-sans);
+    font-size: 0.3em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+
+  .title-key {
+    width: fit-content;
+    color: var(--color-blue);
+  }
+
+  /* ...and underlined in thirds: the blue, green and yellow of the logo */
+  .title-key::after {
+    content: "";
+    display: block;
+    height: 0.075em;
+    margin-top: 0.01em;
+    background: linear-gradient(
+      to right,
+      var(--color-blue) 0 33.34%,
+      var(--color-green) 33.34% 66.67%,
+      var(--color-yellow) 66.67% 100%
+    );
+  }
+
   .hero-line {
-    margin-top: 1.375rem;
-    max-width: 24rem;
+    margin-top: 1.5rem;
+    max-width: 27rem;
     font-size: clamp(1.1875rem, 1.05rem + 0.55vw, 1.5rem);
     line-height: 1.45;
+    text-wrap: balance;
     color: var(--color-muted);
   }
 
@@ -755,11 +870,18 @@
     margin-top: 2rem;
   }
 
+  /* On a phone the two actions share the width, one above the other */
+  @media (max-width: 39.99rem) {
+    .hero .actions {
+      display: grid;
+    }
+  }
+
   @media (min-width: 64rem) {
     .hero {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: 2rem;
-      min-height: min(calc(100svh - var(--header-height)), 54rem);
+      min-height: min(calc(100svh - var(--header-height)), 48rem);
       padding-inline: max(var(--gutter), calc((100vw - var(--measure)) / 2));
     }
 
@@ -768,8 +890,10 @@
       padding: 3rem 0 3.5rem;
     }
 
+    /* The book grows with the screen and stays inside its half: open, it is about twice its width */
     .hero .cube {
-      padding: 1.5rem 0 2.5rem;
+      --s: clamp(12rem, 24vw - 2.9rem, 19rem);
+      padding: 0.5rem 0 1rem;
     }
   }
 
@@ -780,7 +904,7 @@
      --book-breath (0 to 1) drive it; --tilt and --spin, and the shading of each wall, are set on
      the element. The book lies on the ground plane of .cube-world, and up is +Z. */
   .cube {
-    --s: clamp(7.75rem, 3.75rem + 11vw, 14rem);
+    --s: clamp(9.5rem, 5.6rem + 20.5vw, 17rem);
     --h: calc(var(--s) / 2);
     --scale: 1;
     --lift: calc(var(--s) * 0.4);
@@ -848,7 +972,7 @@
   .cube-stage {
     position: relative;
     flex: 1 0 auto;
-    min-height: calc(var(--s) * 2.6);
+    min-height: calc(var(--s) * 2.15);
     perspective: calc(var(--s) * 8);
     perspective-origin: 50% 25%;
     touch-action: pan-y;
@@ -1395,9 +1519,8 @@
     }
   }
 
-  /* Class finder (components/ClassFinder.tsx): a white card with the question, the date field
-     and the answer on one side, and the birth-year map on the other. The answer is a blue card
-     with depth; the map's cells are coloured by stage. */
+  /* Class finder (components/ClassFinder.tsx): the question and the date on the left, the answer as a
+     blue block with depth on the right, and below them every class as a staircase. */
   .finder-band {
     margin-top: clamp(2.5rem, 5vw, 4rem);
     scroll-margin-top: calc(var(--header-height) + 1.5rem);
@@ -1405,7 +1528,7 @@
 
   .finder {
     display: grid;
-    gap: 2.5rem;
+    gap: 2rem;
     padding: clamp(1.25rem, 4vw, 3rem);
     background: var(--color-white);
     border-top: 6px solid var(--color-yellow);
@@ -1422,9 +1545,18 @@
     color: var(--color-muted);
   }
 
-  .finder-field {
+  .finder-controls {
+    display: grid;
+    gap: 1.25rem;
     margin-top: 1.5rem;
+  }
+
+  .finder-field {
     max-width: 21rem;
+  }
+
+  .finder-years legend {
+    font-weight: 700;
   }
 
   .finder-private {
@@ -1439,7 +1571,7 @@
     display: grid;
     align-content: center;
     min-height: 9rem;
-    margin: calc(1.75rem + var(--depth)) var(--depth) 0 0;
+    margin: var(--depth) var(--depth) 0 0;
     padding: clamp(1.25rem, 3vw, 1.75rem);
     background: var(--color-blue);
     color: var(--color-white);
@@ -1516,68 +1648,79 @@
     color: var(--color-soft);
   }
 
-  /* The birth-year map: a row for each year of birth, split at 31 May into its two classes */
-  .birth-map {
-    width: calc(100% + 6px);
-    margin: -3px;
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 3px;
-    font-variant-numeric: lining-nums tabular-nums;
+  /* The staircase: Pre KG at the foot, Grade 12 at the top. On a wide screen the steps rise left to
+     right; on a narrow one they widen down the page. Each says its age on 31 May and its birth dates. */
+  .finder-ladder {
+    display: grid;
+    gap: 0.9rem;
   }
 
-  .birth-map caption {
-    caption-side: top;
-    padding: 0 3px 0.875rem;
+  .ladder-caption {
+    font-weight: 700;
+  }
+
+  .ladder {
+    --cell: var(--color-blue);
+    --cell-ink: var(--color-white);
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ladder li {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.6rem;
+    width: calc(56% + var(--n) * 3.1429%);
+    padding: 0.55rem 0.8rem;
+    background: var(--cell);
+    border-top: 4px solid color-mix(in srgb, var(--cell) 62%, white);
+    color: var(--cell-ink);
+  }
+
+  .step-class {
+    font-weight: 700;
     font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+
+  .step-age {
+    font-size: 0.9375rem;
+  }
+
+  .step-born {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 0.35em;
+    margin-top: 0.1rem;
+    font-size: 0.875rem;
+  }
+
+  .step-born > [aria-hidden] + [aria-hidden]::before {
+    content: "to ";
+  }
+
+  .step-flag {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-bottom: 0.3rem;
+    padding: 0.15rem 0.6rem;
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-size: 0.875rem;
     font-weight: 700;
     line-height: 1.3;
-    text-align: left;
+    white-space: nowrap;
   }
 
-  .map-year-col {
-    width: 16%;
-  }
-
-  /* January to May is five months of the twelve, June to December seven */
-  .map-early-col {
-    width: 35%;
-  }
-
-  .birth-map thead th {
-    padding: 0 0.625rem 0.25rem;
-    vertical-align: bottom;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1.25;
-    text-align: left;
-    color: var(--color-muted);
-  }
-
-  .birth-map thead th:first-child {
-    padding-left: 0;
-  }
-
-  .birth-map tbody th {
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .birth-map tr[data-match] th {
-    color: var(--color-blue);
-  }
-
-  .birth-map td {
-    position: relative;
-    height: 2.25rem;
-    padding: 0.25rem 0.625rem;
-    background: var(--cell);
-    color: var(--cell-ink);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1.2;
+  .ladder li[data-match] {
+    z-index: 1;
+    outline: 3px solid var(--color-ink);
+    outline-offset: 1px;
   }
 
   .finder [data-stage="early"] {
@@ -1600,48 +1743,21 @@
     --cell-ink: var(--color-white);
   }
 
-  .finder :is([data-stage="younger"], [data-stage="older"]) {
-    --cell: var(--color-mist);
-    --cell-ink: var(--color-muted);
-    font-weight: 600;
-  }
-
-  /* A date of birth rings its cell and pins the day; the class name moves aside for the pin */
-  .birth-map td[data-match] {
-    outline: 3px solid var(--color-ink);
-    outline-offset: 1px;
-  }
-
-  .birth-map td[data-pin="start"] {
-    text-align: right;
-  }
-
-  .map-pin {
-    position: absolute;
-    top: 50%;
-    left: calc(var(--at, 0.5) * 100%);
-    width: 0.875rem;
-    height: 0.875rem;
-    margin: -0.4375rem 0 0 -0.4375rem;
-    border-radius: 50%;
-    background: var(--color-ink);
-    box-shadow: 0 0 0 2px var(--color-white);
-  }
-
   .map-key {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem 1.25rem;
-    margin-top: 1rem;
-    font-size: 0.875rem;
+    gap: 0.4rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--color-muted);
   }
 
   .map-key li {
     display: flex;
     align-items: center;
-    gap: 0.4375rem;
+    gap: 0.5rem;
   }
 
   .map-swatch {
@@ -1652,9 +1768,63 @@
 
   @media (min-width: 64rem) {
     .finder {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
       column-gap: 3rem;
-      align-items: start;
+      align-items: center;
+    }
+
+    .finder-ladder {
+      grid-column: 1 / -1;
+      padding-top: 1rem;
+    }
+
+    .ladder {
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+      align-items: end;
+      gap: 3px;
+      padding-top: 2.25rem;
+    }
+
+    .ladder li {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.15rem;
+      width: auto;
+      min-height: calc(6.25rem + var(--n) * 1.15rem);
+      padding: 0.6rem 0.5rem;
+    }
+
+    .step-class {
+      font-size: 0.9375rem;
+    }
+
+    .step-age {
+      font-size: 0.8125rem;
+    }
+
+    .step-born {
+      display: grid;
+      justify-content: start;
+      gap: 0;
+      font-size: 0.75rem;
+      line-height: 1.3;
+      text-align: left;
+    }
+
+    .step-born > [aria-hidden] + [aria-hidden]::before {
+      content: "to ";
+    }
+
+    .step-flag {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 4px);
+      margin-bottom: 0;
+    }
+
+    .ladder li[data-match] {
+      transform: translateY(-0.5rem);
     }
   }
 
@@ -4123,6 +4293,18 @@
   }
 }
 
+@keyframes step-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@keyframes step-lift {
+  from {
+    transform: translateY(0.6rem);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -4450,22 +4632,21 @@
     animation: card-turn 520ms var(--ease-out) backwards;
   }
 
-  /* The birth-year map fills in row by row, each year's two classes drawn from January on;
-     a date of birth drops its pin into place */
-  [data-motion] .birth-map tbody[data-reveal]:not([data-revealed]) td {
-    clip-path: inset(0 100% 0 0);
+  /* The staircase builds step by step, Pre KG first; a child's step lifts and its flag drops in */
+  [data-motion] .ladder[data-reveal]:not([data-revealed]) li {
+    clip-path: inset(100% 0 0 0);
   }
 
-  [data-motion] .birth-map tbody[data-revealed] td {
-    animation: wipe-in 560ms var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 40ms + 100ms);
+  [data-motion] .ladder[data-revealed] li {
+    animation: step-rise 520ms var(--ease-out) backwards;
+    animation-delay: calc(var(--n, 0) * 45ms + 100ms);
   }
 
-  [data-motion] .birth-map tbody[data-revealed] td + td {
-    animation-delay: calc(var(--i, 0) * 40ms + 240ms);
+  [data-motion] .ladder li[data-match] {
+    animation: step-lift 420ms var(--ease-out);
   }
 
-  [data-motion] .map-pin {
+  [data-motion] .step-flag {
     animation: pin-drop 360ms var(--ease-out) backwards;
   }
 
@@ -4540,6 +4721,7 @@
 @media print {
   .utility,
   .masthead,
+  .dock,
   .footer-base,
   .visit {
     display: none !important;

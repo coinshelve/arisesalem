@@ -40,9 +40,9 @@ export function Header() {
             <NavLinks items={primaryNav} />
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/admissions/schedule-visit" className="btn btn-primary !min-h-11 !px-3 wide:!px-5">
-              <span className="wide:hidden">Visit</span>
-              <span className="hidden wide:inline">Schedule a visit</span>
+            {/* On phones and tablets the visit action lives in the bar at the foot of the screen (MobileDock) */}
+            <Link href="/admissions/schedule-visit" className="btn btn-primary !min-h-11 !px-5 hidden wide:inline-flex">
+              Schedule a visit
             </Link>
             <div className="wide:hidden">
               <MobileMenu

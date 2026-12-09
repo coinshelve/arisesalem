@@ -62,30 +62,27 @@ function ageOn31May(birthYear: number, birthMonth: number, start: number) {
   return start - birthYear - (birthMonth >= 6 ? 1 : 0);
 }
 
-export type MapCell =
-  | { kind: "class"; label: string; stage: StageKey }
-  | { kind: "younger"; label: string }
-  | { kind: "older"; label: string };
-
-function cellFor(age: number, start: number): MapCell {
-  if (age < firstAge) return { kind: "younger", label: `Pre KG from June ${start + firstAge - age}` };
-  if (age > lastAge) return { kind: "older", label: "Past Grade 12" };
-  return { kind: "class", label: classForAge(age), stage: stageForAge(age) };
-}
-
-export type MapRow = { year: number; early: MapCell; late: MapCell };
+export type LadderStep = {
+  grade: string;
+  /** Age on 31 May of the year the class starts */
+  age: number;
+  stage: StageKey;
+  /** The class takes children born from 1 June of `bornFrom` to 31 May of `bornTo` */
+  bornFrom: number;
+  bornTo: number;
+};
 
 /**
- * One row for each birth year, youngest first, from the year of the youngest Pre KG child to
- * the year of the oldest in Grade 12. Each year splits at 31 May: children born from January
- * to May are a class ahead of those born from June to December.
+ * Every class from Pre KG to Grade 12 for the school year starting in June of `start`, each with the
+ * birth dates it takes. A class is a year of age on 31 May, so its children were born from 1 June of
+ * the year before to 31 May of the year their age says.
  */
-export function birthMap(start: number): MapRow[] {
-  const rows: MapRow[] = [];
-  for (let year = start - firstAge; year >= start - lastAge - 1; year -= 1) {
-    rows.push({ year, early: cellFor(start - year, start), late: cellFor(start - year - 1, start) });
+export function classLadder(start: number): LadderStep[] {
+  const steps: LadderStep[] = [];
+  for (let age = firstAge; age <= lastAge; age += 1) {
+    steps.push({ grade: classForAge(age), age, stage: stageForAge(age), bornFrom: start - age - 1, bornTo: start - age });
   }
-  return rows;
+  return steps;
 }
 
 export type Placement =
@@ -111,10 +108,4 @@ export function placeChild(birth: string, start: number, today: string): Placeme
   if (age < firstAge) return { state: "younger", grade: "Pre KG", start: start + firstAge - age, year, month, day };
   if (age > lastAge) return { state: "older", grade: "Grade 12", start, year, month, day };
   return { state: "class", grade: classForAge(age), start, year, month, day };
-}
-
-/** Where a birthday falls across its half of the map row, from 0 to 1. */
-export function pinPosition(month: number, day: number) {
-  const along = month <= 5 ? (month - 1 + (day - 1) / 31) / 5 : (month - 6 + (day - 1) / 31) / 7;
-  return Math.min(0.94, Math.max(0.06, along));
 }

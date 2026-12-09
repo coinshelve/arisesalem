@@ -719,7 +719,7 @@ async function interaction() {
     await context.close();
   });
 
-  await scenario("content", "the class finder maps every birth year and places a date of birth", async () => {
+  await scenario("content", "the class finder lists every class and places a date of birth", async () => {
     const { context, page } = await open();
     await visit(page, "/");
     // The finder works out the coming school year as the page does: from November, the year that starts next June.
@@ -733,45 +733,53 @@ async function interaction() {
     await finder.scrollIntoViewIfNeeded();
     // The date field is switched on once the page has started up.
     await page.waitForFunction(() => document.querySelector(".finder input")?.disabled === false);
-    const map = await finder.evaluate((element) => ({
-      caption: element.querySelector("caption")?.textContent ?? "",
-      years: [...element.querySelectorAll("tbody th")].map((cell) => Number(cell.textContent)),
-      first: [...element.querySelectorAll("tbody tr:first-child td")].map((cell) => cell.textContent),
-      last: [...element.querySelectorAll("tbody tr:last-child td")].map((cell) => cell.textContent),
+    const ladder = await finder.evaluate((element) => ({
+      caption: element.querySelector(".ladder-caption")?.textContent ?? "",
+      steps: [...element.querySelectorAll(".ladder li")].map((li) => li.textContent),
+      years: [...element.querySelectorAll(".finder-years input")].map((i) => `${i.value}${i.checked ? "*" : ""}`),
     }));
     check(
       "content",
-      "the class finder shows every class for the coming school year",
-      map.caption.includes(`June ${start}`) &&
-        map.years.length === 16 &&
-        map.years[0] === start - 3 &&
-        map.years[15] === start - 18 &&
-        map.first.join() === `Pre KG,Pre KG from June ${start + 1}` &&
-        map.last.join() === "Past Grade 12,Grade 12",
-      JSON.stringify(map),
+      "the class finder shows every class and the birth dates it takes",
+      ladder.caption.includes(`June ${start}`) &&
+        ladder.steps.length === 15 &&
+        ladder.steps[0].startsWith("Pre KGAge 3") &&
+        ladder.steps[0].includes(`Born from 1 June ${start - 4} to 31 May ${start - 3}`) &&
+        ladder.steps[14].startsWith("Grade 12Age 17") &&
+        ladder.steps[14].includes(`Born from 1 June ${start - 18} to 31 May ${start - 17}`) &&
+        ladder.years.join() === `${start}*,${start + 1},${start + 2},${start + 3}`,
+      JSON.stringify(ladder),
     );
 
-    // A child born in August three years before the start is too young this time: Pre KG a year later.
+    // A child born in August three years before the start is too young this time: Pre KG a year later,
+    // and the finder moves on to that year.
     await input.fill(`${start - 3}-08-02`);
     const young = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
-    const youngCell = await finder.locator("td[data-match]").allInnerTexts();
+    const youngStep = await finder.locator(".ladder li[data-match] .step-class").allInnerTexts();
+    const youngYear = await finder.locator(".finder-years input:checked").getAttribute("value");
     const youngLink = await finder.locator(".finder-answer a").getAttribute("href");
     check(
       "content",
       "a child too young to start is told when Pre KG begins",
-      young.includes(`Pre KG from June ${start + 1}`) && youngCell.join() === `Pre KG from June ${start + 1}` && youngLink === "/admissions/enquiry?grade=Pre%20KG",
-      `${young} | ${youngCell} | ${youngLink}`,
+      young.includes(`Pre KG from June ${start + 1}`) && youngStep.join() === "Pre KG" && youngYear === String(start + 1) && youngLink === "/admissions/enquiry?grade=Pre%20KG",
+      `${young} | ${youngStep} | ${youngYear} | ${youngLink}`,
     );
 
+    await finder.getByRole("radio", { name: String(start), exact: true }).check();
     await input.fill(`${start - 9}-03-15`);
     const grade = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
-    const gradeCell = await finder.locator("td[data-match]").allInnerTexts();
+    const gradeStep = await finder.locator(".ladder li[data-match] .step-class").allInnerTexts();
     check(
       "content",
       "a date of birth is placed in its class",
-      grade.includes(`Grade 4 from June ${start}`) && gradeCell.join() === "Grade 4" && (await finder.locator(".map-pin").count()) === 1,
-      `${grade} | ${gradeCell}`,
+      grade.includes(`Grade 4 from June ${start}`) && gradeStep.join() === "Grade 4" && (await finder.locator(".step-flag").count()) === 1,
+      `${grade} | ${gradeStep}`,
     );
+
+    // Choosing the next year by hand moves the same child up a class.
+    await finder.getByRole("radio", { name: String(start + 1), exact: true }).check();
+    const later = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
+    check("content", "choosing a later year moves the child to the class for that year", later.includes(`Grade 5 from June ${start + 1}`), later);
     await context.close();
   });
 
@@ -874,13 +882,13 @@ async function interaction() {
     const strands = await page.locator(".strand .leaflet").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const places = await page.locator(".place-panel").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const months = await page.locator(".year-leaf").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
-    const classes = await page.locator(".birth-map tbody tr").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
+    const classes = await page.locator(".ladder li").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const comments = await page.locator(".voice").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     check(
       "no JavaScript",
       "content is present without JavaScript",
-      (await page.locator("h1").isVisible()) && strands === 3 && places >= 3 && months === 10 && classes === 16 && comments === 4,
-      `strands ${strands}, places ${places}, months ${months}, birth years ${classes}, comments ${comments}`,
+      (await page.locator("h1").isVisible()) && strands === 3 && places >= 3 && months === 10 && classes === 15 && comments === 4,
+      `strands ${strands}, places ${places}, months ${months}, class steps ${classes}, comments ${comments}`,
     );
     await page.goto(`${base}/gallery/sports`, { waitUntil: "load" });
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));
