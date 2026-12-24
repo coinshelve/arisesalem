@@ -225,20 +225,25 @@ after the hosting. In short:
    `npx vercel deploy --prod --project arisesalem` (name the project: Vercel project names must be
    lowercase, and a checkout folder called `Arisesalem` would otherwise be refused).
 
-**Which address to use.** The site is public at <https://arise-salem.vercel.app> and at
-<https://arisesalem-eta.vercel.app>; both are attached to the project and follow every production
-deploy. The plain `arisesalem.vercel.app` belongs to another Vercel account (Vercel refuses it as
-"already in use"), so it shows a 404 (`NOT_FOUND`) and cannot be claimed. Connecting the school's
-own domain (arisesalem.com) removes the question.
+**Which address to use.** There are two Vercel projects named `arisesalem`, in two Vercel
+accounts, and they do not follow each other.
 
-**Where it is now.** The Vercel project `arisesalem` (team Groviya) is connected to this GitHub
-repository: a push to `main` deploys to production, and a push to any other branch builds a
-preview at `arisesalem-git-<branch>-groviya.vercel.app`. The project's Framework Preset in Vercel
-reads "Other", which is why `vercel.json` names Next.js. Previews, and each deployment's own
-address (with a random part), need a Vercel sign-in, because Deployment Protection is on; a
-share link made from the deployment's page in Vercel lets someone without an account open one.
-The production address is public. The live copy has been deployed this way, from `main`, since
-25 December 2026; before that it was deployed from the command line.
+- **The Groviya team's project** is the one connected to this GitHub repository. A push to `main`
+  deploys to <https://arisesalem.vercel.app>, and a push to any other branch builds a preview at
+  `arisesalem-git-<branch>-groviya.vercel.app`. Its Framework Preset in Vercel reads "Other",
+  which is why `vercel.json` names Next.js. Previews, and each deployment's own address (with a
+  random part), need a Vercel sign-in, because Deployment Protection is on; a share link made
+  from the deployment's page in Vercel lets someone without an account open one. The production
+  address is public, and has carried the current site since 25 December 2026.
+- **An older project in another Vercel account** serves <https://arise-salem.vercel.app> and
+  <https://arisesalem-eta.vercel.app>. It was deployed from the command line on 9 December 2026
+  and is not connected to GitHub, so those two addresses still show the site as it was that day.
+  To bring them up to date, sign in to that account and either connect its project to this
+  repository, deploy to it again from a checkout (step 3), or remove the two addresses there and
+  add them to the Groviya project.
+
+Connecting the school's own domain (arisesalem.com) to the project that is kept removes the
+question.
 
 Copies served from `*.vercel.app` send `X-Robots-Tag: noindex`, so search engines index only the
 school's own domain.

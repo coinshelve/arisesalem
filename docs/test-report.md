@@ -287,8 +287,14 @@ leave the page saying only what is then true; and that signing out closes the pa
 **Found while deploying.** The first preview built from GitHub answered 404 on every page: the
 Vercel project's Framework Preset is "Other", so Vercel ran the build and then served the
 `public` folder alone. `vercel.json` now names the framework, which overrides the preset for
-every deployment built from the repository. Without it, the next push to `main` would have done
-the same to the live site.
+every deployment built from the repository.
+
+**Published.** `main` was published on 25 December 2026. It reached <https://arisesalem.vercel.app>,
+the address of the Vercel project that is connected to GitHub, where the Admissions page was
+looked at after the deployment: the opening, the calendar leaf counting to June, the WhatsApp
+action, the call-back form in its hand-over mode, and the action bar. <https://arise-salem.vercel.app>
+and <https://arisesalem-eta.vercel.app> belong to an older project in another Vercel account and
+still show the site of 9 December (README, "Deploying").
 
 ## Not covered
 
