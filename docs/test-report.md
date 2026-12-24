@@ -279,7 +279,16 @@ leave the page saying only what is then true; and that signing out closes the pa
 - Real phones. Screen sizes, touch and large text were emulated.
 - The real stores. The campaign was saved to a local file and the email went to a stand-in inbox;
   Vercel Blob and Resend themselves are first used when they are connected.
-- A preview deployment's example dates and seats were looked at in development mode only.
+- The live stores apart, the deployed preview was only looked at, not put through the tests: the
+  test machine cannot reach `vercel.app`. On Vercel the preview built from this branch serves the
+  Admissions page with the example dates and seats and the line that says they are examples, and
+  its admin panel says it is not switched on, as no password is set there.
+
+**Found while deploying.** The first preview built from GitHub answered 404 on every page: the
+Vercel project's Framework Preset is "Other", so Vercel ran the build and then served the
+`public` folder alone. `vercel.json` now names the framework, which overrides the preset for
+every deployment built from the repository. Without it, the next push to `main` would have done
+the same to the live site.
 
 ## Not covered
 

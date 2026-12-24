@@ -231,12 +231,14 @@ deploy. The plain `arisesalem.vercel.app` belongs to another Vercel account (Ver
 "already in use"), so it shows a 404 (`NOT_FOUND`) and cannot be claimed. Connecting the school's
 own domain (arisesalem.com) removes the question.
 
-**Where it is now.** The Vercel project `arisesalem` serves the site at
-<https://arisesalem-eta.vercel.app>. It was deployed from the command line on 9 December 2026,
-because the Vercel account does not yet have access to this GitHub repository. To have every push
-deploy by itself, give the Vercel GitHub app access to the repository, then connect it in the
-project (Settings, Git). Each deployment's own address (with a random part) needs a Vercel sign-in;
-the production address is public.
+**Where it is now.** The Vercel project `arisesalem` (team Groviya) is connected to this GitHub
+repository: a push to `main` deploys to production, and a push to any other branch builds a
+preview at `arisesalem-git-<branch>-groviya.vercel.app`. The project's Framework Preset in Vercel
+reads "Other", which is why `vercel.json` names Next.js. Previews, and each deployment's own
+address (with a random part), need a Vercel sign-in, because Deployment Protection is on; a
+share link made from the deployment's page in Vercel lets someone without an account open one.
+The production address is public. The live copy was last deployed from the command line, on
+9 December 2026.
 
 Copies served from `*.vercel.app` send `X-Robots-Tag: noindex`, so search engines index only the
 school's own domain.
