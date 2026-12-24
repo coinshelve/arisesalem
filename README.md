@@ -212,7 +212,9 @@ after the hosting. In short:
 ## Deploying (Vercel)
 
 1. In Vercel, **Add New Project** and import this GitHub repository. The defaults are correct
-   (framework Next.js, build `npm run build`, output `.next`).
+   (framework Next.js, build `npm run build`, output `.next`). `vercel.json` names the framework
+   as well, so a project whose Framework Preset is set to something else still builds the site
+   as Next.js: without that, the build succeeds but every page answers 404.
 2. Optional environment variables, all described in `.env.example`: `NEXT_PUBLIC_SITE_URL`
    (defaults to `https://arisesalem.com`); for the forms, `RESEND_API_KEY`, `ENQUIRY_EMAIL_TO`,
    `ENQUIRY_EMAIL_FROM`, `ENQUIRY_WEBHOOK_URL` and `ENQUIRY_WEBHOOK_SECRET`; for the admin panel,
