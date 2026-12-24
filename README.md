@@ -237,8 +237,8 @@ preview at `arisesalem-git-<branch>-groviya.vercel.app`. The project's Framework
 reads "Other", which is why `vercel.json` names Next.js. Previews, and each deployment's own
 address (with a random part), need a Vercel sign-in, because Deployment Protection is on; a
 share link made from the deployment's page in Vercel lets someone without an account open one.
-The production address is public. The live copy was last deployed from the command line, on
-9 December 2026.
+The production address is public. The live copy has been deployed this way, from `main`, since
+25 December 2026; before that it was deployed from the command line.
 
 Copies served from `*.vercel.app` send `X-Robots-Tag: noindex`, so search engines index only the
 school's own domain.
