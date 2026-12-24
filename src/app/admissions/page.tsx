@@ -46,7 +46,7 @@ export function generateMetadata(): Metadata {
   const year = schoolYearLabel(admissionYear(todayInIndia()));
   return pageMetadata({
     title: `Admissions ${year}: How to Apply, Ages and Fees`,
-    description: `Admissions for ${year} at ARISE International School of Excellence, Salem: seats and dates, age of entry, admission steps, documents, fees and school hours.`,
+    description: `Admissions for ${year} at ARISE International School of Excellence, Salem: how to enquire, age of entry, admission steps, documents, fees and school hours.`,
     path: "/admissions",
     social: "admissions",
   });

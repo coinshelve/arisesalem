@@ -9,11 +9,10 @@
  */
 import { NextResponse } from "next/server";
 import { canDeliver, deliver } from "@/lib/deliver";
-import { readEnquiry, todayInIndia, validateEnquiry } from "@/lib/enquiry";
+import { minFillMs, readEnquiry, todayInIndia, validateEnquiry } from "@/lib/enquiry";
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
-const MIN_FILL_MS = 3000;
 const MAX_BODY_BYTES = 8000;
 
 /**
@@ -64,7 +63,7 @@ export async function POST(request: Request) {
 
   // Two quiet checks for automated submissions: a field people cannot see, and speed.
   // A rejection is reported as a failure, never as a success, in case a person trips them.
-  if (body?.extra_field || !(Number(body?.elapsed) >= MIN_FILL_MS)) return reply(400, "rejected");
+  if (body?.extra_field || !(Number(body?.elapsed) >= minFillMs)) return reply(400, "rejected");
 
   const enquiry = readEnquiry(body);
   const errors = validateEnquiry(enquiry, todayInIndia());

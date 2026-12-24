@@ -61,6 +61,14 @@
   }
 }
 
+/* A very short screen (a laptop zoomed far in, a phone sharing its screen between two apps): the
+   header moves away with the page, so nothing that follows it leaves room for it. */
+@media (max-height: 20rem) {
+  :root {
+    --header-height: 0rem;
+  }
+}
+
 /* ------------------------------------------------------------------ base */
 @layer base {
   html {
@@ -412,6 +420,20 @@
     color: var(--color-white);
   }
 
+  /* Under a finger the link takes a press a little above and below its words, 44px in all.
+     It looks the same and moves nothing. */
+  @media (pointer: coarse) {
+    .link-arrow {
+      position: relative;
+    }
+
+    .link-arrow::before {
+      content: "";
+      position: absolute;
+      inset: -0.5rem -0.25rem;
+    }
+  }
+
   /* Photographs */
   .photo {
     position: relative;
@@ -632,6 +654,27 @@
     }
   }
 
+  /* A very short screen (a laptop zoomed far in, a phone sharing its screen between two apps, a
+     small phone with its keyboard up) has no room to spare for bars that stay put: the header
+     moves away with the page (--header-height is 0 there) and the action bar is left out. */
+  @media (max-height: 20rem) {
+    .masthead {
+      position: static;
+    }
+
+    .masthead-row {
+      min-height: 4.5rem;
+    }
+
+    .dock {
+      display: none;
+    }
+
+    body {
+      padding-bottom: 0;
+    }
+  }
+
   .menu {
     width: 100%;
     max-width: none;
@@ -734,12 +777,18 @@
     display: inline-block;
     overflow: hidden;
     vertical-align: top;
+    /* Never wider than its line: see below */
+    max-width: 100%;
     padding-block: 0.06em 0.14em;
     margin-block: -0.06em -0.14em;
   }
 
+  /* A word, or words kept together, that cannot fit its line (a narrow phone set to very large
+     text) breaks inside itself rather than widening the page. Where it fits, nothing changes. */
   .w > span {
     display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .head-split {
@@ -767,6 +816,10 @@
   /* Opening: a short line beside the cube (components/home/SchoolCube.tsx) */
   .hero {
     display: grid;
+    /* One column that never grows past the screen, and nothing drawn in it (the book's shadow,
+       a long word in very large text) can widen the page. */
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: clip;
     background: var(--color-white);
   }
 
@@ -807,7 +860,8 @@
   .hero-title {
     margin-top: 1rem;
     max-width: 8.5em;
-    font-size: clamp(3.125rem, 1.3rem + 6.2vw, 6rem);
+    /* The smallest size gives way on the narrowest phones, so "Dimensions." always fits its line */
+    font-size: clamp(min(3.125rem, 14.5vw), 1.3rem + 6.2vw, 6rem);
     line-height: 0.98;
     letter-spacing: -0.034em;
   }
@@ -2358,6 +2412,8 @@
   /* Affiliation and board results (components/home/Evidence.tsx) */
   .evidence {
     display: grid;
+    /* The column keeps to the screen, so a results table too wide for it scrolls in its own box */
+    grid-template-columns: minmax(0, 1fr);
     gap: 3.5rem;
   }
 
@@ -3560,7 +3616,7 @@
       height: 100%;
       min-height: 32rem;
       aspect-ratio: auto;
-      margin-left: 3.5rem;
+      margin-left: 1.75rem;
     }
 
     /* Room under the photograph for the leaf to hang below it */
@@ -3604,6 +3660,13 @@
 
     .time-leaf-left {
       padding-block: 0.625rem;
+    }
+  }
+
+  /* With the full navigation's width there is room to set the photograph further in */
+  @media (min-width: 74rem) {
+    .adm-hero-photo {
+      margin-left: 3.5rem;
     }
   }
 

@@ -11,9 +11,11 @@ results, and move from a first enquiry to the first day of school.
 > current site show private personal details and must be replaced with masked copies first.
 
 - Next.js 16 (App Router, static pages), React 19, TypeScript, Tailwind CSS 4
-- No database, no cookies, no analytics and no third-party requests when a page loads. The maps
+- No database. The one thing stored is a small file holding the admission dates and seats the
+  school sets in its admin panel (`/admin`, see `docs/admin-panel.md`)
+- No cookies for visitors, no analytics and no third-party requests when a page loads. The maps
   on the home and contact pages load from Google once they are on the screen, and a YouTube video
-  only once it is started
+  only once it is started. The one cookie is for school staff signed in to the admin panel
 - Works without JavaScript: every page, form explanation and calendar month is in the HTML
 
 ## Quick start
@@ -41,19 +43,21 @@ npm run start -- --port 3100
 | `npm run lint` | ESLint |
 | `npm run images` | Builds the photograph variants (see "Photographs") |
 | `npm run test:site` | The full site check against a running build (see "Testing") |
+| `npm run test:responsive` | Every page at 27 screen sizes, from a 280 px phone to a 2560 px desktop (see "Testing") |
 | `npm run screenshots` | Full-page screenshots at 1440, 1024, 768, 390 and 360 px |
 
 ## Where things are
 
 | Path | Contents |
 | --- | --- |
-| `src/app/` | One folder per page, plus `api/enquiry` (the only server code) |
+| `src/app/` | One folder per page. The server code is `api/enquiry` (forms) and `admin` (the school's panel and its actions) |
 | `src/components/` | Shared parts: header, footer, class finder, school day, school year, forms, gallery viewer, map |
 | `src/components/home/` | Sections used only on the home page |
+| `src/components/admissions/` | The Admissions page's opening, calendar leaf, seats and dates, and call-back form |
 | `src/content/` | **All text and facts.** Pages read from here; edit content here, not in the pages |
-| `src/lib/` | Search metadata, structured data, image lookup, the motion script |
+| `src/lib/` | Search metadata, structured data, image lookup, the motion script, the admissions campaign (`campaign.ts`, `campaign-store.ts`), sign-in for the panel, delivery of enquiries, advertisement references |
 | `src/app/globals.css` | The whole design system: colours, type, layout, components, motion |
-| `scripts/` | Image pipeline, site test, screenshots |
+| `scripts/` | Image pipeline, site test, responsive check, screenshots |
 | `public/brand/` | The logo, exactly as supplied |
 | `public/media/` | Generated photograph variants (committed, built by `npm run images`) |
 | `public/assets/pdf/` | Mandatory public disclosure documents, at the same paths as the old site |
@@ -67,6 +71,7 @@ confirmation is `docs/content-register.md`.
 
 | To change | Edit |
 | --- | --- |
+| **Admission dates, seats in each class, a fee offer, an open day, the notice under the opening** | Not a file: the school sets these in the admin panel at `/admin` and they show at once. See `docs/admin-panel.md` |
 | Address, phone numbers, email, office hours, portal links, social links | `src/content/school.ts` |
 | Ages for admission, admission steps, documents, fees summary | `src/content/admissions.ts` |
 | Bell times and the school day story | `src/content/schoolDay.ts` |
@@ -117,43 +122,102 @@ commits still hold the files, so keep this repository private.
 
 ## Enquiries
 
-There is no database. The admission enquiry and visit forms work in one of two ways.
+There is no database, and the website keeps no copy of anything a parent sends.
 
-Every "Schedule a visit", "Enquire" or class-finder link opens the same guided form as a pop-up on
-the page the parent is reading (`components/EnquiryDialog.tsx`), so nobody is sent to another page
-mid-read. The pop-up has a close button, closes with Escape, a press on the dimmed page or the
-browser Back button, and offers the choice between an enquiry and a visit. The two pages
-(`/admissions/enquiry`, `/admissions/schedule-visit`) hold the same form for search engines,
-shared links and visitors without JavaScript, and every link still points at them.
+**WhatsApp first.** The main action on the Admissions page, and the first button of the bar at
+the foot of every page on a phone, opens WhatsApp with a first message to the admissions office
+already written (`components/WhatsAppLink.tsx`, `lib/messages.ts`). Nothing reaches the school
+until the parent sends it from WhatsApp.
+
+**Call back.** The Admissions page has a short form (`components/admissions/CallBackForm.tsx`): a
+name, a phone number, the class and a time of day to ring. The line under its button says that
+sending it is the parent's agreement to be rung about admission; it has no separate tick box.
+
+**Enquiry and visit.** Every "Schedule a visit", "Enquire" or class-finder link opens the same
+guided form as a pop-up on the page the parent is reading (`components/EnquiryDialog.tsx`), so
+nobody is sent to another page mid-read. The pop-up has a close button, closes with Escape, a
+press on the dimmed page or the browser Back button, and offers the choice between an enquiry and
+a visit. The two pages (`/admissions/enquiry`, `/admissions/schedule-visit`) hold the same form
+for search engines, shared links and visitors without JavaScript, and every link still points at
+them.
+
+The three forms work in one of two ways.
 
 **Without a destination (the default).** The forms check what the parent typed, then hand over to
-WhatsApp or email with the details filled in for the parent to send. The page says plainly that the
-website has not sent anything. Nothing is stored.
+WhatsApp or email with the details filled in for the parent to send. The page says plainly that
+the website has not sent anything. Nothing is stored.
 
-**With a destination.** Set `ENQUIRY_WEBHOOK_URL` (and optionally `ENQUIRY_WEBHOOK_SECRET`) in the
-hosting environment, then deploy again: the pages are built ahead of time, so they learn at build
-time whether their forms can send. The forms then post to `/api/enquiry`, which:
+**With a destination.** Set either or both of these in the hosting environment, then deploy again:
+the pages are built ahead of time, so they learn at build time whether their forms can send.
+
+- **Email.** `RESEND_API_KEY` and `ENQUIRY_EMAIL_TO` (one inbox, or up to five separated by
+  commas). Each request arrives as a plain email with a subject such as "Call back request: LKG,"
+  and the parent's name, sent through Resend (resend.com; its free plan covers 100 emails a day).
+  Until the school's own domain is verified with Resend, mail can only come from Resend's test
+  address and only reach the address the Resend account was opened with. Verify the domain and
+  set `ENQUIRY_EMAIL_FROM` to lift that.
+- **Webhook.** `ENQUIRY_WEBHOOK_URL` (and optionally `ENQUIRY_WEBHOOK_SECRET`): a CRM, Google
+  Apps Script, Zapier or Make endpoint that accepts a JSON POST, sent with `X-Enquiry-Secret`.
+
+The forms then post to `/api/enquiry`, which:
 
 - rejects robots: a hidden field must stay empty, and a form sent less than three seconds after it
-  was opened is refused;
+  was opened is refused (the three-box call-back form waits out the difference itself, so a
+  parent whose phone fills it in at once is not turned away);
 - accepts at most five submissions from one address in ten minutes (counted in memory, per server
   instance; add Vercel Firewall rate limiting if the form is ever targeted);
 - validates every field again on the server and sends only the fields listed in the form, never a
   child's name or anything else;
-- forwards the enquiry as JSON, with `X-Enquiry-Secret`, to the webhook (a CRM, Google Apps Script,
-  Zapier or Make endpoint, for example);
-- tells the parent the enquiry has reached the school **only** when the webhook answers 2xx.
-  Any other answer is reported as a failure with the phone number and WhatsApp as alternatives.
+- passes the request on by every route that is set (`lib/deliver.ts`);
+- tells the parent it has reached the school **only** when at least one route accepted it. If
+  every route fails, that is reported as a failure with the phone number and WhatsApp as
+  alternatives. The server log names the route and the status, never the request.
 
 The privacy page changes its wording to match whichever mode is configured. All variables are
 described in `.env.example`.
+
+**Which advertisement.** A link from an advertisement can name its campaign in the usual way
+(`/admissions?utm_source=meta&utm_medium=paid&utm_campaign=june-2027`). The name is kept for that
+browser tab only (session storage, not a cookie) and added as a last line, "Ref: meta / paid /
+june-2027", to the WhatsApp message or form the parent then chooses to send, where they can see
+it and remove it. Otherwise it goes nowhere (`lib/ads.ts`).
+
+**Analytics.** None is installed. The pages announce the steps that matter (`whatsapp_click`,
+`call_click`, `callback_sent`, `callback_handoff`), each with the part of the page it happened
+in, as an `arise:step` event on `window` and, if a tag manager has created `window.dataLayer`, as
+an entry there. Adding the school's tags means loading them in `app/layout.tsx`, saying so on the
+privacy page, and changing the site test's privacy checks, which today fail on any third-party
+request or visitor cookie.
+
+## Admissions campaign and the admin panel
+
+The dated part of the Admissions page is set by the school at `/admin`, not in the code: a last
+date to apply with the days left counted, the seats left in each class, a fee offer, an open day
+and a one-line notice. `docs/admin-panel.md` is the guide, for the office and for whoever looks
+after the hosting. In short:
+
+- Nothing is shown that the school has not entered, and nothing outlives its day. A date that has
+  passed comes off the page by itself, and seat numbers come off after 30 days without a new count
+  (`lib/campaign.ts`). With nothing entered, the page counts the weeks to the first day of school
+  and says only what is always true.
+- The panel needs two things in Vercel: a Blob store connected to the project, where the one
+  small file is kept, and `ADMIN_PASSWORD` (12 characters or more). Without them the public site
+  works as before and the panel says what is missing.
+- A save shows on the Admissions page at once. The page is otherwise rebuilt every hour, and the
+  counts are corrected again in the visitor's browser, so "37 days left" is never a day out.
+- A preview deployment keeps a file of its own, so trying the panel there never changes the live
+  page. A preview with nothing saved shows example dates and seats under a line saying that they
+  are examples; the live site never does.
 
 ## Deploying (Vercel)
 
 1. In Vercel, **Add New Project** and import this GitHub repository. The defaults are correct
    (framework Next.js, build `npm run build`, output `.next`).
-2. Optional environment variables: `NEXT_PUBLIC_SITE_URL` (defaults to `https://arisesalem.com`),
-   `ENQUIRY_WEBHOOK_URL`, `ENQUIRY_WEBHOOK_SECRET`.
+2. Optional environment variables, all described in `.env.example`: `NEXT_PUBLIC_SITE_URL`
+   (defaults to `https://arisesalem.com`); for the forms, `RESEND_API_KEY`, `ENQUIRY_EMAIL_TO`,
+   `ENQUIRY_EMAIL_FROM`, `ENQUIRY_WEBHOOK_URL` and `ENQUIRY_WEBHOOK_SECRET`; for the admin panel,
+   `ADMIN_PASSWORD` and a Blob store connected to the project (Storage, Create, Blob, private),
+   which supplies its own credentials. `docs/admin-panel.md` has the steps.
 3. Deploy. With the repository connected, every push to `main` deploys to production and other
    branches get preview addresses. Without the connection, deploy from a checkout with
    `npx vercel deploy --prod --project arisesalem` (name the project: Vercel project names must be
@@ -221,23 +285,57 @@ With a production build running on port 3100:
 
 ```bash
 npm run test:site
+npm run test:responsive
 ```
 
-This visits every page in the sitemap and checks status codes, titles and descriptions, headings,
-alternative text, structured data, axe accessibility at desktop and 360 px, sideways scrolling,
-broken links and images, external links (nofollow, new tab), redirects, security headers, the
-enquiry API, form validation and privacy (no third-party requests on page load, no cookies, the
-maps loading only once on screen), keyboard use of the menu, gallery, opening book and parents'
-comments, the school year, reduced motion, pages without JavaScript, and seven visitor journeys.
+`test:site` visits every page in the sitemap and checks status codes, titles and descriptions,
+headings, alternative text, structured data, axe accessibility at desktop and 360 px, sideways
+scrolling, broken links and images, external links (nofollow, new tab), redirects, security
+headers, the enquiry API, form validation and privacy (no third-party requests on page load, no
+cookies, the maps loading only once on screen), keyboard use of the menu, gallery, opening book
+and parents' comments, the school year, reduced motion, pages without JavaScript, and seven
+visitor journeys. For admissions it checks the rules behind the campaign (what is refused, and
+when each dated part comes off the page), that the Admissions page leads with WhatsApp, the
+call-back form and its hand-over, that an advertisement's name travels with a parent's message
+and only then, the action bar on phones, and that the admin panel is closed and kept out of
+search.
 
-To test online delivery as well, build and start a copy with a test webhook configured (the test
-runs the webhook itself on port 3199), then rebuild without it before the main test:
+`test:responsive` lays every page out at 27 screen sizes: phones from 280 to 430 px wide, upright
+and on their side, opened phones and tablets, laptops and desktops up to 2560 px, a laptop zoomed
+to 200% and to 400%, and two phones set to large text. At each size it looks for sideways
+scrolling, anything hanging off or cut off at the edge, text under 12 px, anything pressable
+under 24 by 24 px, form boxes under 16 px (which make an iPhone zoom in), fixed bars that take
+more than two fifths of the screen, and columns of words squeezed too thin to read. Name pages to
+check only those: `npm run test:responsive -- /admissions /contact`. With `ADMIN_PASSWORD` set it
+signs in and measures the admin panel itself.
+
+**Browsers.** Both tests run in the Chrome or Edge on the machine. A layout responds to the size
+of the screen, not to the make or model of the phone, so one engine at 27 sizes covers that. What
+it cannot show is how another engine draws the page: `ENGINE=webkit npm run test:responsive`
+(Safari's engine, which every browser on an iPhone uses) and `ENGINE=firefox` run the same checks
+once those engines are installed with `npx playwright-core install webkit firefox`. The
+stylesheet is built with Tailwind CSS 4, which needs Safari 16.4, Chrome 111 or Firefox 128, or
+later: phones updated since early 2023.
+
+To test delivery and the admin panel as well, build and start a copy with test destinations and a
+password set (the test runs the inbox and the webhook itself, on port 3199), then rebuild without
+them before the main test:
 
 ```bash
 export ENQUIRY_WEBHOOK_URL=http://127.0.0.1:3199/hook ENQUIRY_WEBHOOK_SECRET=test-secret
+export RESEND_API_KEY=test-key ENQUIRY_EMAIL_TO=office@example.test ENQUIRY_EMAIL_API=http://127.0.0.1:3199/email
+export ADMIN_PASSWORD=any-twelve-or-more CAMPAIGN_FILE=/tmp/arise-test-campaign.json
 npm run build && npm run start -- --port 3101
-CONFIGURED_URL=http://localhost:3101 npm run test:site -- --delivery-only
+CONFIGURED_URL=http://localhost:3101 npm run test:site -- --configured
 ```
+
+That run sends enquiries and a call-back request through both routes, and with each route down in
+turn. It then signs in to the admin panel, tries saves that must be refused, saves a full
+campaign and reads every part of it back on the Admissions page (with axe, and at 320 and 360
+px), closes admissions, empties the campaign, and puts back what it found. `CAMPAIGN_FILE` keeps
+that copy's campaign in a scratch file. Run `BASE_URL=http://localhost:3101 npm run
+test:responsive -- /admissions /admin` against the same copy, with a campaign saved, to measure
+the dated parts and the panel at every size.
 
 Screenshots: `npm run screenshots -- / /admissions` (all five widths), or one section with
 `node scripts/section-shots.mjs / .year-section`. Results are in `docs/test-report.md`.
@@ -245,7 +343,8 @@ Screenshots: `npm run screenshots -- / /admissions` (all five widths), or one se
 ## Waiting on the school
 
 See `docs/content-register.md` for the full list. In short: masked copies of B2, B9 and C3;
-written permission for the parent comments; parent and student portal addresses; where online
-enquiries should go; the current handbook and calendar, and the 2027–28 fees; confirmation of
-photograph consent; the name of the commerce or arts stream; the founding year of A.R.
-Matriculation School; and the school code.
+written permission for the parent comments; parent and student portal addresses; the inbox that
+call-back requests and enquiries should reach; the admission dates and seats for the admin panel;
+the analytics and advertising codes; the new photographs; the current handbook and calendar, and
+the 2027–28 fees; confirmation of photograph consent; the name of the commerce or arts stream;
+the founding year of A.R. Matriculation School; and the school code.

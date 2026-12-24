@@ -3,9 +3,10 @@
  * anyone editing the website's code.
  *
  * On Vercel it is one small JSON file in a Vercel Blob store (connect a store to the project and
- * Vercel supplies the credentials by itself). On a developer's machine, and in the site test, it
- * is a file under .data/. With neither, nothing is stored: the Admissions page shows only what is
- * always true, and the admin panel says what is missing. See docs/admin-panel.md.
+ * Vercel supplies the credentials by itself); preview copies of the site keep a file of their
+ * own. On a developer's machine, and in the site test, it is a file under .data/. With neither,
+ * nothing is stored: the Admissions page shows only what is always true, and the admin panel
+ * says what is missing. See docs/admin-panel.md.
  */
 import "server-only";
 import { get, put } from "@vercel/blob";
@@ -18,7 +19,11 @@ import { todayInIndia } from "@/lib/enquiry";
 /** Pages that show the campaign are rebuilt when this tag is updated (src/app/admin/actions.ts). */
 export const CAMPAIGN_TAG = "campaign";
 
-const BLOB_PATH = "campaign/settings.json";
+/**
+ * One file for the live site and another for every preview copy, so trying the admin panel on
+ * a preview never changes what the live Admissions page says.
+ */
+const BLOB_PATH = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" ? "campaign/preview.json" : "campaign/settings.json";
 
 type Store = {
   kind: "blob" | "file";
@@ -121,16 +126,25 @@ export function campaignStore(): Store | null {
 
 /* ------------------------------------------------------------------- reading */
 
+/** Which store, and which file in it: what is remembered for one is never served for another. */
+function storeName() {
+  const store = campaignStore();
+  if (!store) return "none";
+  return store.kind === "blob" ? `blob:${BLOB_PATH}` : `file:${filePath()}`;
+}
+
 /**
  * The stored campaign, remembered between page builds. It is read again when the admin panel
- * saves (the tag), and a few times a day in any case.
+ * saves (the tag), and a few times a day in any case. The memory is kept under the store's own
+ * name, because it outlives a build: a copy of the site pointed at another store (a preview, a
+ * test run, a new Blob store) must not be handed what the last one held.
  */
 const storedCampaign = unstable_cache(
   async () => {
     const store = campaignStore();
     return store ? await store.read() : null;
   },
-  ["arise-campaign-v1"],
+  ["arise-campaign-v1", storeName()],
   { tags: [CAMPAIGN_TAG], revalidate: 21_600 },
 );
 

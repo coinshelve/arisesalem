@@ -12,6 +12,7 @@
     "images": "node scripts/build-images.mjs",
     "new-year": "node scripts/new-year.mjs",
     "test:site": "node scripts/test-site.mjs",
+    "test:responsive": "node scripts/test-responsive.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

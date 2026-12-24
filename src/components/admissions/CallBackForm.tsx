@@ -9,6 +9,7 @@ import {
   callTimes,
   enquiryMessage,
   limits,
+  minFillMs,
   readEnquiry,
   todayInIndia,
   unsureGrade,
@@ -120,6 +121,10 @@ export function CallBackForm({ canSend }: { canSend: boolean }) {
 
     setStatus({ state: "sending" });
     try {
+      // Three boxes can be filled faster than the server believes a person can (a phone's
+      // autofill does it in a second), so a quick sender waits out the difference here.
+      const early = minFillMs + 200 - (performance.now() - openedAt.current);
+      if (early > 0) await new Promise((resolve) => setTimeout(resolve, early));
       const response = await fetch("/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

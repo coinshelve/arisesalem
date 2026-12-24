@@ -28,7 +28,7 @@ export type Enquiry = {
   callTime: string;
   message: string;
   consent: boolean;
-  /** The advertisement the parent arrived from, if the link named one (src/lib/attribution.ts). */
+  /** The advertisement the parent arrived from, if the link named one (src/lib/ads.ts). */
   ref: string;
 };
 
@@ -36,6 +36,13 @@ export type EnquiryField = Exclude<keyof Enquiry, "kind">;
 export type EnquiryErrors = Partial<Record<EnquiryField, string>>;
 
 export const limits = { parentName: 80, phone: 20, email: 120, message: 1000 } as const;
+
+/**
+ * The server refuses a form sent sooner than this after the page opened, which is how automated
+ * senders tend to behave. A short form filled by a phone's autofill can be that quick too, so
+ * the call-back form waits out the rest before sending (components/admissions/CallBackForm.tsx).
+ */
+export const minFillMs = 3000;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 

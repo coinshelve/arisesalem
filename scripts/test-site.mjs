@@ -6,9 +6,10 @@
  *   npm run build && npm run start -- --port 3100      (in one terminal)
  *   npm run test:site                                  (in another)
  *
- * To test delivery of enquiries as well, build and start a second copy with
- * ENQUIRY_WEBHOOK_URL=http://127.0.0.1:3199/hook and ENQUIRY_WEBHOOK_SECRET=test-secret,
- * then run: CONFIGURED_URL=http://localhost:3101 npm run test:site -- --delivery-only
+ * To test delivery of enquiries and the admin panel as well, build and start a second copy
+ * with a destination and a password set (README, "Testing", lists the variables), then run:
+ * CONFIGURED_URL=http://localhost:3101 npm run test:site -- --configured
+ * (--delivery-only is the older name for the same run.)
  */
 import { createServer } from "node:http";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -17,7 +18,8 @@ import { launch } from "./browser.mjs";
 
 const base = (process.env.BASE_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const siteUrl = (process.env.SITE_URL ?? "https://arisesalem.com").replace(/\/$/, "");
-const deliveryOnly = process.argv.includes("--delivery-only");
+const configured = (process.env.CONFIGURED_URL ?? "http://localhost:3101").replace(/\/$/, "");
+const deliveryOnly = process.argv.includes("--delivery-only") || process.argv.includes("--configured");
 const results = [];
 const notes = [];
 
@@ -48,12 +50,25 @@ async function open(options = {}) {
   const page = await context.newPage();
   const problems = [];
   // Only this site's own errors count: the Google map on the home page logs its own messages.
-  const own = (url) => !url || url.startsWith(base);
+  const own = (url) => !url || url.startsWith(base) || url.startsWith(configured);
   page.on("console", (message) => message.type() === "error" && own(message.location().url) && problems.push(`console: ${message.text()}`));
   page.on("pageerror", (error) => problems.push(`script error: ${error.message}`));
   page.on("response", (response) => response.status() >= 400 && own(response.url()) && problems.push(`${response.status()} ${response.url()}`));
   return { context, page, problems };
 }
+
+/**
+ * Options for a visitor with an address of their own. The server limits how often one address
+ * may send a form or try a password, so each test visitor gets a different one (from the ranges
+ * kept for documentation) and a second run straight after the first is not turned away.
+ */
+let visitors = 0;
+const visitorBlock = Math.floor(Math.random() * 250) + 1;
+const visitor = () => ({ extraHTTPHeaders: { "x-forwarded-for": `198.51.${visitorBlock}.${(visitors += 1)}` } });
+
+/** Pages describe what is there; they never tell the visitor to click, tap or scroll. */
+const instructionWords =
+  /\b(click(?:ing|ed|s)?|tap(?:ping|ped|s)?|scroll(?:ing|ed|s)?|swip(?:e|ing|ed|es)|hover(?:ing|ed|s)?|drag(?:ging|ged|s)?|explor(?:e|ing|ed|es)|(?:un)?fold(?:ing|ed|s)?|turn the page)\b/i;
 
 async function visit(page, path) {
   const response = await page.goto(base + path, { waitUntil: "load", timeout: 60000 });
@@ -72,6 +87,29 @@ const validEnquiry = {
   consent: true,
   elapsed: 6000,
 };
+
+const validCallback = {
+  kind: "callback",
+  parentName: "Test Parent",
+  phone: "98765 43210",
+  grade: "LKG",
+  callTime: "Morning",
+  consent: true,
+  elapsed: 6000,
+};
+
+/** Today in India, as the site works it out, and the school year a family is choosing now. */
+const todayInIndia = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const admissionStart = () => {
+  const [year, month] = todayInIndia().split("-").map(Number);
+  return month >= 11 ? year + 1 : year;
+};
+const inSeason = () => {
+  const month = Number(todayInIndia().split("-")[1]);
+  return month >= 11 || month <= 5;
+};
+const plain = (text) => (text ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 async function api(url, body, headers = {}) {
   const response = await fetch(`${url}/api/enquiry`, {
@@ -107,19 +145,35 @@ async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", 
 }
 
 /* ------------------------------------------------------------------ delivery */
-async function delivery(url) {
+/**
+ * A stand-in for the two places a request can go: the email service (the school's inbox) and the
+ * webhook (the school's enquiry system). A request whose text names a route as down is answered
+ * with a 500 by that route, so failures can be tested without a real one.
+ */
+function inbox() {
   const received = [];
   const stub = createServer((request, response) => {
     let data = "";
     request.on("data", (chunk) => (data += chunk));
     request.on("end", () => {
-      const body = JSON.parse(data || "{}");
-      received.push({ headers: request.headers, body });
-      response.writeHead(body.parentName === "Webhook Failure" ? 500 : 200);
-      response.end();
+      const route = request.url === "/email" ? "email" : "hook";
+      const down = data.includes("Both Routes Down") || data.includes(route === "email" ? "Email Route Down" : "Hook Route Down");
+      received.push({ route, headers: request.headers, body: JSON.parse(data || "{}") });
+      response.writeHead(down ? 500 : 200, { "Content-Type": "application/json" });
+      response.end("{}");
     });
   });
-  await new Promise((resolve) => stub.listen(3199, "127.0.0.1", resolve));
+  return {
+    /** The latest request a route received that mentions this name. */
+    last: (route, name) => received.filter((entry) => entry.route === route && JSON.stringify(entry.body).includes(name)).at(-1),
+    start: () => new Promise((resolve, reject) => stub.once("error", reject).listen(3199, "127.0.0.1", resolve)),
+    stop: () => stub.close(),
+  };
+}
+
+async function delivery(url) {
+  const mail = inbox();
+  await mail.start();
 
   // The second server may still be starting.
   for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -127,32 +181,110 @@ async function delivery(url) {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 
-  await scenario("delivery", "accepted enquiry is confirmed", async () => {
-    const { context, page } = await open();
+  const sendEnquiry = async (name) => {
+    const { context, page } = await open(visitor());
     await page.goto(`${url}/admissions/enquiry`, { waitUntil: "load" });
     await page.waitForTimeout(3300); // the form refuses submissions faster than a person
-    await fillEnquiry(page);
+    await fillEnquiry(page, { name });
     await page.getByRole("button", { name: "Send enquiry" }).click();
-    await page.getByText("Your enquiry has reached the school").waitFor({ timeout: 10000 });
-    const sent = received.at(-1);
-    check("delivery", "accepted enquiry is confirmed", sent?.body.parentName === "Test Parent" && sent.body.grade === "LKG");
-    check("delivery", "webhook receives the shared secret", sent?.headers["x-enquiry-secret"] === "test-secret");
-    check("delivery", "no child name or other extra data is sent", !("extra_field" in (sent?.body ?? {})) && !("childName" in (sent?.body ?? {})));
+    const reachedText = page.getByText("Your enquiry has reached the school");
+    const refusedText = page.getByText("Your details were not sent");
+    await Promise.race([reachedText.waitFor({ timeout: 15000 }), refusedText.waitFor({ timeout: 15000 })]);
+    const result = { reached: (await reachedText.count()) > 0, refused: (await refusedText.count()) > 0 };
     await context.close();
+    return result;
+  };
+
+  await scenario("delivery", "accepted enquiry is confirmed", async () => {
+    const result = await sendEnquiry("Test Parent");
+    const hook = mail.last("hook", "Test Parent");
+    const email = mail.last("email", "Test Parent");
+    check("delivery", "accepted enquiry is confirmed", result.reached && hook?.body.parentName === "Test Parent" && hook.body.grade === "LKG");
+    check("delivery", "webhook receives the shared secret", hook?.headers["x-enquiry-secret"] === "test-secret");
+    check(
+      "delivery",
+      "no child name or other extra data is sent",
+      ["extra_field", "childName", "elapsed"].every((key) => !(key in (hook?.body ?? {}))) && Object.keys(email?.body ?? {}).sort().join() === "from,subject,text,to",
+      Object.keys(email?.body ?? {}).join(),
+    );
+    check(
+      "delivery",
+      "the school's inbox receives the enquiry as an email",
+      email?.headers.authorization === "Bearer test-key" &&
+        email.body.to?.join() === "office@example.test" &&
+        email.body.subject === "Admission enquiry: LKG, Test Parent" &&
+        email.body.text.includes("Name: Test Parent") &&
+        email.body.text.includes("Phone: 98765 43210") &&
+        email.body.text.includes("Sent from the ARISE website"),
+      JSON.stringify(email?.body ?? {}).slice(0, 240),
+    );
   });
 
   await scenario("delivery", "failed delivery is never reported as success", async () => {
-    const { context, page } = await open();
-    await page.goto(`${url}/admissions/enquiry`, { waitUntil: "load" });
-    await page.waitForTimeout(3300);
-    await fillEnquiry(page, { name: "Webhook Failure" });
-    await page.getByRole("button", { name: "Send enquiry" }).click();
-    await page.getByText("Your details were not sent").waitFor({ timeout: 10000 });
-    check("delivery", "failed delivery is never reported as success", (await page.getByText("has reached the school").count()) === 0);
+    const result = await sendEnquiry("Both Routes Down");
+    check("delivery", "failed delivery is never reported as success", result.refused && !result.reached, JSON.stringify(result));
+  });
+
+  await scenario("delivery", "an enquiry that one route accepted has reached the school", async () => {
+    const byHook = await sendEnquiry("Email Route Down");
+    const byEmail = await sendEnquiry("Hook Route Down");
+    check(
+      "delivery",
+      "an enquiry that one route accepted has reached the school",
+      byHook.reached && byEmail.reached && Boolean(mail.last("hook", "Email Route Down")) && Boolean(mail.last("email", "Hook Route Down")),
+      JSON.stringify({ byHook, byEmail }),
+    );
+  });
+
+  await scenario("delivery", "a call-back request reaches the school, with the advertisement it came from", async () => {
+    const { context, page, problems } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...visitor() });
+    await page.goto(`${url}/admissions?utm_source=meta&utm_medium=paid&utm_campaign=june-lkg`, { waitUntil: "load" });
+    await page.evaluate(() => {
+      window.dataLayer = [];
+      window.__steps = [];
+      window.addEventListener("arise:step", (event) => window.__steps.push(event.detail.step));
+    });
+    const form = page.locator("form.callback-form");
+    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
+    await form.getByLabel("Your name").fill("Callback Parent");
+    await form.getByLabel("Phone number").fill("98765 43210");
+    await form.getByLabel("Class your child would join").selectOption("LKG");
+    await form.getByRole("radio", { name: "Morning", exact: true }).check();
+    // Sent straight away, sooner than the server accepts from a person: the form waits out the rest.
+    await form.getByRole("button", { name: "Request a call back" }).click();
+    await page.getByText("Your request has reached the school").waitFor({ timeout: 15000 });
+    const shown = plain(await page.locator(".callback-done").innerText());
+    const noted = await page.evaluate(() => ({ steps: window.__steps, layer: window.dataLayer.map((entry) => entry.event) }));
+    const hook = mail.last("hook", "Callback Parent");
+    const email = mail.last("email", "Callback Parent");
+    check(
+      "delivery",
+      "a call-back request reaches the school",
+      shown.includes("will call 98765 43210") &&
+        hook?.body.kind === "callback" &&
+        hook.body.grade === "LKG" &&
+        hook.body.callTime === "Morning" &&
+        email?.body.subject === "Call back request: LKG, Callback Parent" &&
+        email.body.text.includes("Best time to call: Morning") &&
+        problems.length === 0,
+      `${shown} | ${JSON.stringify(hook?.body ?? {})} | ${problems.join("; ")}`,
+    );
+    check(
+      "delivery",
+      "the request names the advertisement the parent arrived from",
+      hook?.body.ref === "meta / paid / june-lkg" && email?.body.text.includes("Ref: meta / paid / june-lkg"),
+      String(hook?.body.ref),
+    );
+    check(
+      "delivery",
+      "a sent request is announced for analytics tags to read",
+      noted.steps.includes("callback_sent") && noted.layer.includes("callback_sent"),
+      JSON.stringify(noted),
+    );
     await context.close();
   });
 
-  stub.close();
+  mail.stop();
 }
 
 /* --------------------------------------------------------------------- pages */
@@ -241,10 +373,7 @@ async function pages() {
     check("writing", `${path} has no em dash`, !/[—―]/.test(data.text));
     const filler = data.text.match(/empower|unlock|limitless|take flight|bright futures?|nurturing excellence|discover the extraordinary|world[- ]class|holistic development/i);
     check("writing", `${path} avoids filler phrases`, !filler, filler?.[0] ?? "");
-    // Pages describe what is there; they never tell the visitor to click, tap or scroll.
-    const instruction = data.words.match(
-      /\b(click(?:ing|ed|s)?|tap(?:ping|ped|s)?|scroll(?:ing|ed|s)?|swip(?:e|ing|ed|es)|hover(?:ing|ed|s)?|drag(?:ging|ged|s)?|explor(?:e|ing|ed|es)|(?:un)?fold(?:ing|ed|s)?|turn the page)\b/i,
-    );
+    const instruction = data.words.match(instructionWords);
     check("writing", `${path} describes rather than instructs`, !instruction, instruction?.[0] ?? "");
 
     let types = [];
@@ -328,6 +457,8 @@ async function pages() {
     check("links", `${href} responds`, response.ok, `${response.status}, used on ${from}`);
   }
   check("links", "internal links were collected", links.size > 40, `${links.size}`);
+  const toAdmin = [...links.keys()].filter((href) => href.startsWith("/admin"));
+  check("links", "no public page links to the admin panel", toAdmin.length === 0, toAdmin.join(", "));
 }
 
 /* --------------------------------------------------------- server behaviour */
@@ -370,6 +501,8 @@ async function server() {
   await expect("refuses instant submissions", await api(base, { ...validEnquiry, elapsed: 200 }, ip(4)), 400, "rejected");
   await expect("checks the fields again", await api(base, { ...validEnquiry, phone: "12", consent: false }, ip(5)), 422, "invalid");
   await expect("does not claim receipt without a destination", await api(base, validEnquiry, ip(6)), 503, "not-configured");
+  await expect("checks a call-back request in the same way", await api(base, { ...validCallback, grade: "Grade 13" }, ip(8)), 422, "invalid");
+  await expect("takes a call-back request from a parent who is not sure of the class", await api(base, { ...validCallback, grade: "Not sure yet" }, ip(9)), 503, "not-configured");
   let last;
   for (let n = 0; n < 6; n += 1) last = await api(base, validEnquiry, ip(7));
   await expect("limits repeated requests", last, 429, "too-many");
@@ -839,9 +972,19 @@ async function interaction() {
     const key = page.locator(".voice-keys button").nth(1);
     await key.focus();
     await page.keyboard.press("Enter");
+    // The colour change takes a frame or two to begin, longer on a busy machine: wait for it rather than count frames.
+    await page
+      .waitForFunction(
+        () => {
+          const focus = document.querySelector(".voices")?.getAttribute("data-focus");
+          const phrase = [...document.querySelectorAll(".voice-phrase")].find((p) => p.dataset.theme === focus);
+          return phrase && getComputedStyle(phrase).color === "rgb(254, 194, 0)";
+        },
+        null,
+        { timeout: 2000 },
+      )
+      .catch(() => {});
     const after = await page.evaluate(async () => {
-      // Two frames, so the colour change has begun before it is read.
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const voices = document.querySelector(".voices");
       const focus = voices?.getAttribute("data-focus");
       const yellow = (node) => node && getComputedStyle(node).color === "rgb(254, 194, 0)";
@@ -938,6 +1081,27 @@ async function interaction() {
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));
     await page.goto(`${base}/admissions/enquiry`, { waitUntil: "load" });
     check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Continue", exact: true }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
+    await page.goto(`${base}/admissions`, { waitUntil: "load" });
+    const opening = await page.evaluate(() => {
+      const seen = (selector) => {
+        const node = document.querySelector(selector);
+        if (!node) return false;
+        const box = node.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && getComputedStyle(node).opacity === "1" && getComputedStyle(node).visibility === "visible";
+      };
+      return {
+        heading: seen(".adm-hero h1 .w > span"),
+        whatsapp: document.querySelector(".adm-actions a")?.getAttribute("href")?.startsWith("https://wa.me/919150097980?text=") && seen(".adm-actions a"),
+        formOff: document.querySelector("form.callback-form button[type=submit]")?.disabled === true,
+        formSays: document.querySelector("form.callback-form")?.innerText.includes("91500 97980"),
+      };
+    });
+    check(
+      "no JavaScript",
+      "the Admissions page still opens with its heading and the WhatsApp link, and its form points to the phone",
+      opening.heading && opening.whatsapp && opening.formOff && opening.formSays,
+      JSON.stringify(opening),
+    );
     await context.close();
   });
 
@@ -948,7 +1112,7 @@ async function interaction() {
       const host = new URL(request.url()).host;
       if (host && host !== new URL(base).host) outside.add(host);
     });
-    for (const path of ["/", "/contact", "/campus", "/resources/mandatory-public-disclosure", "/admissions/enquiry"]) await visit(page, path);
+    for (const path of ["/", "/contact", "/campus", "/resources/mandatory-public-disclosure", "/admissions", "/admissions/enquiry"]) await visit(page, path);
     check("privacy", "no third-party request on page load", outside.size === 0, [...outside].join(", "));
     check("privacy", "no cookies are set", (await context.cookies()).length === 0);
     // The maps on the home and contact pages load once they are on the screen, not before.
@@ -975,6 +1139,674 @@ async function interaction() {
     );
     await context.close();
   });
+}
+
+/* ------------------------------------------- admissions page and the campaign */
+/**
+ * The Admissions page is where advertisements lead. These checks hold whatever the school has
+ * set in the admin panel; the dated parts themselves are checked in the configured run (adminPanel).
+ */
+/** In the page: whether an element is on the screen and not under the sticky header or anything else. */
+const inView = (selector) => {
+  const box = document.querySelector(selector).getBoundingClientRect();
+  const top = document.elementFromPoint(box.left + Math.min(box.width, 120) / 2, box.top + Math.min(box.height, 40) / 2);
+  return {
+    hash: location.hash,
+    top: Math.round(box.top),
+    seen: box.top >= 0 && box.top < innerHeight && Boolean(top?.closest(selector)),
+  };
+};
+
+async function admissions() {
+  await scenario("campaign rules", "what is stored is cleaned, dates must still be to come, and nothing outlives its day", async () => {
+    const c = await import("../src/lib/campaign.ts");
+    const today = "2027-01-10";
+    const stored = c.readCampaign({
+      notice: "Assessment every Saturday \u2014 10 am",
+      lastDate: "2027-01-31",
+      seats: {
+        LKG: { state: "few", left: 6 },
+        "Grade 4": { left: "12" },
+        "Grade 9": { left: 0 },
+        "Grade 2": { state: "soon", left: -3 },
+        Nursery: { state: "open" },
+      },
+      seatsOn: "2027-01-08",
+      offer: { title: "Registration fee waived", until: "2027-01-20" },
+      openDay: { date: "2027-01-16", time: "10 am to 1 pm" },
+      somethingElse: "dropped",
+    });
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    check(
+      "campaign rules",
+      "what is stored is cleaned before it is used",
+      stored.notice === "Assessment every Saturday, 10 am" &&
+        same(stored.seats.LKG, { state: "few", left: 6 }) &&
+        same(stored.seats["Grade 4"], { state: "open", left: 12 }) &&
+        same(stored.seats["Grade 9"], { state: "full", left: 0 }) &&
+        same(stored.seats["Grade 2"], { state: "", left: null }) &&
+        !("Nursery" in stored.seats) &&
+        !("somethingElse" in stored) &&
+        stored.open === true &&
+        stored.lastDateLabel === "Last date to apply" &&
+        c.readCampaign({ lastDate: "2027-02-30" }).lastDate === "" &&
+        same(c.readCampaign(null), c.emptyCampaign()) &&
+        same(c.readCampaign("not a campaign"), c.emptyCampaign()),
+      JSON.stringify(stored).slice(0, 300),
+    );
+
+    const errorsOf = (change, day = today) => Object.keys(c.checkCampaign(c.readCampaign({ ...stored, ...change }), day)).join();
+    const refused = {
+      valid: errorsOf({}),
+      lastDayItself: errorsOf({}, "2027-01-31"),
+      passed: errorsOf({ lastDate: "2027-01-09" }),
+      tooFar: errorsOf({ lastDate: "2028-03-01" }),
+      fullWithSeats: errorsOf({ seats: { "Grade 12": { state: "full", left: 4 } } }),
+      openWithNone: errorsOf({ seats: { "Grade 12": { state: "open", left: 0 } } }),
+      offerWithoutTitle: errorsOf({ offer: { detail: "For new families.", until: "2027-01-20" } }),
+      offerPassed: errorsOf({ offer: { title: "Registration fee waived", until: "2027-01-09" } }),
+      openDayWithoutDay: errorsOf({ openDay: { title: "Open day", time: "10 am" } }),
+      openDayPassed: errorsOf({ openDay: { date: "2027-01-09" } }),
+    };
+    check(
+      "campaign rules",
+      "a date that has passed, or seats that contradict themselves, cannot be saved",
+      same(refused, {
+        valid: "",
+        lastDayItself: "offerUntil,openDayDate",
+        passed: "lastDate",
+        tooFar: "lastDate",
+        fullWithSeats: "seats-14",
+        openWithNone: "seats-14",
+        offerWithoutTitle: "offerTitle",
+        offerPassed: "offerUntil",
+        openDayWithoutDay: "openDayDate",
+        openDayPassed: "openDayDate",
+      }),
+      JSON.stringify(refused),
+    );
+
+    const shownOn = (day, campaign = stored) => {
+      const view = c.campaignView(campaign, day);
+      return [view.deadline && "deadline", view.seats && `seats:${view.seats.classes.map((line) => line.name).join("+")}`, view.offer && "offer", view.openDay && "openDay", view.notice && "notice"]
+        .filter(Boolean)
+        .join();
+    };
+    const shown = {
+      today: shownOn(today),
+      openDayItself: shownOn("2027-01-16"),
+      afterOpenDay: shownOn("2027-01-17"),
+      afterOffer: shownOn("2027-01-21"),
+      lastDay: shownOn("2027-01-31"),
+      dayAfter: shownOn("2027-02-01"),
+      seatsAtThirtyDays: shownOn("2027-02-07"),
+      seatsAfterThirtyDays: shownOn("2027-02-08"),
+      seatsNeverCounted: shownOn(today, { ...stored, seatsOn: "" }),
+      closed: shownOn(today, { ...stored, open: false }),
+      offerWithNoEnd: shownOn("2027-03-01", c.readCampaign({ offer: { title: "Sibling concession" } })),
+      nothingSet: shownOn(today, c.emptyCampaign()),
+    };
+    check(
+      "campaign rules",
+      "each dated part comes off the page the day after its day, and seats after thirty days without a count",
+      same(shown, {
+        today: "deadline,seats:LKG+Grade 4+Grade 9,offer,openDay,notice",
+        openDayItself: "deadline,seats:LKG+Grade 4+Grade 9,offer,openDay,notice",
+        afterOpenDay: "deadline,seats:LKG+Grade 4+Grade 9,offer,notice",
+        afterOffer: "deadline,seats:LKG+Grade 4+Grade 9,notice",
+        lastDay: "deadline,seats:LKG+Grade 4+Grade 9,notice",
+        dayAfter: "seats:LKG+Grade 4+Grade 9,notice",
+        seatsAtThirtyDays: "seats:LKG+Grade 4+Grade 9,notice",
+        seatsAfterThirtyDays: "notice",
+        seatsNeverCounted: "deadline,offer,openDay,notice",
+        closed: "",
+        offerWithNoEnd: "offer",
+        nothingSet: "",
+      }),
+      JSON.stringify(shown),
+    );
+
+    const words = [
+      c.daysLeftText(37),
+      c.daysLeftText(1),
+      c.daysLeftText(0),
+      c.seatText({ state: "open", left: 18 }),
+      c.seatText({ state: "few", left: 1 }),
+      c.seatText({ state: "few", left: null }),
+      c.seatText({ state: "waitlist", left: null }),
+      c.seatText({ state: "full", left: 0 }),
+      c.longDay("2027-01-30"),
+    ];
+    check(
+      "campaign rules",
+      "days and seats are said in plain words",
+      same(words, ["37 days left", "Tomorrow is the last day", "Today is the last day", "18 seats left", "1 seat left", "Few seats left", "Waiting list", "Full", "Saturday, 30 January 2027"]),
+      JSON.stringify(words),
+    );
+
+    // The example values a preview copy shows must themselves pass the rules, whatever day it is.
+    const samples = ["2026-12-25", "2026-12-26", "2027-02-27", "2027-05-31"].map((day) => Object.keys(c.checkCampaign(c.sampleCampaign(day), day)).length);
+    check("campaign rules", "the example values for a preview copy pass the same rules", samples.every((count) => count === 0), samples.join());
+  });
+
+  await scenario("admissions", "the opening leads with WhatsApp, then a call back, then the phone", async () => {
+    const { context, page, problems } = await open();
+    await visit(page, "/admissions");
+    const start = admissionStart();
+    const opening = await page.evaluate(() => {
+      const hero = document.querySelector(".adm-hero");
+      return {
+        heading: hero?.querySelector("h1")?.innerText ?? "",
+        actions: [...(hero?.querySelectorAll(".adm-actions a") ?? [])].map((a) => ({ text: a.innerText, href: a.getAttribute("href") })),
+        phone: hero?.querySelector('a[href^="tel:"]')?.getAttribute("href") ?? "",
+        form: document.querySelectorAll("#call-back form.callback-form").length,
+        sample: document.querySelectorAll(".adm-sample").length,
+      };
+    });
+    const [first, second] = opening.actions;
+    const message = decodeURIComponent(first?.href.split("?text=")[1] ?? "");
+    check(
+      "admissions",
+      "the opening leads with WhatsApp, then a call back, then the phone",
+      plain(opening.heading).startsWith("Admissions") &&
+        opening.actions.length === 2 &&
+        plain(first.text).startsWith("WhatsApp the admissions office") &&
+        first.href.startsWith("https://wa.me/919150097980?text=") &&
+        message === `Hello, I would like to know about admission to ARISE for ${start}-${String(start + 1).slice(2)}.` &&
+        plain(second.text) === "Request a call back" &&
+        second.href === "#call-back" &&
+        opening.phone === "tel:+919150097980" &&
+        opening.form === 1 &&
+        problems.length === 0,
+      `${JSON.stringify(opening)} ${problems.join("; ")}`,
+    );
+    check("admissions", "example values never show on a copy that is not a preview", opening.sample === 0);
+    await page.locator(".adm-actions a").nth(1).click();
+    await page.waitForTimeout(400);
+    const landed = await page.evaluate(inView, "#callback-title");
+    check("admissions", "the call-back link brings the form into view", landed.hash === "#call-back" && landed.seen, JSON.stringify(landed));
+    await context.close();
+  });
+
+  await scenario("admissions", "the call-back form says what is missing", async () => {
+    const { context, page } = await open();
+    await visit(page, "/admissions");
+    const form = page.locator("form.callback-form");
+    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
+    await form.locator("button[type=submit]").click();
+    await form.getByText("Please check 3 details.").waitFor({ timeout: 5000 });
+    const empty = await page.evaluate(() => ({
+      invalid: [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].map((node) => node.getAttribute("name")).join(),
+      focus: document.activeElement?.className.includes("notice-error"),
+      described: [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].every((node) => document.getElementById(node.getAttribute("aria-describedby"))?.textContent),
+    }));
+    check("admissions", "an empty call-back form names each missing detail and reads the list first", empty.invalid === "parentName,phone,grade" && empty.focus && empty.described, JSON.stringify(empty));
+    await form.getByRole("link", { name: "Enter your name." }).click();
+    check("admissions", "each message in the list moves to its box", await page.evaluate(() => document.activeElement?.id === "callback-parentName"));
+    await form.getByLabel("Your name").fill("Test Parent");
+    await form.getByLabel("Phone number").fill("12");
+    await form.getByLabel("Class your child would join").selectOption("Not sure yet");
+    const fixed = await page.evaluate(() => [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].map((node) => node.getAttribute("name")).join());
+    check("admissions", "a message goes as soon as its box is right, and a parent who is unsure of the class can still ask", fixed === "phone", fixed);
+    await context.close();
+  });
+
+  await scenario("admissions", "without a destination the call-back form hands over to WhatsApp", async () => {
+    const { context, page } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    let apiCalls = 0;
+    page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
+    await visit(page, "/admissions");
+    await page.evaluate(() => {
+      window.__opened = [];
+      window.open = (url) => (window.__opened.push(String(url)), null);
+    });
+    const form = page.locator("form.callback-form");
+    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
+    await form.getByLabel("Your name").fill("Test Parent");
+    await form.getByLabel("Phone number").fill("98765 43210");
+    await form.getByLabel("Class your child would join").selectOption("LKG");
+    await form.getByRole("radio", { name: "Afternoon", exact: true }).check();
+    await form.getByRole("button", { name: "Continue on WhatsApp" }).click();
+    await form.getByText("Not sent yet").waitFor({ timeout: 5000 });
+    const opened = await page.evaluate(() => window.__opened[0] ?? "");
+    const text = decodeURIComponent(opened.split("?text=")[1] ?? "");
+    check(
+      "admissions",
+      "without a destination the call-back form says nothing was sent",
+      apiCalls === 0 && (await page.getByText("has reached the school").count()) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute("data-result"))) === "handoff",
+    );
+    check(
+      "admissions",
+      "the WhatsApp message carries the request",
+      opened.startsWith("https://wa.me/919150097980?text=") &&
+        text.startsWith("Hello, please call me back about admission to ARISE.") &&
+        ["Name: Test Parent", "Phone: 98765 43210", "Grade: LKG", "Best time to call: Afternoon"].every((line) => text.includes(line)) &&
+        !text.includes("Ref:"),
+      text,
+    );
+    await context.close();
+  });
+
+  await scenario("admissions", "an advertisement's name travels with the parent's message, and only then", async () => {
+    const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+    const messageOf = (page, selector) =>
+      page.evaluate((s) => decodeURIComponent(document.querySelector(s)?.href.split("?text=")[1] ?? ""), selector);
+    const fromAd = await open(phone);
+    await visit(fromAd.page, "/admissions?utm_source=google&utm_medium=cpc&utm_campaign=lkg-january&utm_content=<b>video</b>");
+    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector(".adm-actions a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
+    const opening = await messageOf(fromAd.page, ".adm-actions a");
+    // The same visit, another page: the bar at the foot of a phone carries it too.
+    await visit(fromAd.page, "/academics");
+    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector("nav.dock a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
+    const dock = await messageOf(fromAd.page, "nav.dock a");
+    const stored = await fromAd.context.cookies();
+    await fromAd.context.close();
+
+    const direct = await open(phone);
+    await visit(direct.page, "/admissions");
+    await direct.page.waitForTimeout(300);
+    const plainVisit = await messageOf(direct.page, ".adm-actions a");
+    await direct.context.close();
+
+    const ref = "Ref: google / cpc / lkg-january / b video /b";
+    check(
+      "admissions",
+      "an advertisement's name travels with the parent's message, and only then",
+      opening.endsWith(`\n\n${ref}`) && dock.endsWith(`\n\n${ref}`) && !plainVisit.includes("Ref:") && stored.length === 0,
+      JSON.stringify({ opening, dock, plainVisit, cookies: stored.length }),
+    );
+  });
+
+  await scenario("admissions", "a phone keeps WhatsApp, a call back and the phone number within reach", async () => {
+    const { context, page } = await open({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+    await visit(page, "/academics");
+    const dock = await page.evaluate(() => {
+      const nav = document.querySelector("nav.dock");
+      const box = nav.getBoundingClientRect();
+      return {
+        fixed: getComputedStyle(nav).position === "fixed" && Math.round(box.bottom) <= innerHeight && box.width === innerWidth,
+        items: [...nav.querySelectorAll("a")].map((a) => ({
+          text: a.innerText.replace("(opens in a new tab)", "").trim(),
+          href: a.getAttribute("href"),
+          height: Math.round(a.getBoundingClientRect().height),
+        })),
+        // The page leaves room for the bar, so the end of the footer can be read above it.
+        clear: parseFloat(getComputedStyle(document.body).paddingBottom) >= box.height - 1,
+      };
+    });
+    const [whatsapp, callBack, call] = dock.items;
+    check(
+      "admissions",
+      "a phone keeps WhatsApp, a call back and the phone number within reach",
+      dock.fixed &&
+        dock.items.length === 3 &&
+        whatsapp.text === "WhatsApp" &&
+        whatsapp.href.startsWith("https://wa.me/919150097980?text=") &&
+        callBack.text === "Call back" &&
+        callBack.href === "/admissions#call-back" &&
+        call.text === "Call" &&
+        call.href === "tel:+919150097980" &&
+        dock.items.every((item) => item.height >= 48) &&
+        dock.clear,
+      JSON.stringify(dock),
+    );
+    await page.locator("nav.dock").getByRole("link", { name: "Call back" }).click();
+    await page.waitForURL(`${base}/admissions#call-back`);
+    await page.waitForTimeout(600);
+    const landed = await page.evaluate(inView, "#callback-title");
+    check("admissions", "the bar's call-back link opens the form on the Admissions page", landed.seen && landed.top < 740 * 0.6, JSON.stringify(landed));
+    await context.close();
+
+    const wide = await open();
+    await visit(wide.page, "/academics");
+    check("admissions", "the bar is for phones and tablets only", await wide.page.evaluate(() => getComputedStyle(document.querySelector("nav.dock")).display === "none"));
+    await wide.context.close();
+  });
+
+  await scenario("admin", "the admin panel is closed to the public and kept out of search", async () => {
+    const response = await fetch(`${base}/admin`);
+    const html = await response.text();
+    const robots = await (await fetch(`${base}/robots.txt`)).text();
+    const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+    check(
+      "admin",
+      "without signing in, the admin page shows no part of the panel and sets no cookie",
+      response.status === 200 && !html.includes("Save and publish") && !html.includes("Seats by class") && !response.headers.get("set-cookie"),
+      String(response.status),
+    );
+    check(
+      "admin",
+      "the admin page is kept out of search engines and out of every stored copy",
+      /noindex/.test(response.headers.get("x-robots-tag") ?? "") &&
+        /no-store/.test(response.headers.get("cache-control") ?? "") &&
+        /<meta name="robots" content="noindex/.test(html) &&
+        /Disallow: \/admin/.test(robots) &&
+        !sitemap.includes("/admin"),
+      `${response.headers.get("x-robots-tag")} | ${response.headers.get("cache-control")}`,
+    );
+  });
+}
+
+/* --------------------------------------------------------------- admin panel */
+/**
+ * The admin panel, end to end, on the configured copy: sign-in, what it refuses, and what each
+ * save puts on the Admissions page. It changes the stored campaign, so that copy should keep its
+ * campaign in a scratch file (CAMPAIGN_FILE); what was there at the start is put back at the end.
+ */
+async function adminPanel(url) {
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (password.length < 12) {
+    check("admin", "the test run knows the admin password", false, "start this run with the same ADMIN_PASSWORD as the second copy of the site");
+    return;
+  }
+  const { classNames, addDays, plainDay, longDay, dayParts } = await import("../src/lib/campaign.ts");
+  const today = todayInIndia();
+  const start = admissionStart();
+  const season = inSeason() ? `June ${start}` : `${start}–${String(start + 1).slice(2)}`;
+
+  const boxes = {
+    notice: "#notice",
+    lastDate: "#lastDate",
+    lastDateLabel: "#lastDateLabel",
+    offerTitle: "#offerTitle",
+    offerDetail: "#offerDetail",
+    offerUntil: "#offerUntil",
+    openDayDate: "#openDayDate",
+    openDayTime: "#openDayTime",
+    openDayTitle: "#openDayTitle",
+    openDayDetail: "#openDayDetail",
+  };
+  const openBox = (page) => page.getByRole("checkbox", { name: "Admissions are open" });
+  const status = (page, name) => page.getByLabel(`${name}: status`, { exact: true });
+  const seatsLeft = (page, name) => page.getByLabel(`${name}: seats left`, { exact: true });
+
+  /** Everything the panel's form holds, as typed. */
+  const readPanel = async (page) => {
+    const values = { open: await openBox(page).isChecked(), seats: {} };
+    for (const [name, selector] of Object.entries(boxes)) values[name] = await page.locator(selector).inputValue();
+    for (const name of classNames) values.seats[name] = { state: await status(page, name).inputValue(), left: await seatsLeft(page, name).inputValue() };
+    return values;
+  };
+  /** Sets the whole form. Anything not given is emptied. */
+  const fillPanel = async (page, values) => {
+    await openBox(page).setChecked(values.open ?? true);
+    for (const [name, selector] of Object.entries(boxes)) await page.locator(selector).fill(values[name] ?? (name === "lastDateLabel" ? "Last date to apply" : ""));
+    for (const name of classNames) {
+      await status(page, name).selectOption(values.seats?.[name]?.state ?? "");
+      await seatsLeft(page, name).fill(values.seats?.[name]?.left ?? "");
+    }
+  };
+  /** Presses Save and returns what the panel answered: saved, invalid, failed or signed-out. */
+  const save = async (page) => {
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    // The answer takes the focus when it arrives, so it is read out.
+    await page.waitForFunction(() => document.activeElement?.classList.contains("admin-outcome"), null, { timeout: 20000 });
+    return page.locator(".admin-outcome [data-result]").getAttribute("data-result");
+  };
+  const signIn = async (page) => {
+    await page.goto(`${url}/admin`, { waitUntil: "load" });
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("heading", { name: "Admissions campaign" }).waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector(".admin-save button")?.textContent === "Save and publish" && !document.querySelector(".admin-save button").disabled);
+  };
+  /** The Admissions page as a parent gets it: a new visitor, with no sign-in. */
+  const publicPage = async (options = {}) => {
+    const visitorPage = await open(options);
+    await visitorPage.page.goto(`${url}/admissions`, { waitUntil: "load" });
+    await visitorPage.page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
+    return visitorPage;
+  };
+  const dated = (page) =>
+    page.evaluate(() => {
+      const text = (selector, root = document) => (root.querySelector(selector)?.innerText ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+      const leaf = document.querySelector(".time-leaf");
+      return {
+        heading: text("h1"),
+        leaf: leaf ? { kind: leaf.dataset.kind, label: text(".time-leaf-label", leaf), date: text(".time-leaf-date", leaf), when: leaf.querySelector("time")?.getAttribute("datetime"), left: text(".time-leaf-left", leaf) } : null,
+        notice: text(".adm-notice"),
+        board: text("#board-title"),
+        counted: text(".board-head .lead"),
+        seats: [...document.querySelectorAll(".seat")].map((seat) => ({
+          state: seat.dataset.state,
+          text: text(".seat-class", seat) + ": " + text(".seat-state", seat),
+          message: decodeURIComponent(seat.querySelector("a")?.getAttribute("href")?.split("?text=")[1] ?? ""),
+        })),
+        openDay: text('.date-card[data-kind="open-day"] .date-card-text'),
+        openDayLeaf: text('.date-card[data-kind="open-day"] .date-leaf'),
+        offer: text('.date-card[data-kind="offer"] .date-card-text'),
+        firstAction: text(".adm-actions a"),
+        sample: document.querySelectorAll(".adm-sample").length,
+      };
+    });
+
+  const keeper = await open();
+  let original = null;
+
+  await scenario("admin", "the panel stays closed without the right password", async () => {
+    const { context, page } = await open(visitor());
+    await page.goto(`${url}/admin`, { waitUntil: "load" });
+    const closed = (await page.getByLabel("Password").count()) === 1 && (await page.getByText("Save and publish").count()) === 0;
+    await page.getByLabel("Password").fill("not-the-password-0000");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByText("That is not the password.").waitFor({ timeout: 10000 });
+    const after = { panel: await page.getByText("Save and publish").count(), cookies: (await context.cookies()).length, invalid: await page.getByLabel("Password").getAttribute("aria-invalid") };
+    check("admin", "the panel stays closed without the right password", closed && after.panel === 0 && after.cookies === 0 && after.invalid === "true", JSON.stringify(after));
+    await context.close();
+  });
+
+  await scenario("admin", "signing in sets one cookie, for the admin page alone", async () => {
+    await signIn(keeper.page);
+    original = await readPanel(keeper.page);
+    const cookies = await keeper.context.cookies(`${url}/admin`);
+    const elsewhere = await keeper.context.cookies(`${url}/admissions`);
+    const [cookie] = cookies;
+    check(
+      "admin",
+      "signing in sets one cookie, for the admin page alone",
+      cookies.length === 1 && cookie.name === "arise_admin" && cookie.path === "/admin" && cookie.httpOnly && cookie.sameSite === "Strict" && elsewhere.length === 0 && cookie.expires - Date.now() / 1000 < 12 * 3600 + 60,
+      JSON.stringify(cookies.map(({ name, path, httpOnly, sameSite }) => ({ name, path, httpOnly, sameSite }))),
+    );
+    const axe = await new AxeBuilder({ page: keeper.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    check("admin", "the panel has no accessibility violations", axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
+  });
+  if (!original) {
+    await keeper.context.close();
+    return;
+  }
+
+  await scenario("admin", "a save that contradicts itself is refused, and says where", async () => {
+    const page = keeper.page;
+    await fillPanel(page, {});
+    await page.locator("#lastDate").fill(addDays(today, -1));
+    await status(page, "Grade 12").selectOption("full");
+    await seatsLeft(page, "Grade 12").fill("4");
+    await seatsLeft(page, "Grade 11").fill("x4");
+    const result = await save(page);
+    const said = plain(await page.locator(".admin-outcome").innerText());
+    const marked = await page.evaluate(() => [...document.querySelectorAll('.admin-form [aria-invalid="true"]')].map((node) => node.id || node.getAttribute("aria-label")).join());
+    check(
+      "admin",
+      "a save that contradicts itself is refused, and says where",
+      result === "invalid" &&
+        said.includes("Not saved. Please check 3 details.") &&
+        said.includes("That last date has passed.") &&
+        said.includes("Grade 11: give the seats left as a whole number") &&
+        said.includes("Grade 12: a class that is full or has a waiting list cannot also show seats left.") &&
+        marked === "lastDate,seats-13,Grade 11: seats left,seats-14,Grade 12: seats left" &&
+        (await seatsLeft(page, "Grade 11").inputValue()) === "x4",
+      `${result} | ${said} | ${marked}`,
+    );
+    await page.getByRole("link", { name: /^Grade 12: a class that is full/ }).click();
+    check("admin", "each problem in the list moves to its box", await page.evaluate(() => document.activeElement?.id === "seats-14"));
+  });
+
+  const campaign = {
+    open: true,
+    notice: "Entrance assessment for Grades 2 to 9 is held every Saturday at 10 am.",
+    lastDate: addDays(today, 37),
+    lastDateLabel: "Last date for Grade 1 applications",
+    seats: {
+      "Pre KG": { state: "open", left: "18" },
+      LKG: { state: "few", left: "6" },
+      UKG: { state: "few", left: "" },
+      "Grade 1": { state: "", left: "1" },
+      "Grade 9": { state: "waitlist", left: "" },
+      "Grade 10": { state: "full", left: "" },
+    },
+    offerTitle: "Registration fee waived",
+    offerDetail: "For families who register before the date below.",
+    offerUntil: addDays(today, 16),
+    openDayDate: addDays(today, 9),
+    openDayTime: "10 am to 1 pm",
+    openDayTitle: "",
+    openDayDetail: "Classrooms, laboratories and the ground are open.",
+  };
+
+  await scenario("admin", "a saved campaign is on the Admissions page straight away", async () => {
+    await fillPanel(keeper.page, campaign);
+    const result = await save(keeper.page);
+    const report = plain(await keeper.page.locator(".admin-report").innerText());
+    check("admin", "a complete campaign is saved, and the panel reports every part as shown", result === "saved" && !report.includes("Not shown") && report.includes("37 days left"), `${result} | ${report}`);
+
+    const { context, page, problems } = await publicPage();
+    const shown = await dated(page);
+    const parts = dayParts(campaign.lastDate);
+    const year = `${start}-${String(start + 1).slice(2)}`;
+    check("admin", "the page opens with the season and the first action is WhatsApp", shown.heading === `Admissions for ${season} are open.` && shown.firstAction.startsWith("WhatsApp the admissions office") && shown.sample === 0, JSON.stringify([shown.heading, shown.firstAction]));
+    check(
+      "admin",
+      "the last date is on a calendar leaf, with the days left counted",
+      shown.leaf?.kind === "deadline" &&
+        shown.leaf.label === "Last date for Grade 1 applications" &&
+        shown.leaf.date === `${parts.day} ${parts.month} ${parts.year} ${parts.weekday}` &&
+        shown.leaf.when === campaign.lastDate &&
+        shown.leaf.left === "37 days left",
+      JSON.stringify(shown.leaf),
+    );
+    check("admin", "the school's notice is under the opening", shown.notice === campaign.notice, shown.notice);
+    check(
+      "admin",
+      "each counted class is on the board in the words of its state, and asks about that class",
+      shown.board === `Seats for ${season}` &&
+        shown.counted.includes(`counted them on ${plainDay(today)}`) &&
+        shown.seats.map((seat) => `${seat.state} ${seat.text}`).join(" | ") ===
+          "open Pre KG: 18 seats left | few LKG: 6 seats left | few UKG: Few seats left | open Grade 1: 1 seat left | waitlist Grade 9: Waiting list | full Grade 10: Full" &&
+        shown.seats.every((seat) => seat.message === `Hello, I would like to ask about a seat in ${seat.text.split(":")[0]} at ARISE for ${year}.`),
+      JSON.stringify(shown.seats),
+    );
+    const openDay = dayParts(campaign.openDayDate);
+    check(
+      "admin",
+      "the open day and the offer are shown with their days",
+      shown.openDay.startsWith(`Open day ${longDay(campaign.openDayDate)}, 10 am to 1 pm Classrooms, laboratories and the ground are open. Book a place on WhatsApp`) &&
+        shown.openDayLeaf === `${openDay.month.slice(0, 3)} ${openDay.day} ${openDay.weekday.slice(0, 3)}` &&
+        shown.offer.startsWith(`Registration fee waived For families who register before the date below. Until ${longDay(campaign.offerUntil)}. 16 days left Ask about this on WhatsApp`),
+      `${shown.openDay} | ${shown.openDayLeaf} | ${shown.offer}`,
+    );
+
+    // The class finder says how the child's own class stands.
+    const finder = page.locator(".finder").first();
+    await page.waitForFunction(() => document.querySelector(".finder input")?.disabled === false);
+    await finder.getByLabel("Date of birth").fill(`${start - 5}-08-02`);
+    const answer = plain(await finder.locator(".finder-answer").innerText());
+    check("admin", "the class finder says how the child's class stands", answer.includes(`LKG from June ${start}`) && answer.includes(`6 seats left, as counted on ${plainDay(today)}.`), answer);
+
+    const words = await page.evaluate(() => `${document.body.innerText} ${[...document.querySelectorAll("img[alt], [aria-label]")].map((node) => node.getAttribute("alt") ?? node.getAttribute("aria-label")).join(" ")}`);
+    check("admin", "the dated parts keep to the site's writing rules", !/[—―]/.test(words) && !instructionWords.test(words), words.match(instructionWords)?.[0] ?? "");
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+    check("admin", "the page with every part shown has no accessibility violations (desktop)", axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
+    check("admin", "the page with every part shown has no errors or failed requests", problems.length === 0, problems.slice(0, 3).join(" | "));
+    await context.close();
+
+    for (const width of [320, 360]) {
+      const small = await publicPage({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true });
+      const overflow = await small.page.evaluate((w) => document.documentElement.scrollWidth - w, width);
+      check("admin", `the page with every part shown has no sideways scroll at ${width}px`, overflow <= 0, `${overflow}px`);
+      if (width === 360) {
+        const axeSmall = await new AxeBuilder({ page: small.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        check("admin", "the page with every part shown has no accessibility violations (360px)", axeSmall.violations.length === 0, axeSmall.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
+        const firstScreen = await small.page.evaluate(() => {
+          const bottom = (selector) => Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 9999);
+          return { leaf: bottom(".time-leaf"), action: bottom(".adm-actions a"), dock: Math.round(document.querySelector("nav.dock").getBoundingClientRect().top) };
+        });
+        check("admin", "on a phone the date and the WhatsApp action are on the first screen", firstScreen.leaf < firstScreen.action && firstScreen.action <= firstScreen.dock, JSON.stringify(firstScreen));
+      }
+      await small.context.close();
+    }
+  });
+
+  await scenario("admin", "a save after the sign-in has ended is refused, and nothing typed is lost", async () => {
+    const page = keeper.page;
+    const kept = await keeper.context.cookies(`${url}/admin`);
+    await page.locator("#notice").fill("Typed after the sign-in ended.");
+    await keeper.context.clearCookies();
+    const result = await save(page);
+    const still = await page.locator("#notice").inputValue();
+    const visitorPage = await publicPage();
+    const shown = await dated(visitorPage.page);
+    await visitorPage.context.close();
+    check("admin", "a save after the sign-in has ended is refused, and nothing typed is lost", result === "signed-out" && still === "Typed after the sign-in ended." && shown.notice === campaign.notice, `${result} | ${still} | ${shown.notice}`);
+    await keeper.context.addCookies(kept);
+    await page.goto(`${url}/admin`, { waitUntil: "load" });
+    await page.getByRole("heading", { name: "Admissions campaign" }).waitFor({ timeout: 15000 });
+  });
+
+  await scenario("admin", "marking admissions closed takes every dated part off the page", async () => {
+    await fillPanel(keeper.page, { ...campaign, open: false });
+    const result = await save(keeper.page);
+    const { context, page } = await publicPage();
+    const shown = await dated(page);
+    check(
+      "admin",
+      "marking admissions closed takes every dated part off the page",
+      result === "saved" && shown.heading === "Admissions" && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.firstAction.startsWith("WhatsApp the admissions office"),
+      `${result} | ${JSON.stringify(shown)}`,
+    );
+    await context.close();
+  });
+
+  await scenario("admin", "with nothing set the page says only what is always true", async () => {
+    await fillPanel(keeper.page, {});
+    const result = await save(keeper.page);
+    const report = plain(await keeper.page.locator(".admin-report").innerText());
+    const { context, page } = await publicPage();
+    const shown = await dated(page);
+    const weeks = Math.round((Date.parse(`${start}-06-01T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000 / 7);
+    const leafRight = inSeason()
+      ? shown.leaf?.kind === "start" && shown.leaf.label === "First day of school" && shown.leaf.date === `June ${start}` && shown.leaf.left === (weeks >= 2 ? `About ${weeks} weeks away` : shown.leaf.left)
+      : shown.leaf === null;
+    check(
+      "admin",
+      "with nothing set the page says only what is always true",
+      result === "saved" && shown.heading === `Admissions for ${season} are open.` && leafRight && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.openDay === "" && shown.offer === "" && shown.sample === 0,
+      `${result} | ${JSON.stringify(shown)}`,
+    );
+    check("admin", "the panel says the page is counting to the first day of school", report.includes("None. The page counts the weeks to the first day of school."), report);
+    await context.close();
+  });
+
+  await scenario("admin", "what the panel held at the start is put back", async () => {
+    const empty = JSON.stringify(original) === JSON.stringify({ ...(await readPanel(keeper.page)) });
+    if (!empty) {
+      await fillPanel(keeper.page, original);
+      const result = await save(keeper.page);
+      check("admin", "what the panel held at the start is put back", result === "saved" && JSON.stringify(await readPanel(keeper.page)) === JSON.stringify(original), result);
+    } else {
+      check("admin", "what the panel held at the start is put back", true, "it was empty");
+    }
+  });
+
+  await scenario("admin", "signing out closes the panel again", async () => {
+    const page = keeper.page;
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Password").waitFor({ timeout: 10000 });
+    const cookies = await keeper.context.cookies(`${url}/admin`);
+    await page.reload({ waitUntil: "load" });
+    check("admin", "signing out closes the panel again", cookies.length === 0 && (await page.getByText("Save and publish").count()) === 0 && (await page.getByLabel("Password").count()) === 1, `${cookies.length} cookies`);
+  });
+
+  await keeper.context.close();
 }
 
 /* ------------------------------------------------------------------ journeys */
@@ -1067,12 +1899,14 @@ async function journeys() {
 }
 
 if (deliveryOnly) {
-  await delivery(process.env.CONFIGURED_URL ?? "http://localhost:3101");
+  await delivery(configured);
+  await adminPanel(configured);
 } else {
   await pages();
   await server();
   await forms();
   await popup();
+  await admissions();
   await interaction();
   await journeys();
 }

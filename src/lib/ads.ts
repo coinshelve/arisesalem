@@ -17,23 +17,31 @@ import { refText } from "@/lib/enquiry";
 
 const KEY = "arise-ref";
 
-/** Reads the campaign named in the page address, if any, and keeps it for this tab. */
+/** The campaign named in this page's address, such as "google / cpc / lkg-january", or an empty string. */
+function namedHere() {
+  const params = new URLSearchParams(window.location.search);
+  const source = params.get("utm_source") || (params.has("gclid") ? "google" : params.has("fbclid") ? "meta" : "");
+  const parts = [source, params.get("utm_medium"), params.get("utm_campaign"), params.get("utm_content")];
+  return refText(parts.filter(Boolean).join(" / "));
+}
+
+/** Keeps the campaign named in the page address, if there is one, for the rest of this tab's visit. */
 export function rememberArrival() {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const source = params.get("utm_source") || (params.has("gclid") ? "google" : params.has("fbclid") ? "meta" : "");
-    const parts = [source, params.get("utm_medium"), params.get("utm_campaign"), params.get("utm_content")];
-    const ref = refText(parts.filter(Boolean).join(" / "));
+    const ref = namedHere();
     if (ref) window.sessionStorage.setItem(KEY, ref);
   } catch {
-    /* storage is unavailable: there is simply no reference */
+    /* storage is unavailable: the reference is then known on the page they arrived at, and no further */
   }
 }
 
-/** The campaign this tab arrived from, such as "google / cpc / lkg-january", or an empty string. */
+/**
+ * The campaign this tab arrived from, or an empty string. The page's own address is read first,
+ * so the page a parent lands on knows it straight away, whatever order its parts start in.
+ */
 export function arrivalRef() {
   try {
-    return refText(window.sessionStorage.getItem(KEY) ?? "");
+    return namedHere() || refText(window.sessionStorage.getItem(KEY) ?? "");
   } catch {
     return "";
   }

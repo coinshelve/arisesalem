@@ -21,6 +21,9 @@ out rather than guessing.
 | `src/content/gallery.ts` | Gallery groups and albums | The previous website's gallery categories |
 | `src/content/photos.json` | Every photograph, its description and crop | The school's own photographs from the previous website (see README, "Photographs") |
 | `src/app/about/page.tsx` | History: A.R. Educational Trust, A.R. Matriculation School, renamed in 2023, affiliation 2024 to 2029 | arisesalem.com about page and the affiliation letter (B1) |
+| The admissions campaign (not a file: kept by the admin panel) | The last date to apply, seats left in each class, a fee offer, an open day and the notice on the Admissions page | Entered by the school at `/admin`. Nothing is shown until the school enters it, and each part comes off when its day has passed (`docs/admin-panel.md`) |
+| `src/content/admissions.ts` (`weekAtArise`) | The Studies, Skills and Sports summary on the Admissions page | This site's own stage, clubs and sport pages, shortened; the figures beside it are the disclosure's |
+| `src/lib/messages.ts` | The first message each WhatsApp link starts with | Written for this site. The parent can change it before sending |
 
 ## Waiting on the school
 
@@ -31,13 +34,16 @@ Listed in order of urgency.
 | 1 | **Masked copies of B2 (trust deed), B9 (lease deed) and C3 (SMC document)** | The originals on arisesalem.com show Aadhaar numbers, thumbprints, home addresses and personal phone numbers. They are public today and should be masked or replaced now, whatever happens to this site. This site links to them on the old host and does not copy them. | Add masked PDFs under `public/assets/pdf`, then remove `heldOnPreviousSite` in `src/content/disclosure.ts` (README, "Moving the domain") |
 | 2 | **Photograph consent** | Children appear in most photographs. The school should confirm it holds parents' consent for each child shown to appear on the website. Remove any photograph it cannot confirm. | `src/content/photos.json` and `public/media` (README, "Photographs") |
 | 3 | **Parent comments** | The four comments name parents. Confirm each family still agrees to their name and words appearing. | `src/content/voices.ts` (remove an entry to remove it everywhere) |
-| 4 | **Where enquiries should go** | Until a destination is set, the enquiry and visit forms do not send anything: they say so and hand the details to WhatsApp or email. A CRM, automation tool or mail relay that accepts a JSON POST is needed. | `ENQUIRY_WEBHOOK_URL` and `ENQUIRY_WEBHOOK_SECRET` in Vercel (README, "Enquiries") |
+| 4 | **Where call-back requests and enquiries should go** | Until a destination is set, the forms do not send anything: they say so and hand the details to WhatsApp or email for the parent to send. The school needs to name the inbox; requests are then emailed to it, and can also go to a CRM or an automation tool. | `RESEND_API_KEY` and `ENQUIRY_EMAIL_TO` (and `ENQUIRY_WEBHOOK_URL`) in Vercel (README, "Enquiries"; `docs/admin-panel.md`) |
 | 5 | **Parent and student login addresses** | The previous site showed both buttons with no destination. Until the addresses are known, both links lead to a note on how to get access. | `school.portals` in `src/content/school.ts` |
 | 6 | **The current handbook and calendar** | The school year, the bell schedule and the admission rules come from the 2025–26 handbook (C2), and the site says so on each page. Replace them with the 2026–27 handbook now, and with the 2027–28 calendar when it is ready. The calendar page shows the 2025–26 year with a notice until a 2026–27 file is added (see `docs/new-school-year.md`). | `src/content/calendars/`, `schoolDay.ts`, `admissions.ts`; replace C2 in the disclosure |
 | 7 | **Fees for 2027–28** | C1 gives tuition for 2026–27. Families applying for the next school year will need its fees. | Replace the C1 file in `public/assets/pdf/newpdf/`; the admissions and resources pages link to it |
 | 8 | **Name of the G3 stream** | The previous senior secondary page calls G3 "Arts"; its curriculum page calls the same subjects "Commerce". The site uses "Commerce", matching the subjects. | `seniorGroups` in `src/content/academics.ts` |
 | 9 | **Founding year** | The previous site says "more than three and a half decades" without a year. The site repeats that wording and leaves the founding date out of its structured data. | `src/app/about/page.tsx`, `src/app/layout.tsx` (`foundingDate`) |
 | 10 | **School code** | The disclosure on the previous site gives none, so the site shows "Not stated". | `generalInformation` in `src/content/disclosure.ts` |
+| 11 | **Admission dates and seats for 2027–28** | The Admissions page shows a last date, seats, a fee offer or an open day only once the school enters them. Until then it counts the weeks to June and says nothing more. | The admin panel at `/admin` (`docs/admin-panel.md`) |
+| 12 | **Analytics and advertising codes** | The pages announce each WhatsApp press, call and call-back request for tags to read, but no tag is installed, so advertisements cannot yet be measured beyond the "Ref" line on each message. | `src/app/layout.tsx`, then the privacy page and the privacy checks in the site test (README, "Enquiries") |
+| 13 | **New photographs** | The school is sending newer photographs for the Admissions page and elsewhere. | `source-media/` and `src/content/photos.json`, then `admissionsPhotos` in `src/content/admissions.ts` (README, "Photographs") |
 
 ## The 2025–26 calendar
 

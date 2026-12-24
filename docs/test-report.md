@@ -214,6 +214,73 @@ parts at full width: `home-390-1.webp` is the top half and `home-390-2.webp` the
 them with `npm run screenshots -- / /admissions` and so on; they are written as PNG to
 `test-output/screenshots`.
 
+## Admissions campaign and admin panel (25 December 2026)
+
+Run on 25 December 2026 against production builds (`next build`, Next.js 16.5.1, served with
+`next start`) on Linux, in Chrome driven by Playwright. Two builds were tested: the site as it
+deploys with nothing configured, and a copy with a test inbox, a test webhook, an admin password
+and a scratch campaign file (README, "Testing").
+
+| Check | Result |
+| --- | --- |
+| Site test (`npm run test:site`), nothing configured | 960 of 963. The three that failed are the three disclosure PDFs still held on arisesalem.com, which the test machine's network could not reach; they are the same three as before this work and nothing in it touches them |
+| Delivery and admin panel (`npm run test:site -- --configured`) | 34 of 34: delivery 9, admin panel 25 |
+| Responsive check (`npm run test:responsive`), 30 pages at 27 screen sizes | 6,060 of 6,060 |
+| Responsive check on the Admissions page with every dated part shown, and on the signed-in admin panel | 404 of 404 |
+| Lighthouse 13.9 as a phone, Admissions page with every dated part shown, three runs | Performance 97 to 98, accessibility, best practices and SEO 100. First paint and largest paint 1.1 s, blocking time 170 to 190 ms, layout shift 0. Measured on the build machine (benchmark index 2,000 to 2,590), which is faster than a phone on mobile data |
+
+**What the configured run does.** It sends an enquiry by both routes and checks the email (inbox,
+subject, text, key) and the webhook (fields, shared secret, nothing extra); sends one with both
+routes down, which must be reported as not sent; and with each route down in turn, which must
+still be reported as received. It sends a call-back request from a phone-sized screen, arriving
+from an advertisement's link and pressed at once, and checks the request, the "Ref" line and the
+announced step. In the admin panel it checks that a wrong password opens nothing; that signing in
+sets one cookie, for `/admin` only, HTTP-only and same-site; that a past date, a class marked
+full with seats left and a seat count that is not a number are refused and named, with what was
+typed kept; that a full campaign is on the Admissions page on the very next visit, each part in
+the right words, with the days counted, the class finder naming the child's class, axe at desktop
+and 360 px and no sideways scroll at 320 and 360 px; that a save after the sign-in has ended is
+refused and keeps what was typed; that closing admissions, and then emptying the campaign, each
+leave the page saying only what is then true; and that signing out closes the panel.
+
+**What the responsive check found, all fixed.**
+
+- At 320 px the home page was 7 px wider than the screen: "Dimensions." in the opening did not
+  fit its line. The title's smallest size now gives way on screens narrower than about 345 px.
+- At 280 px, and on phones set to large text, the opening book's shadow reached past the edge;
+  the opening section now keeps what is drawn in it to the screen.
+- On phones set to large text, the board results on the home page and the tables of the
+  mandatory public disclosure (also at 280 px) widened the page instead of scrolling in their own
+  boxes. Their columns now keep to the screen.
+- A heading word, or words kept together, too wide for its line widened the page (seen at 360 px
+  with text at 130%). Such a word now breaks inside itself; where it fits, nothing changes.
+- On a screen 180 px tall (a small laptop zoomed to 400%, the size WCAG asks a page to reflow
+  at) the header and the action bar took most of the screen. Under 320 px of height the header
+  now moves away with the page and the action bar is left out.
+
+**What the site test found in the new work, all fixed.**
+
+- On the page a parent lands on from an advertisement, the WhatsApp links learned the
+  advertisement's name only when pressed, so "open in a new tab" lost it. They now read it from
+  the page's own address.
+- The stored campaign is remembered between builds. A copy of the site pointed at a different
+  store was handed what the previous one held, for up to six hours. Each store's memory is now
+  kept under its own name.
+- A three-box form can be filled by a phone in under the three seconds the server allows a
+  person; the form now waits out the difference rather than being refused.
+- One existing check (the parents' comments) read a colour two frames after a key press, which
+  failed once on a busy machine. It now waits for the colour, for up to two seconds.
+
+**Not covered in this round.**
+
+- Safari's and Firefox's engines. They could not be installed on the test machine (its network
+  blocks the download), so every check above ran in Chrome's engine. The responsive check can be
+  run in either with one option once they are installed (README, "Testing").
+- Real phones. Screen sizes, touch and large text were emulated.
+- The real stores. The campaign was saved to a local file and the email went to a stand-in inbox;
+  Vercel Blob and Resend themselves are first used when they are connected.
+- A preview deployment's example dates and seats were looked at in development mode only.
+
 ## Not covered
 
 - No session with a screen reader (NVDA, VoiceOver) was recorded. Roles, names and states are
@@ -221,8 +288,8 @@ them with `npm run screenshots -- / /admissions` and so on; they are written as 
 - Phones were emulated in Chrome and Edge, not tested on devices, and Safari and Firefox were not
   run. The book's breathing needs registered custom properties (Chrome, Edge, Safari 16.4 and
   later, Firefox 128 and later); other browsers show the same book without the breath.
-- No admissions destination is configured, so on the deployed site the enquiry and visit forms hand
-  the message over to WhatsApp or email and say that nothing has been sent.
+- No admissions destination is configured, so on the deployed site the enquiry, visit and
+  call-back forms hand the message over to WhatsApp or email and say that nothing has been sent.
 
 ## Deployed copy
 

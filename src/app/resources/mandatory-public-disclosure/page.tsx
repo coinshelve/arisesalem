@@ -106,7 +106,7 @@ export default function DisclosurePage() {
           </ul>
         </nav>
 
-        <div className="mt-14 grid max-w-[60rem] gap-16">
+        <div className="mt-14 grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-16">
           <section id="general" aria-labelledby="general-title">
             <h2 id="general-title" className="title-2 mb-5">
               A. General information
@@ -126,7 +126,7 @@ export default function DisclosurePage() {
               C. Results and academics
             </h2>
             <DocumentList documents={academicDocuments} />
-            <div className="mt-10 grid gap-10">
+            <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10">
               <Results caption="Class X board examination results" rows={classTenResults} />
               <Results caption="Class XII board examination results" rows={classTwelveResults} />
             </div>
@@ -159,7 +159,7 @@ export default function DisclosurePage() {
               E. School infrastructure
             </h2>
             <Facts caption="School infrastructure" rows={infrastructure} />
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
+            <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
               {inspectionVideos.map((video) => (
                 <ClickToLoad
                   key={video.id}

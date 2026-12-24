@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { enquiryGrades } from "@/content/academics";
 import { school, whatsappLink } from "@/content/school";
+import { arrivalRef } from "@/lib/ads";
 import { admissionYear, placeChild, schoolYearLabel, stageNames, stageOfGrade } from "@/lib/classes";
 import {
   contactMethods,
@@ -281,7 +282,8 @@ export function EnquiryForm({
     "aria-describedby": errors[name] ? `${fieldId(name)}-error` : undefined,
   });
 
-  const enquiryOf = (next: Values = values) => readEnquiry({ ...next, kind });
+  // A parent who arrived from an advertisement sends its name along (src/lib/ads.ts).
+  const enquiryOf = (next: Values = values) => readEnquiry({ ...next, kind, ref: arrivalRef() });
 
   /** Checks one field as it is edited: shown at once if it is wrong, cleared the moment it is right. */
   function recheck(name: EnquiryField, next: Values, onlyIfShown: boolean) {

@@ -384,11 +384,12 @@ export function campaignReport(campaign: Campaign, today: string): ReportLine[] 
  */
 export function sampleCampaign(today: string): Campaign {
   const campaign = emptyCampaign();
-  const nextSaturday = (() => {
-    let candidate = addDays(today, 9);
+  /** The first Saturday at least this many days off: the office is open, and families are free. */
+  const saturdayFrom = (days: number) => {
+    let candidate = addDays(today, days);
     while (at(candidate).getUTCDay() !== 6) candidate = addDays(candidate, 1);
     return candidate;
-  })();
+  };
   const seats: Array<[string, SeatState, number | null]> = [
     ["Pre KG", "open", 18],
     ["LKG", "few", 6],
@@ -404,9 +405,9 @@ export function sampleCampaign(today: string): Campaign {
   return {
     ...campaign,
     notice: "Entrance assessment for Grades 2 to 9 is held every Saturday at 10 am.",
-    lastDate: addDays(today, 37),
+    lastDate: saturdayFrom(35),
     seatsOn: today,
-    offer: { title: "Registration fee waived", detail: "For families who register before the date below.", until: addDays(today, 16) },
-    openDay: { title: "Campus open day", date: nextSaturday, time: "10 am to 1 pm", detail: "Classrooms, laboratories and the ground are open, and teachers from each stage are there to answer questions." },
+    offer: { title: "Registration fee waived", detail: "For families who register before the date below.", until: saturdayFrom(14) },
+    openDay: { title: "Campus open day", date: saturdayFrom(8), time: "10 am to 1 pm", detail: "Classrooms, laboratories and the ground are open, and teachers from each stage are there to answer questions." },
   };
 }

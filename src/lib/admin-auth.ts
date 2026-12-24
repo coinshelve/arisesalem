@@ -85,7 +85,7 @@ export async function signIn(attempt: string): Promise<SignInResult> {
   (await cookies()).set(COOKIE, `${expires}.${signature(expires)}`, {
     httpOnly: true,
     // Secure wherever the site is served over HTTPS; a developer's http://localhost still works.
-    secure: requestHeaders.get("x-forwarded-proto") === "https",
+    secure: requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https",
     sameSite: "strict",
     path: "/admin",
     maxAge: SESSION_HOURS * 60 * 60,
