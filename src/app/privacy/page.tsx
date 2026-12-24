@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { school } from "@/content/school";
+import { canDeliver } from "@/lib/deliver";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -9,7 +10,7 @@ export const metadata = pageMetadata({
   path: "/privacy",
 });
 
-const canSend = Boolean(process.env.ENQUIRY_WEBHOOK_URL);
+const canSend = canDeliver();
 
 export default function PrivacyPage() {
   return (

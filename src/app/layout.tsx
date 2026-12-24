@@ -3,6 +3,7 @@ import { Source_Sans_3 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { Arrival } from "@/components/Arrival";
 import { EnquiryDialog } from "@/components/EnquiryDialog";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -10,6 +11,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { MobileDock } from "@/components/MobileDock";
 import { PageEnter } from "@/components/PageEnter";
 import { school } from "@/content/school";
+import { canDeliver } from "@/lib/deliver";
 import { socialImage } from "@/lib/media";
 import { motionScript } from "@/lib/motion";
 import { assetUrl, schoolId, siteUrl, websiteId } from "@/lib/seo";
@@ -123,7 +125,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <PageEnter />
-        <EnquiryDialog canSend={Boolean(process.env.ENQUIRY_WEBHOOK_URL)} />
+        <EnquiryDialog canSend={canDeliver()} />
+        <Arrival />
         <Footer />
         <MobileDock />
         <JsonLd data={organisation} />

@@ -2,6 +2,7 @@ import { AdmissionsContacts } from "@/components/AdmissionsContacts";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { Photo } from "@/components/Photo";
+import { canDeliver } from "@/lib/deliver";
 import { picture } from "@/lib/media";
 import { pageMetadata } from "@/lib/seo";
 
@@ -30,7 +31,7 @@ export default function EnquiryPage() {
           <h1 className="title-1">Admission enquiry</h1>
           <p className="lead mt-4">Say which grade you are asking about and how the school can reach you.</p>
           <div className="mt-10">
-            <EnquiryForm kind="enquiry" canSend={Boolean(process.env.ENQUIRY_WEBHOOK_URL)} />
+            <EnquiryForm kind="enquiry" canSend={canDeliver()} />
           </div>
         </div>
         <aside aria-labelledby="direct-title">

@@ -2,6 +2,7 @@ import { AdmissionsContacts } from "@/components/AdmissionsContacts";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { Photo } from "@/components/Photo";
+import { canDeliver } from "@/lib/deliver";
 import { picture } from "@/lib/media";
 import { pageMetadata } from "@/lib/seo";
 
@@ -32,7 +33,7 @@ export default function VisitPage() {
             Visits are from Monday to Saturday, and each is confirmed once the office has replied to you.
           </p>
           <div className="mt-10">
-            <EnquiryForm kind="visit" canSend={Boolean(process.env.ENQUIRY_WEBHOOK_URL)} />
+            <EnquiryForm kind="visit" canSend={canDeliver()} />
           </div>
         </div>
         <aside aria-labelledby="direct-title">

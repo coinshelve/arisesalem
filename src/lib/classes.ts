@@ -57,6 +57,19 @@ export function admissionYear(today: string) {
 /** 2027 gives "2027–28". */
 export const schoolYearLabel = (start: number) => `${start}–${String(start + 1).slice(2)}`;
 
+/** Registration runs from November until school starts in June: the months in which families are choosing. */
+export function inAdmissionSeason(today: string) {
+  const month = Number(today.split("-")[1]);
+  return month >= 11 || month <= 5;
+}
+
+/**
+ * What the year being admitted to is called on the page: "June 2027" while registration for it
+ * is running, "2027–28" once that school year has begun. The space in "June 2027" does not break.
+ */
+export const seasonName = (today: string, start: number) =>
+  inAdmissionSeason(today) ? `June\u00a0${start}` : schoolYearLabel(start);
+
 /** Age in whole years on 31 May of the year the child starts. 31 May ends its month, so only the month of birth matters. */
 function ageOn31May(birthYear: number, birthMonth: number, start: number) {
   return start - birthYear - (birthMonth >= 6 ? 1 : 0);

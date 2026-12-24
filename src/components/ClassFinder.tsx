@@ -23,7 +23,7 @@ function noteFor(grade: string) {
   return "Registration opens in the fourth week of November. A place depends on the entrance test and on a seat being free, and a transfer certificate from the previous school is needed.";
 }
 
-function Answer({ placement, start }: { placement: Placement | null; start: number }) {
+function Answer({ placement, start, seats }: { placement: Placement | null; start: number; seats?: string }) {
   if (!placement) {
     return (
       <p className="finder-rule">
@@ -69,6 +69,7 @@ function Answer({ placement, start }: { placement: Placement | null; start: numb
           ? `Pre KG takes children who are three by 31 May, and your child turns three on ${turnsThree}. That makes June ${placement.start} the first start, in the ${schoolYearLabel(placement.start)} school year.`
           : `In the ${schoolYearLabel(placement.start)} school year.`}
       </p>
+      {seats && <p className="finder-seats">{seats}</p>}
       <p className="finder-note">{noteFor(placement.grade)}</p>
       <p className="mt-5">
         <Link href={enquire} className="link-arrow">
@@ -91,8 +92,18 @@ const monthOf = (year: number, month: number) => monthYear.format(new Date(Date.
  * The school year is not fixed: it is worked out from today's date in India once the page runs
  * (the new year starts in November), and a parent can choose a later year. `startYear` is only the
  * year the page was built in, shown until then.
+ *
+ * `seats`, on the Admissions page, is what the admissions office last counted for each class
+ * (src/lib/campaign.ts). The answer then says how the child's class stands, for the coming year only.
  */
-export function ClassFinder({ startYear }: { startYear: number }) {
+export function ClassFinder({
+  startYear,
+  seats,
+}: {
+  startYear: number;
+  /** A sentence for each class the office has counted, such as "6 seats left, as counted on 24 December 2026." */
+  seats?: Record<string, string>;
+}) {
   const hydrated = useHydrated();
   const id = useId();
   const today = hydrated ? todayInIndia() : "";
@@ -164,7 +175,11 @@ export function ClassFinder({ startYear }: { startYear: number }) {
       </div>
 
       <div className="finder-answer" aria-live="polite">
-        <Answer placement={placement} start={start} />
+        <Answer
+          placement={placement}
+          start={start}
+          seats={placement?.state === "class" && start === current ? seats?.[placement.grade] : undefined}
+        />
       </div>
 
       <div className="finder-ladder">

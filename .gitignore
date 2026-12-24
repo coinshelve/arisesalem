@@ -24,5 +24,8 @@ Thumbs.db
 # test output
 /test-output/
 
+# the admissions campaign as saved on this machine (on Vercel it lives in a Blob store)
+/.data/
+
 # local tooling
 .claude/

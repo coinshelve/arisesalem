@@ -3,6 +3,7 @@
 # local tool settings and environment files. The docs are not needed to build the site.
 /source-media
 /test-output
+/.data
 /.claude
 /docs
 .env

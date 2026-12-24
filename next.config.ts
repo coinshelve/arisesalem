@@ -45,6 +45,14 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
+        // The admin panel is for the school office: never indexed, never stored by a browser or a proxy.
+        source: "/admin",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
         // Keep *.vercel.app copies out of search results so they never compete with the school domain.
         source: "/:path*",
         has: [{ type: "host", value: "(?<subdomain>.+)\\.vercel\\.app" }],

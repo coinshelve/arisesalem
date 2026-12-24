@@ -1,14 +1,14 @@
 /**
- * Integration boundary for admission enquiries and visit requests.
+ * Integration boundary for admission enquiries, visit requests and call-back requests.
  *
- * The website has no database. A checked enquiry is passed to the address in
- * ENQUIRY_WEBHOOK_URL (a CRM, an automation tool or a mail relay). The visitor
- * is told it was received only when that address answers with a 2xx status.
- * Without the variable the forms never call this route; see README, "Enquiries".
+ * The website keeps no copy. A checked request is passed on by email, to a webhook, or both
+ * (src/lib/deliver.ts). The visitor is told it was received only when one of them accepted it.
+ * With neither set the forms never call this route; see README, "Enquiries".
  *
- * Nothing about the enquiry is written to logs.
+ * Nothing about the request is written to logs.
  */
 import { NextResponse } from "next/server";
+import { canDeliver, deliver } from "@/lib/deliver";
 import { readEnquiry, todayInIndia, validateEnquiry } from "@/lib/enquiry";
 
 const WINDOW_MS = 10 * 60 * 1000;
@@ -70,27 +70,9 @@ export async function POST(request: Request) {
   const errors = validateEnquiry(enquiry, todayInIndia());
   if (Object.keys(errors).length > 0) return reply(422, "invalid", { errors });
 
-  const webhook = process.env.ENQUIRY_WEBHOOK_URL;
-  if (!webhook) return reply(503, "not-configured");
+  if (!canDeliver()) return reply(503, "not-configured");
 
-  try {
-    const response = await fetch(webhook, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(process.env.ENQUIRY_WEBHOOK_SECRET && { "X-Enquiry-Secret": process.env.ENQUIRY_WEBHOOK_SECRET }),
-      },
-      body: JSON.stringify({ ...enquiry, source: "arisesalem website", submittedAt: new Date().toISOString() }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) {
-      console.error(`Enquiry webhook answered ${response.status}`);
-      return reply(502, "failed");
-    }
-  } catch (error) {
-    console.error(`Enquiry webhook could not be reached: ${error instanceof Error ? error.name : "unknown error"}`);
-    return reply(502, "failed");
-  }
+  if (!(await deliver(enquiry))) return reply(502, "failed");
 
   return reply(200, "received");
 }

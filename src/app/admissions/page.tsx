@@ -1,68 +1,60 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { AdmissionsHero } from "@/components/admissions/AdmissionsHero";
+import { CallBackForm } from "@/components/admissions/CallBackForm";
+import { CampaignBoard } from "@/components/admissions/CampaignBoard";
 import { ClassFinder } from "@/components/ClassFinder";
 import { DayBar } from "@/components/DayBar";
 import { DocumentChecklist } from "@/components/DocumentChecklist";
 import { DocumentList } from "@/components/DocumentList";
 import { Photo } from "@/components/Photo";
-import { VisitBand } from "@/components/VisitBand";
+import { WhatsAppLink, WhatsAppMark } from "@/components/WhatsAppLink";
 import { Words } from "@/components/Words";
 import {
   admissionDocuments,
   admissionSteps,
+  admissionsPhotos,
   ageRules,
   feePayment,
   firstDay,
   handbookNote,
   principalAppointments,
+  weekAtArise,
 } from "@/content/admissions";
-import { academicDocuments } from "@/content/disclosure";
-import { addressOneLine, school, whatsappLink } from "@/content/school";
+import { academicDocuments, classTenResults, classTwelveResults } from "@/content/disclosure";
+import { addressOneLine, school } from "@/content/school";
 import { dispersal } from "@/content/schoolDay";
-import { admissionYear } from "@/lib/classes";
+import { campaignView, plainDay, seatText } from "@/lib/campaign";
+import { loadCampaign } from "@/lib/campaign-store";
+import { admissionYear, schoolYearLabel } from "@/lib/classes";
+import { canDeliver } from "@/lib/deliver";
 import { todayInIndia } from "@/lib/enquiry";
 import { external } from "@/lib/links";
 import { picture } from "@/lib/media";
+import { admissionMessage } from "@/lib/messages";
 import { reveal } from "@/lib/motion";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({
-  title: "Admissions: How to Apply, Ages and Fees",
-  description:
-    "How to apply to ARISE International School of Excellence, Salem: admission steps, age of entry, documents, fee payment, school hours and parents' questions.",
-  path: "/admissions",
-  social: "admissions",
-});
+/**
+ * Rebuilt every hour, so the dates count down and anything whose day has passed comes off the
+ * page without anyone deploying. A save in the admin panel rebuilds it at once.
+ */
+export const revalidate = 3600;
+
+export function generateMetadata(): Metadata {
+  const year = schoolYearLabel(admissionYear(todayInIndia()));
+  return pageMetadata({
+    title: `Admissions ${year}: How to Apply, Ages and Fees`,
+    description: `Admissions for ${year} at ARISE International School of Excellence, Salem: seats and dates, age of entry, admission steps, documents, fees and school hours.`,
+    path: "/admissions",
+    social: "admissions",
+  });
+}
 
 const feeStructure = academicDocuments.filter((doc) => doc.ref === "C1");
-
-/** What a parent can do at each step, shown under the step itself. */
-const stepActions: Record<string, ReactNode> = {
-  Enquire: (
-    <>
-      <Link href="/admissions/enquiry" className="link-arrow">
-        Send an enquiry
-      </Link>
-      <a href={school.enquiries.phoneHref} className="link-arrow">
-        Call {school.enquiries.phoneDisplay}
-      </a>
-      <a href={whatsappLink()} className="link-arrow" {...external}>
-        WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-      </a>
-    </>
-  ),
-  "Visit the campus": (
-    <Link href="/admissions/schedule-visit" className="link-arrow">
-      Schedule a visit
-    </Link>
-  ),
-  Documents: (
-    <a href="#documents" className="link-arrow">
-      Tick off the documents
-    </a>
-  ),
-};
+const [latestTen] = classTenResults;
+const [latestTwelve] = classTwelveResults;
 
 const dayKey = [
   { kind: "assembly", label: "Arrival and assembly" },
@@ -72,41 +64,149 @@ const dayKey = [
   { kind: "evening", label: "Senior secondary special classes" },
 ];
 
-export default function AdmissionsPage() {
+export default async function AdmissionsPage() {
+  const today = todayInIndia();
+  const start = admissionYear(today);
+  const { campaign, sample } = await loadCampaign();
+  const view = campaignView(campaign, today);
+  const message = admissionMessage(start);
+
+  /** How each counted class stands, for the class finder's answer. */
+  const seatsByClass = view.seats
+    ? Object.fromEntries(view.seats.classes.map((line) => [line.name, `${seatText(line)}, as counted on ${plainDay(view.seats!.on)}.`]))
+    : undefined;
+
+  /** What a parent can do at each step, shown under the step itself. */
+  const stepActions: Record<string, ReactNode> = {
+    Enquire: (
+      <>
+        <WhatsAppLink className="link-arrow" message={message} place="steps">
+          WhatsApp the admissions office
+        </WhatsAppLink>
+        <a href="#call-back" className="link-arrow">
+          Request a call back
+        </a>
+        <a href={school.enquiries.phoneHref} className="link-arrow">
+          Call {school.enquiries.phoneDisplay}
+        </a>
+      </>
+    ),
+    "Visit the campus": (
+      <Link href="/admissions/schedule-visit" className="link-arrow">
+        Schedule a visit
+      </Link>
+    ),
+    Documents: (
+      <a href="#documents" className="link-arrow">
+        Tick off the documents
+      </a>
+    ),
+  };
+
   return (
     <>
-      <div className="wrap pt-6">
-        <Breadcrumbs trail={[{ name: "Admissions", path: "/admissions" }]} />
-      </div>
+      <AdmissionsHero view={view} today={today} start={start} sample={sample} />
 
-      {/* Calm: words first, one photograph, no competing calls. */}
-      <header className="wrap open-side section-tight">
-        <div className="open-lead">
-          <h1 className="title-1" {...reveal("words")}>
-            <Words text="Admissions" />
-          </h1>
-          <p className="lead">
-            Places from Pre KG to Grade 12. Work out your child&apos;s class, follow the steps from enquiry to the first
-            day, and tick off the documents as you gather them.
-          </p>
-          <div className="actions mt-2">
-            <Link href="/admissions/enquiry" className="btn btn-primary">
-              Send an enquiry
-            </Link>
-            <Link href="/admissions/schedule-visit" className="btn btn-line">
-              Schedule a visit
-            </Link>
+      <CampaignBoard view={view} today={today} start={start} />
+
+      <section className="section on-mist callback" id="call-back" aria-labelledby="callback-title">
+        <div className="wrap callback-layout">
+          <div className="callback-intro">
+            <h2 id="callback-title" className="title-1" {...reveal("words")}>
+              <Words text="A call from the admissions office" />
+            </h2>
+            <p className="lead mt-5">
+              Leave a name and a number. The office rings you about your child&apos;s class, the fees and a time to visit.
+            </p>
+            <dl className="callback-facts">
+              <div>
+                <dt>Calls are made</dt>
+                <dd>
+                  {school.officeHours.days}, {school.officeHours.time}
+                </dd>
+              </div>
+              <div>
+                <dt>Sooner</dt>
+                <dd>
+                  <WhatsAppLink className="text-link" message={message} place="call-back">
+                    WhatsApp {school.enquiries.phoneDisplay}
+                  </WhatsAppLink>{" "}
+                  or call{" "}
+                  <a href={school.enquiries.phoneHref} className="text-link">
+                    the same number
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className="callback-card">
+            <CallBackForm canSend={canDeliver()} />
           </div>
         </div>
-        <Photo image={picture("early-years-teacher-and-children")} sizes="(min-width: 64rem) 55vw, 100vw" className="ratio-3x2" priority />
-      </header>
+      </section>
 
-      <section className="section-tight on-white" aria-labelledby="class-title" id="find-class">
+      <section className="section on-white week" aria-labelledby="week-title">
+        <div className="wrap">
+          <div className="head-split">
+            <h2 id="week-title" className="title-1" {...reveal("words")}>
+              <Words text="Studies, Skills and Sports in every week" />
+            </h2>
+            <p className="lead" {...reveal("rise")}>
+              What a place at ARISE gives a child, from the Children&apos;s Hut to the board years.
+            </p>
+          </div>
+          <ul className="week-cards">
+            {weekAtArise.map((part) => (
+              <li key={part.name} className="week-card">
+                <Photo image={picture(part.photo)} sizes="(min-width: 52rem) 30vw, 100vw" className="ratio-4x3" />
+                <h3 className="title-3 mt-5">{part.name}</h3>
+                <p className="mt-2">{part.text}</p>
+                <p className="mt-3">
+                  <Link href={part.href} className="link-arrow">
+                    {part.link}
+                  </Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <dl className="facts">
+            <div>
+              <dt>{school.board} affiliation</dt>
+              <dd>No. {school.affiliationNumber}, to senior secondary level until 31 March 2029</dd>
+            </div>
+            <div>
+              <dt>Class 10 board result, {latestTen.year}</dt>
+              <dd>
+                {latestTen.passed} of {latestTen.registered} passed
+              </dd>
+            </div>
+            {latestTwelve.passed !== null && (
+              <div>
+                <dt>Class 12 board result, {latestTwelve.year}</dt>
+                <dd>
+                  {latestTwelve.passed} of {latestTwelve.registered} passed
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Campus</dt>
+              <dd>28 classrooms with smart boards and 6 laboratories</dd>
+            </div>
+          </dl>
+          <p className="mt-6">
+            <Link href="/resources/mandatory-public-disclosure" className="link-arrow">
+              As filed in the mandatory public disclosure
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="section on-mist" aria-labelledby="class-title" id="find-class">
         <div className="wrap">
           <h2 id="class-title" className="sr-only">
             Which class
           </h2>
-          <ClassFinder startYear={admissionYear(todayInIndia())} />
+          <ClassFinder startYear={start} seats={seatsByClass} />
           <dl className="age-rules">
             {ageRules.map((rule) => (
               <div key={rule.grade}>
@@ -118,7 +218,7 @@ export default function AdmissionsPage() {
         </div>
       </section>
 
-      <section className="section on-mist" aria-labelledby="steps-title">
+      <section className="section on-white" aria-labelledby="steps-title">
         <div className="wrap steps-layout">
           <div className="steps-intro">
             <h2 id="steps-title" className="title-1" {...reveal("words")}>
@@ -127,33 +227,31 @@ export default function AdmissionsPage() {
             <p className="lead mt-5">Six steps, from the first question to the first morning at school.</p>
           </div>
           <ol className="steps" {...reveal("stagger")}>
-            {[...admissionSteps, { title: firstDay.title, text: firstDay.short, short: firstDay.short }].map(
-              (step, index) => (
-                <li key={step.title} className="step" style={{ "--i": index } as CSSProperties}>
-                  <span className="step-number" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <h3 className="step-title">{step.title}</h3>
-                  <p className="step-text">{step.text}</p>
-                  {step.title === "Visit the campus" && (
-                    <dl className="appointments" aria-label="Days to meet the principal">
-                      {principalAppointments.map((slot) => (
-                        <div key={slot.day}>
-                          <dt>{slot.day}</dt>
-                          <dd>{slot.classes}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  {stepActions[step.title] && <p className="step-actions">{stepActions[step.title]}</p>}
-                </li>
-              ),
-            )}
+            {[...admissionSteps, { title: firstDay.title, text: firstDay.short, short: firstDay.short }].map((step, index) => (
+              <li key={step.title} className="step" style={{ "--i": index } as CSSProperties}>
+                <span className="step-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3 className="step-title">{step.title}</h3>
+                <p className="step-text">{step.text}</p>
+                {step.title === "Visit the campus" && (
+                  <dl className="appointments" aria-label="Days to meet the principal">
+                    {principalAppointments.map((slot) => (
+                      <div key={slot.day}>
+                        <dt>{slot.day}</dt>
+                        <dd>{slot.classes}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {stepActions[step.title] && <p className="step-actions">{stepActions[step.title]}</p>}
+              </li>
+            ))}
           </ol>
         </div>
       </section>
 
-      <section className="section on-white" id="documents" aria-labelledby="documents-title">
+      <section className="section on-mist" id="documents" aria-labelledby="documents-title">
         <div className="wrap head-split items-start">
           <div>
             <h2 id="documents-title" className="title-1" {...reveal("words")}>
@@ -167,7 +265,7 @@ export default function AdmissionsPage() {
         </div>
       </section>
 
-      <section className="section on-mist" aria-labelledby="fees-title">
+      <section className="section on-white" aria-labelledby="fees-title">
         <div className="wrap columns">
           <h2 id="fees-title" className="title-2">
             Fees
@@ -254,17 +352,17 @@ export default function AdmissionsPage() {
             <div>
               <h3 className="title-3">How do I enquire?</h3>
               <p className="mt-2">
-                Use the{" "}
-                <Link href="/admissions/enquiry" className="text-link">
-                  enquiry form
-                </Link>
-                , call{" "}
+                Message the admissions office on{" "}
+                <WhatsAppLink className="text-link" message={message} place="questions">
+                  WhatsApp
+                </WhatsAppLink>
+                ,{" "}
+                <a href="#call-back" className="text-link">
+                  ask for a call back
+                </a>
+                , or call{" "}
                 <a href={school.enquiries.phoneHref} className="text-link">
                   {school.enquiries.phoneDisplay}
-                </a>
-                , or message the same number on{" "}
-                <a href={whatsappLink()} className="text-link" {...external}>
-                  WhatsApp<span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 .
               </p>
@@ -290,10 +388,32 @@ export default function AdmissionsPage() {
         </div>
       </section>
 
-      <VisitBand
-        photo="sports-torch-handover"
-        secondary={{ href: "/admissions/enquiry", label: "Send an enquiry" }}
-      />
+      <section className="visit on-dark" aria-labelledby="close-title" data-place="closing">
+        <Photo image={picture(admissionsPhotos.closing)} sizes="(min-width: 64rem) 58vw, 100vw" />
+        <div className="visit-panel on-dark">
+          <h2 id="close-title" className="title-2">
+            It starts with one message
+          </h2>
+          <p className="lead mt-4">
+            Say which class you are asking about. The admissions office answers about seats and fees, and arranges a time
+            to see the school.
+          </p>
+          <div className="actions adm-actions mt-7">
+            <WhatsAppLink className="btn btn-primary" message={message} place="closing">
+              <WhatsAppMark />
+              WhatsApp the admissions office
+            </WhatsAppLink>
+            <a href="#call-back" className="btn btn-line">
+              Request a call back
+            </a>
+          </div>
+          <p className="mt-6">
+            <Link href="/admissions/schedule-visit" className="link-arrow">
+              Schedule a campus visit
+            </Link>
+          </p>
+        </div>
+      </section>
     </>
   );
 }
