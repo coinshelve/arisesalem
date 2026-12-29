@@ -3,6 +3,7 @@ import { AdmissionsBanner, AdmissionStats } from "@/components/admissions/Admiss
 import { TimeLeaf } from "@/components/admissions/TimeLeaf";
 import type { CampaignView } from "@/lib/campaign";
 import { admissionMessage } from "@/lib/messages";
+import type { Figure } from "@/lib/settings";
 
 /**
  * The opening of the Admissions page, and the page advertisements lead to: the banner, two
@@ -14,6 +15,7 @@ export function AdmissionsHero({
   today,
   start,
   sample,
+  figures,
 }: {
   view: CampaignView;
   /** Today's date in India when the page was built */
@@ -21,6 +23,8 @@ export function AdmissionsHero({
   /** The June the school year being admitted to starts in */
   start: number;
   sample: boolean;
+  /** The two figures under the banner, as the school has set them */
+  figures: [Figure, Figure];
 }) {
   return (
     <section className="adm-hero on-dark" aria-labelledby="admissions-title" data-place="opening">
@@ -31,7 +35,7 @@ export function AdmissionsHero({
             Example dates and seats, shown on this preview copy only. The school sets the real ones in the admin panel.
           </p>
         )}
-        <AdmissionStats priority />
+        <AdmissionStats figures={figures} priority />
         {view.deadline && <TimeLeaf date={view.deadline.date} label={view.deadline.label} today={today} />}
         <AdmissionDoors message={admissionMessage(start)} place="opening" />
         {view.notice && <p className="adm-notice">{view.notice}</p>}

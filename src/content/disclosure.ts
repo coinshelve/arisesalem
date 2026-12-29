@@ -18,18 +18,23 @@ export type DisclosureDocument = {
 
 const previousSite = "https://arisesalem.com";
 
-export const generalInformation: Array<[string, string]> = [
-  ["Name of the school", "ARISE INTERNATIONAL SCHOOL OF EXCELLENCE"],
-  ["Affiliation number", "1931587"],
-  ["School code", "Not stated"],
-  [
-    "Complete address with PIN code",
-    "ARISE INTERNATIONAL SCHOOL OF EXCELLENCE, PERUMAL MALAI ADIVARAM ROAD, KURANGU CHAVADI, SALEM 636 004, TAMIL NADU",
-  ],
-  ["Principal name", "Mrs. Subhadra. K"],
-  ["Principal qualification", "M.Sc., B.Ed., M.A., IDGC, DSE, PGDSE, DLD"],
-  ["School email ID", "office@arisesalem.com"],
-  ["Contact details (landline or mobile)", "91500 97985 / 91500 97989 / 91500 97990"],
+/**
+ * Part A as the CBSE asks for it. The Principal, the email address and the numbers are changed in
+ * the admin panel (The school), so they are passed in rather than written here a second time.
+ */
+export const generalInformation = ({ principal, email, phones }: { principal: { name: string; qualifications: string }; email: string; phones: string[] }) => [
+  { label: "Name of the school", value: "ARISE INTERNATIONAL SCHOOL OF EXCELLENCE", size: "wide" },
+  { label: "Affiliation number", value: "1931587" },
+  {
+    label: "Complete address with PIN code",
+    value: "ARISE INTERNATIONAL SCHOOL OF EXCELLENCE, PERUMAL MALAI ADIVARAM ROAD, KURANGU CHAVADI, SALEM 636 004, TAMIL NADU",
+    size: "wide",
+  },
+  { label: "School code", value: "Not stated" },
+  { label: "Principal name", value: principal.name },
+  { label: "Principal qualification", value: principal.qualifications, size: "wide" },
+  { label: "School email ID", value: email },
+  { label: "Contact details (landline or mobile)", value: phones.join(" / "), size: "wide" },
 ];
 
 export const documents: DisclosureDocument[] = [
@@ -88,17 +93,17 @@ export type BoardResult = {
   year: string;
   registered: number | null;
   passed: number | null;
-  passPercent: string | null;
 };
 
+/** The results as first filed. Later years are added in the admin panel (The school, Board results). */
 export const classTenResults: BoardResult[] = [
-  { year: "March 2026", registered: 36, passed: 36, passPercent: "100%" },
-  { year: "March 2025", registered: 32, passed: 32, passPercent: "100%" },
+  { year: "March 2026", registered: 36, passed: 36 },
+  { year: "March 2025", registered: 32, passed: 32 },
 ];
 
 export const classTwelveResults: BoardResult[] = [
-  { year: "March 2026", registered: 21, passed: 19, passPercent: "90%" },
-  { year: "March 2025", registered: null, passed: null, passPercent: null },
+  { year: "March 2026", registered: 21, passed: 19 },
+  { year: "March 2025", registered: null, passed: null },
 ];
 
 export const infrastructure: Array<[string, string]> = [
@@ -110,9 +115,10 @@ export const infrastructure: Array<[string, string]> = [
   ["Boys' toilets", "20"],
 ];
 
+/** poster: the photograph on show until the film is played (src/content/photos.json) */
 export const inspectionVideos = [
-  { id: "5UrAKT2usRk", title: "School infrastructure, inspection video" },
-  { id: "2Ts7mgio_z8", title: "Complete inspection video (35 minutes)" },
+  { id: "5UrAKT2usRk", title: "School infrastructure", poster: "campus-science-laboratory" },
+  { id: "2Ts7mgio_z8", title: "The complete inspection, 35 minutes", poster: "courtyard-exercise-class" },
 ];
 
 export const encodeFile = (path: string) => encodeURI(path).replace(/,/g, "%2C");

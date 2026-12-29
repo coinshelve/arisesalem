@@ -1,36 +1,36 @@
 import Link from "next/link";
-import { portalNav, primaryNav, schoolLifeNav } from "@/content/navigation";
+import { primaryNav, returningNav, schoolLifeNav } from "@/content/navigation";
 import { school } from "@/content/school";
 import { Logo } from "@/components/Logo";
 import { MobileMenu } from "@/components/MobileMenu";
 import { NavLinks } from "@/components/NavLinks";
-import { SiteLink } from "@/components/SiteLink";
 import { SocialLinks } from "@/components/SocialLinks";
+import type { Reach } from "@/lib/settings";
 
 /**
  * Laid out as on the school's previous website, which parents know: a yellow strip with the CBSE
- * number, the school's profiles and the logins, then the logo and the menu. Admissions is the one
- * addition, as a button.
+ * number and the school's profiles, then the logo and the menu. The strip also has the phone
+ * number and what families come back for. Admissions is a button.
  */
-export function Header() {
+export function Header({ reach }: { reach: Reach }) {
   return (
     <>
-      <nav aria-label="Quick links" className="utility">
+      <nav aria-label="Quick links" className="utility" data-place="top">
         <div className="wrap utility-row">
-          <p>CBSE Affiliation No: {school.affiliationNumber}</p>
-          <div className="utility-end">
-            <SocialLinks className="utility-social" />
-            <ul className="utility-links">
-              {portalNav.map((item) => (
-                <li key={item.label}>
-                  <SiteLink href={item.href}>{item.label}</SiteLink>
-                </li>
-              ))}
-            </ul>
-            <Link href="/resources#portals" className="utility-login">
-              Login
-            </Link>
-          </div>
+          <p>
+            CBSE <span className="utility-long">Affiliation </span>No: {school.affiliationNumber}
+          </p>
+          <ul className="utility-links">
+            {returningNav.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href}>{item.label}</Link>
+              </li>
+            ))}
+          </ul>
+          <a href={reach.phone.href} className="utility-phone">
+            Call {reach.phone.display}
+          </a>
+          <SocialLinks className="utility-social" />
         </div>
       </nav>
       <header className="masthead">
@@ -41,15 +41,11 @@ export function Header() {
           <nav aria-label="Main" className="masthead-nav">
             <NavLinks items={primaryNav} />
           </nav>
-          <Link href="/admissions" className="btn btn-primary masthead-action">
+          <Link href="/admissions" className="btn btn-blue masthead-action">
             Admissions
           </Link>
           <div className="wide:hidden">
-            <MobileMenu
-              items={primaryNav}
-              secondary={[...schoolLifeNav, { href: "/resources", label: "Resources for parents" }, ...portalNav]}
-              phone={{ display: school.enquiries.phoneDisplay, href: school.enquiries.phoneHref }}
-            />
+            <MobileMenu items={primaryNav} secondary={schoolLifeNav} />
           </div>
         </div>
       </header>

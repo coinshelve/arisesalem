@@ -1,19 +1,20 @@
 /**
- * Integration boundary for admission enquiries and visit requests.
+ * Takes admission enquiries and visit requests from the form.
  *
- * The website keeps no copy. A checked request is passed on by email, to a webhook, or both
- * (src/lib/deliver.ts). The visitor is told it was received only when one of them accepted it.
- * With neither set the forms never call this route; see README, "Enquiries".
+ * A checked request goes into the admin panel's enquiry book and on to the school's inbox,
+ * WhatsApp and webhook, whichever are set up (src/lib/deliver.ts). The visitor is told it was
+ * received only when it has reached the school. With nowhere to send it the form never calls
+ * this route; see README, "Enquiries".
  *
  * Nothing about the request is written to logs.
  */
 import { NextResponse } from "next/server";
 import { canDeliver, deliver } from "@/lib/deliver";
-import { minFillMs, readEnquiry, todayInIndia, validateEnquiry } from "@/lib/enquiry";
+import { minFillMs, readEnquiry, validateEnquiry } from "@/lib/enquiry";
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
-const MAX_BODY_BYTES = 8000;
+const MAX_BODY_BYTES = 4000;
 
 /**
  * Held in memory, so each server instance counts separately. This slows down simple
@@ -63,10 +64,10 @@ export async function POST(request: Request) {
 
   // Two quiet checks for automated submissions: a field people cannot see, and speed.
   // A rejection is reported as a failure, never as a success, in case a person trips them.
-  if (body?.extra_field || !(Number(body?.elapsed) >= minFillMs)) return reply(400, "rejected");
-
   const enquiry = readEnquiry(body);
-  const errors = validateEnquiry(enquiry, todayInIndia());
+  if (body?.extra_field || !(Number(body?.elapsed) >= minFillMs[enquiry.via])) return reply(400, "rejected");
+
+  const errors = validateEnquiry(enquiry);
   if (Object.keys(errors).length > 0) return reply(422, "invalid", { errors });
 
   if (!canDeliver()) return reply(503, "not-configured");

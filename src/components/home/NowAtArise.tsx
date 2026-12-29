@@ -1,17 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { DayBar } from "@/components/DayBar";
+import { useSchool } from "@/components/SchoolProvider";
 import { bellSchedule, clockLabel, dayPosition, minutesOf } from "@/content/schoolDay";
-import { school } from "@/content/school";
-
-/* The clock is read once a minute. Before JavaScript runs, the panel shows the usual hours. */
-const subscribe = (callback: () => void) => {
-  const timer = window.setInterval(callback, 15000);
-  return () => window.clearInterval(timer);
-};
-const currentMinute = () => Math.floor(Date.now() / 60000);
-const noMinute = () => null;
+import { indiaClock, officeState } from "@/lib/office";
+import { useMinute } from "@/lib/useMinute";
 
 const salem = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata",
@@ -21,28 +14,28 @@ const salem = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-type Reading = { label: string; line: string; at?: number; officeOpen: boolean };
+type Reading = { label: string; line: string; at?: number };
 
-/** What the timetable says at a given minute in Salem. Holidays are not known here, so it only ever speaks of the timetable. */
-function read(stamp: number): Reading {
-  const parts = salem.formatToParts(new Date(stamp * 60000));
+/** What the timetable says at a given moment in Salem, on a day the school is open or closed. */
+function read(stamp: number, closed: readonly string[]): Reading {
+  const parts = salem.formatToParts(new Date(stamp));
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
   const weekday = part("weekday");
   const minutes = Number(part("hour")) * 60 + Number(part("minute"));
   const label = `${weekday}, ${clockLabel(minutes)} in Salem`;
   const sunday = weekday === "Sunday";
   const saturday = weekday === "Saturday";
-  const officeOpen = !sunday && minutes >= minutesOf(school.officeHours.opens) && minutes < minutesOf(school.officeHours.closes);
   const next = sunday || saturday ? "on Monday" : "tomorrow";
 
-  if (sunday) return { label, line: "No classes on Sundays. The timetable starts again on Monday at 8.40 am.", officeOpen };
-  if (minutes < minutesOf("08:40")) return { label, line: "School starts at 8.40 am, with assembly at 8.50 am.", officeOpen };
+  if (!sunday && closed.includes(indiaClock(stamp).day)) return { label, line: "The school is closed today." };
+  if (sunday) return { label, line: "No classes on Sundays. The timetable starts again on Monday at 8.40 am." };
+  if (minutes < minutesOf("08:40")) return { label, line: "School starts at 8.40 am, with assembly at 8.50 am." };
 
-  const now = { label, at: dayPosition(minutes), officeOpen };
+  const now = { label, at: dayPosition(minutes) };
   if (saturday && minutes >= minutesOf("15:15")) {
     return minutes < minutesOf("16:00")
       ? { ...now, line: "On the timetable now: Saturday's ninth period, until 4.00 pm." }
-      : { label, line: `The school day is over. It starts again ${next} at 8.40 am.`, officeOpen };
+      : { label, line: `The school day is over. It starts again ${next} at 8.40 am.` };
   }
 
   const block = bellSchedule.find((item) => minutes >= minutesOf(item.start) && minutes < minutesOf(item.end));
@@ -61,13 +54,14 @@ function read(stamp: number): Reading {
   if (minutes < minutesOf("17:10")) {
     return { ...now, line: "On the timetable now: special classes for senior secondary, until 5.10 pm." };
   }
-  return { label, line: `The school day is over. It starts again ${next} at 8.40 am.`, officeOpen };
+  return { label, line: `The school day is over. It starts again ${next} at 8.40 am.` };
 }
 
 /** A small panel that places the visitor inside the school day, at the time it is in Salem. */
 export function NowAtArise() {
-  const minute = useSyncExternalStore(subscribe, currentMinute, noMinute);
-  const reading = minute === null ? null : read(minute);
+  const minute = useMinute();
+  const { reach, closed } = useSchool();
+  const reading = minute === null ? null : read(minute, closed);
 
   return (
     <aside className="now on-dark" aria-label="The school day in Salem">
@@ -76,19 +70,9 @@ export function NowAtArise() {
         {reading ? reading.line : "Monday to Saturday, 8.40 am to 3.30 pm. Assembly at 8.50 am."}
       </p>
       <DayBar at={reading?.at} marker={reading?.at !== undefined} className="now-bar" />
-      <div className="now-foot">
-        <p>
-          {reading?.officeOpen ? (
-            <>
-              Within office hours. <a href={school.enquiries.phoneHref}>Call {school.enquiries.phoneDisplay}</a>
-            </>
-          ) : (
-            <>
-              Office hours {school.officeHours.time}, {school.officeHours.days}
-            </>
-          )}
-        </p>
-      </div>
+      <p className="now-foot">
+        {minute === null ? `Office hours ${reach.hours.time}, ${reach.hours.days}` : officeState(minute, reach.hours, closed).text}
+      </p>
     </aside>
   );
 }

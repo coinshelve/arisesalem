@@ -83,6 +83,18 @@ export const gallery: GalleryGroup[] = [
     ],
   },
   {
+    slug: "campus",
+    title: "Campus",
+    intro: "The building, classrooms and laboratories.",
+    cover: "campus-building-and-play-area",
+    albums: [
+      {
+        title: "Around the school",
+        photos: list("campus", "building-and-play-area classroom-corridor classroom science-laboratory evening-sign"),
+      },
+    ],
+  },
+  {
     slug: "science-and-computing",
     title: "Science, maths and computing",
     intro: "Physics, chemistry and biology practicals, the maths lab with the youngest classes and the computer lab.",
@@ -140,18 +152,6 @@ export const gallery: GalleryGroup[] = [
       {
         title: "Clubs and student leaders",
         photos: ["model-united-nations-delegation", "student-leaders-house-flags", "students-with-rosettes"],
-      },
-    ],
-  },
-  {
-    slug: "campus",
-    title: "Campus",
-    intro: "The building, classrooms and laboratories.",
-    cover: "campus-building-and-play-area",
-    albums: [
-      {
-        title: "Around the school",
-        photos: list("campus", "building-and-play-area classroom-corridor classroom science-laboratory evening-sign"),
       },
     ],
   },

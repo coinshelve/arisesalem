@@ -47,6 +47,18 @@ export function picture(id: string): Picture {
   };
 }
 
+/** The same, or null when there is no such photograph: for ids that come out of the store and may have gone since. */
+export const findPicture = (id: string) => (details.has(id) && entries[id] ? picture(id) : null);
+
+/** A photograph of the school's own, as the admin panel offers it for a post. */
+export type LibraryPhoto = { id: string; alt: string; src: string; color: string; focus: string };
+
+export const libraryPhotos = (): LibraryPhoto[] =>
+  catalogue.photos.flatMap(({ id }) => {
+    const found = findPicture(id);
+    return found ? [{ id, alt: found.alt, src: found.src, color: found.color, focus: found.focus }] : [];
+  });
+
 export type SocialKey = keyof typeof manifest.social;
 
 export const socialImage = (key: SocialKey) => manifest.social[key];

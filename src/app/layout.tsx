@@ -2,19 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Source_Sans_3 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import "./globals.css";
-import { Arrival } from "@/components/Arrival";
-import { EnquiryDialog } from "@/components/EnquiryDialog";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-import { JsonLd } from "@/components/JsonLd";
-import { MobileDock } from "@/components/MobileDock";
-import { PageEnter } from "@/components/PageEnter";
 import { school } from "@/content/school";
-import { canDeliver } from "@/lib/deliver";
-import { socialImage } from "@/lib/media";
 import { motionScript } from "@/lib/motion";
-import { assetUrl, schoolId, siteUrl, websiteId } from "@/lib/seo";
+import { liveUrl } from "@/lib/seo";
 
 // Literata as two fixed optical sizes (see fonts/README.md). The variable optical-size axis made the
 // browser build a font instance for every heading size, which doubled the first layout on phones.
@@ -44,7 +34,7 @@ const loadFont = (font: string) => `f.load(${JSON.stringify(font)}).catch(n);`;
 const fontScript = `try{var f=document.fonts,n=function(){};${loadFont(`1em ${literata.style.fontFamily}`)}${loadFont(`1em ${sourceSans.style.fontFamily}`)}if(matchMedia("(min-width: 37.5rem)").matches){${loadFont(`500 1em ${literataDisplay.style.fontFamily}`)}}}catch(e){}`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(assetUrl),
+  metadataBase: new URL(liveUrl),
   title: { default: `${school.name}, ${school.city}`, template: "%s | ARISE Salem" },
   applicationName: "ARISE Salem",
   formatDetection: { telephone: false, address: false, email: false },
@@ -53,57 +43,10 @@ export const metadata: Metadata = {
 // "only light": the logo's colours stay as they are on a phone set to darken websites by itself.
 export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "only light" };
 
-const organisation = {
-  "@graph": [
-    {
-      "@type": "School",
-      "@id": schoolId,
-      name: school.name,
-      url: `${siteUrl}/`,
-      logo: `${assetUrl}/brand/arise-logo.png`,
-      image: `${assetUrl}${socialImage("home")}`,
-      telephone: school.enquiries.phoneHref.replace("tel:", ""),
-      email: school.enquiries.email,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: `${school.address.street}, ${school.address.locality}`,
-        addressLocality: school.address.city,
-        addressRegion: school.address.region,
-        postalCode: school.address.postalCode,
-        addressCountry: school.address.countryCode,
-      },
-      identifier: {
-        "@type": "PropertyValue",
-        propertyID: "CBSE affiliation number",
-        value: school.affiliationNumber,
-      },
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          contactType: "admissions",
-          telephone: school.enquiries.phoneHref.replace("tel:", ""),
-          email: school.enquiries.email,
-        },
-        {
-          "@type": "ContactPoint",
-          contactType: "school office",
-          telephone: school.office.phones[0].href.replace("tel:", ""),
-          email: school.office.email,
-        },
-      ],
-      sameAs: school.social.map((item) => item.href),
-    },
-    {
-      "@type": "WebSite",
-      "@id": websiteId,
-      url: `${siteUrl}/`,
-      name: school.name,
-      publisher: { "@id": schoolId },
-      inLanguage: "en-IN",
-    },
-  ],
-};
-
+/**
+ * The document every page shares: language, type and the motion switch. The public pages get their
+ * header, footer and pop-up from (site)/layout.tsx; the admin panel has its own frame.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The motion script sets data-motion on <html> before hydration, so React is told to expect it.
@@ -117,21 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: fontScript }} />
         <script dangerouslySetInnerHTML={{ __html: motionScript }} />
       </head>
-      <body>
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-        <Header />
-        <main id="main" tabIndex={-1}>
-          {children}
-        </main>
-        <PageEnter />
-        <EnquiryDialog canSend={canDeliver()} />
-        <Arrival />
-        <Footer />
-        <MobileDock />
-        <JsonLd data={organisation} />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

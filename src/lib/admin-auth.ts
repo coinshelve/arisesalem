@@ -6,12 +6,14 @@
  * that holds an expiry time and a signature made with a key derived from the password. So there
  * is nothing to store on the server, and changing the password signs everyone out.
  *
- * Every admin action checks the cookie again (isSignedIn): showing the form only to someone who
- * is signed in is not what protects it.
+ * Every admin page, action and address checks the cookie for itself (requireAdmin, isSignedIn): a
+ * page reached from another one is not checked by the layout around it, and showing a form only to
+ * someone who is signed in is not what protects it.
  */
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 const COOKIE = "arise_admin";
 const SESSION_HOURS = 12;
@@ -44,6 +46,15 @@ export async function isSignedIn() {
   if (!expires || !mac || rest.length > 0 || !/^\d{13}$/.test(expires)) return false;
   if (!sameBytes(mac, signature(expires))) return false;
   return Number(expires) > Date.now();
+}
+
+/** The pages of the panel a sign-in may lead back to. */
+const panelPage = /^\/admin(\/[a-z0-9-]+){0,3}$/;
+export const panelPath = (value: unknown) => (typeof value === "string" && panelPage.test(value) && value !== "/admin/sign-in" ? value : "/admin");
+
+/** For the top of every admin page: anyone not signed in goes to the sign-in, and comes back to `here` after. */
+export async function requireAdmin(here = "/admin") {
+  if (!(await isSignedIn())) redirect(here === "/admin" ? "/admin/sign-in" : `/admin/sign-in?to=${encodeURIComponent(here)}`);
 }
 
 /* Wrong passwords are counted per address and in total, in memory. Each server instance counts

@@ -4,7 +4,7 @@ import { encodeFile, type DisclosureDocument } from "@/content/disclosure";
 import { newTabFor } from "@/lib/links";
 
 /** File size read from the copy in /public, so it is always accurate. */
-function sizeOf(file: string) {
+export function sizeOf(file: string) {
   if (!file.startsWith("/")) return null;
   try {
     const bytes = statSync(path.join(process.cwd(), "public", file)).size;
@@ -15,23 +15,24 @@ function sizeOf(file: string) {
   }
 }
 
+/** Official papers, each a file with its CBSE reference on the spine. */
 export function DocumentList({ documents }: { documents: DisclosureDocument[] }) {
   return (
-    <ul className="index-list">
+    <ul className="papers">
       {documents.map((doc) => {
         const size = sizeOf(doc.file);
         return (
-          <li key={doc.ref} className="!py-0">
-            <a href={encodeFile(doc.file)} className="doc-link" {...newTabFor(doc.file)}>
-              <span className="fact">{doc.ref}</span>
-              <span>
-                <span className="doc-title font-semibold">{doc.title}</span>
-                {doc.heldOnPreviousSite && (
-                  <span className="small block text-muted">Opens the copy held on the school&apos;s current website</span>
-                )}
+          <li key={doc.ref}>
+            <a href={encodeFile(doc.file)} className="paper" {...newTabFor(doc.file)}>
+              <span className="paper-ref">{doc.ref}</span>
+              <span className="paper-words">
+                <span className="paper-title">{doc.title}</span>
+                <span className="paper-size">
+                  PDF{size ? `, ${size}` : ""}
+                  {doc.heldOnPreviousSite && ", on the school\u2019s current website"}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </span>
               </span>
-              <span className="small whitespace-nowrap text-muted">PDF{size ? `, ${size}` : ""}</span>
-              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>
         );

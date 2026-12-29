@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import type { NavItem } from "@/content/navigation";
+import { useSchool } from "@/components/SchoolProvider";
 import { useHydrated } from "@/lib/useHydrated";
 import { Logo } from "@/components/Logo";
 import { isCurrent } from "@/components/NavLinks";
-import { SiteLink } from "@/components/SiteLink";
+import { SocialLinks } from "@/components/SocialLinks";
 
 /** Three leaves of a book, the middle one shorter: the menu button, drawn rather than written. */
 function MenuIcon() {
@@ -21,11 +22,11 @@ function MenuIcon() {
 type MobileMenuProps = {
   items: NavItem[];
   secondary: NavItem[];
-  phone: { display: string; href: string };
 };
 
-export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
+export function MobileMenu({ items, secondary }: MobileMenuProps) {
   const hydrated = useHydrated();
+  const { reach } = useSchool();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -88,23 +89,24 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
               ))}
             </ul>
           </nav>
-          <div className="actions mt-6">
-            <Link href="/admissions" className="btn btn-primary" onClick={close}>
-              Admissions
-            </Link>
-            <a href={phone.href} className="btn btn-line">
-              Call {phone.display}
-            </a>
-          </div>
           <ul className="menu-more">
             {secondary.map((item) => (
-              <li key={item.label}>
-                <SiteLink href={item.href} onClick={close}>
+              <li key={item.href}>
+                <Link href={item.href} aria-current={isCurrent(pathname, item.href)} onClick={close}>
                   {item.label}
-                </SiteLink>
+                </Link>
               </li>
             ))}
           </ul>
+          <div className="menu-end">
+            <Link href="/admissions" className="btn btn-primary" onClick={close}>
+              Admissions
+            </Link>
+            <a href={reach.phone.href} className="btn btn-blue">
+              Call {reach.phone.display}
+            </a>
+            <SocialLinks />
+          </div>
         </div>
       </dialog>
     </>

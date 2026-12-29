@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { newTabFor } from "@/lib/links";
 
 type ClickToLoadProps = {
@@ -10,10 +10,11 @@ type ClickToLoadProps = {
   action: string;
   fallbackHref: string;
   fallbackLabel: string;
-  note: string;
+  /** A photograph of the school's own on show until then. */
+  poster: ReactNode;
 };
 
-export function ClickToLoad({ src, title, action, fallbackHref, fallbackLabel, note }: ClickToLoadProps) {
+export function ClickToLoad({ src, title, action, fallbackHref, fallbackLabel, poster }: ClickToLoadProps) {
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -27,19 +28,21 @@ export function ClickToLoad({ src, title, action, fallbackHref, fallbackLabel, n
           referrerPolicy="strict-origin-when-cross-origin"
         />
       ) : (
-        <div className="embed-cover">
-          <p className="title-3 font-serif">{title}</p>
-          <p className="small">{note}</p>
-          <div className="actions">
-            <button type="button" className="btn btn-primary" onClick={() => setLoaded(true)}>
-              {action}
-            </button>
-            <a href={fallbackHref} className="btn btn-line" {...newTabFor(fallbackHref)}>
-              {fallbackLabel}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+        <>
+          {poster}
+          <div className="embed-cover">
+            <h3>{title}</h3>
+            <div className="actions">
+              <button type="button" className="btn btn-primary" onClick={() => setLoaded(true)}>
+                {action}
+              </button>
+              <a href={fallbackHref} className="btn btn-line" {...newTabFor(fallbackHref)}>
+                {fallbackLabel}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

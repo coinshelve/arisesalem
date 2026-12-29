@@ -1,8 +1,11 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Photo } from "@/components/Photo";
+import { useSchool } from "@/components/SchoolProvider";
 import type { EnquiryKind } from "@/lib/enquiry";
 import { isPointer, returnFocus } from "@/lib/focus";
+import type { Picture } from "@/lib/media";
 
 /*
  * Every link to the enquiry or the visit page opens this pop-up instead, so a parent who asks
@@ -40,7 +43,8 @@ type Request = { kind: EnquiryKind; grade?: string };
 
 const marker = "ariseEnquiry";
 
-export function EnquiryDialog({ canSend }: { canSend: boolean }) {
+export function EnquiryDialog({ canSend, photo }: { canSend: boolean; photo: Picture }) {
+  const { reach } = useSchool();
   // The request stays after the pop-up closes, so a form opened again still holds the name and number.
   const [request, setRequest] = useState<Request | null>(null);
   const [open, setOpen] = useState(false);
@@ -176,7 +180,7 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
     <dialog
       ref={dialog}
       className="enquiry-dialog"
-      aria-label="Send an enquiry or schedule a visit"
+      aria-label={request.kind === "visit" ? "Schedule a visit" : "Send an enquiry"}
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -187,14 +191,16 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
       }}
     >
       <div className="enquiry-card">
-        <div className="enquiry-bar">
-          <p className="enquiry-bar-name">ARISE admissions</p>
-          <button type="button" className="enquiry-close" onClick={close}>
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-              <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="2.5" fill="none" />
-            </svg>
-            Close
-          </button>
+        {/* Beside the form where there is room for it: the school, and the way to skip the form */}
+        <div className="enquiry-side">
+          <Photo image={photo} sizes="26rem" reveal={false} alt="" />
+          <a href={reach.phone.href} className="enquiry-call">
+            <span>Prefer to talk? Call</span>
+            <strong>{reach.phone.display}</strong>
+            <span>
+              {reach.hours.days}, {reach.hours.time}
+            </span>
+          </a>
         </div>
         <div className="enquiry-scroll">
           <Suspense fallback={<p className="enquiry-loading">Opening the form</p>}>
@@ -208,6 +214,12 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
             />
           </Suspense>
         </div>
+        <button type="button" className="enquiry-close" onClick={close}>
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="2.5" fill="none" />
+          </svg>
+          <span className="sr-only">Close</span>
+        </button>
       </div>
     </dialog>
   );

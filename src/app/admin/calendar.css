@@ -1,0 +1,422 @@
+/* The school calendar in the panel (/admin/calendar): the list of years, and the ten months of one
+   year. The colours of the kinds are the ones parents see on the School day and calendar page. */
+@layer components {
+  .cal-year,
+  .cal [data-kind] {
+    --chip: var(--color-yellow);
+    --chip-ink: var(--color-ink);
+    --chip-line: var(--chip);
+  }
+
+  .cal [data-kind="exam"] {
+    --chip: var(--color-blue);
+    --chip-ink: var(--color-white);
+  }
+
+  .cal [data-kind="meeting"] {
+    --chip: var(--color-burgundy);
+    --chip-ink: var(--color-white);
+  }
+
+  .cal [data-kind="holiday"] {
+    --chip: var(--color-green);
+  }
+
+  .cal [data-kind="school"] {
+    --chip: var(--color-white);
+    --chip-ink: var(--color-blue);
+    --chip-line: var(--color-blue);
+  }
+
+  /* ---- The years ---- */
+  .cal-years {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .cal-year {
+    --year: var(--color-soft);
+    --year-ink: var(--color-ink);
+    position: relative;
+    display: grid;
+    grid-template-columns: 6.75rem minmax(0, 1fr);
+    align-items: stretch;
+    background: var(--color-white);
+  }
+
+  .cal-year[data-tone="live"] {
+    --year: var(--color-green-ink);
+    --year-ink: var(--color-white);
+  }
+
+  .cal-year[data-tone="later"] {
+    --year: var(--color-blue);
+    --year-ink: var(--color-white);
+  }
+
+  .cal-year[data-tone="missing"] {
+    --year: var(--color-yellow);
+  }
+
+  .cal-year h2 {
+    grid-row: span 2;
+    display: grid;
+    place-content: center;
+    padding: 0.875rem 0.5rem;
+    background: var(--year);
+    color: var(--year-ink);
+    font-size: 1.375rem;
+    line-height: 1.1;
+  }
+
+  /* The whole line opens the year */
+  .cal-year h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .cal-year h2 a:focus-visible {
+    outline: none;
+  }
+
+  .cal-year:has(a:focus-visible) {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+
+  .cal-year > div {
+    padding: 0.875rem 1.125rem 0.25rem;
+  }
+
+  .cal-year-state {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .cal-year-go {
+    grid-column: 2;
+    padding: 0 1.125rem 0.875rem;
+    font-weight: 700;
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (min-width: 64rem) {
+    .cal-year {
+      grid-template-columns: 9rem minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .cal-year h2 {
+      grid-row: auto;
+      align-self: stretch;
+      padding-block: 1.375rem;
+      font-size: 1.75rem;
+    }
+
+    .cal-year > div {
+      padding: 1rem 1.5rem;
+    }
+
+    .cal-year-go {
+      grid-column: 3;
+      padding: 1rem 1.5rem;
+    }
+  }
+
+  @media (hover: hover) {
+    .cal-year:hover {
+      background: var(--color-yellow-tint);
+    }
+  }
+
+  /* ---- Two ways to begin ---- */
+  .cal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-bottom: 5rem;
+  }
+
+  .cal-starts {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .cal-start {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.875rem;
+    padding: 1.25rem;
+    background: var(--color-yellow);
+  }
+
+  .cal-start h2,
+  .cal .slab > h2 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .cal .slab {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .paste {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .paste-read {
+    padding: 0.625rem 0.875rem;
+    background: var(--color-yellow-tint);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  @media (min-width: 64rem) {
+    .cal-starts {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    }
+
+    .cal-start {
+      padding: 1.5rem;
+    }
+  }
+
+  /* ---- How many of each kind ---- */
+  .cal-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .cal-key li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .cal-more {
+    justify-self: start;
+  }
+
+  .cal-chip {
+    display: inline-grid;
+    flex: none;
+    place-content: center;
+    min-width: 2rem;
+    min-height: 1.75rem;
+    padding-inline: 0.375rem;
+    background: var(--chip);
+    box-shadow: inset 0 0 0 2px var(--chip-line);
+    color: var(--chip-ink);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ---- Entries still to be given a date ---- */
+  .cal-waiting ul {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .cal-waiting li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.75rem 0.5rem 0.875rem;
+    border-left: 0.375rem solid var(--chip-line);
+    background: var(--color-mist);
+  }
+
+  .cal-waiting li > div:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .cal-name {
+    display: block;
+    padding-block: 0.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--color-dim);
+    text-underline-offset: 0.2em;
+  }
+
+  .cal-last {
+    display: block;
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 64rem) {
+    .cal-waiting li {
+      grid-template-columns: minmax(0, 1fr) 24rem auto;
+      align-items: center;
+    }
+
+    .cal-waiting li > div:nth-child(2) {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .day-boxes select.input {
+      min-width: 8.75rem;
+    }
+  }
+
+  .day-boxes {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .day-boxes .input {
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+  }
+
+  .day-boxes input.input {
+    width: 3.75rem;
+    padding-inline: 0.5rem;
+    text-align: center;
+  }
+
+  .day-boxes select.input {
+    width: auto;
+    min-width: 7.25rem;
+    padding-left: 0.75rem;
+  }
+
+  .cal-weekday {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .cal-weekday[data-sunday] {
+    padding-inline: 0.375rem;
+    background: var(--color-burgundy);
+    color: var(--color-white);
+    font-weight: 700;
+  }
+
+  /* ---- The ten months ---- */
+  .cal-months {
+    display: grid;
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .cal-month {
+    padding: 0 0 0.375rem;
+    background: var(--color-white);
+  }
+
+  .cal-month > h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.625rem 1rem;
+    background: var(--color-blue);
+    color: var(--color-white);
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .cal-month > h2 span {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .cal-month > .text-button {
+    margin-inline: 1rem;
+  }
+
+  .cal-month .error {
+    padding-inline: 1rem;
+  }
+
+  .cal-row {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    text-align: left;
+    line-height: 1.35;
+  }
+
+  .cal-row .cal-chip {
+    justify-self: start;
+  }
+
+  .cal-what {
+    padding-top: 0.1875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .cal-row .cal-weekday {
+    padding-top: 0.1875rem;
+  }
+
+  @media (hover: hover) {
+    .cal-row:hover {
+      background: var(--color-yellow-tint);
+    }
+
+    .cal-row:hover .cal-what {
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  .cal-open {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.375rem;
+    padding: 0.875rem;
+    border-left: 0.375rem solid var(--chip-line);
+    background: var(--color-mist);
+  }
+
+  .cal-open .error {
+    padding-inline: 0;
+  }
+
+  .cal-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+
+  @media (min-width: 60rem) {
+    .cal-months {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 88rem) {
+    .cal-months {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}

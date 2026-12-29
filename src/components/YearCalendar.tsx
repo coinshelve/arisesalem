@@ -1,15 +1,10 @@
 import type { CSSProperties } from "react";
-import { yearKinds, yearLabel, type CalendarChoice, type YearDay } from "@/content/year";
+import { monthName, yearKinds, yearLabel, type CalendarChoice, type YearDay } from "@/content/year";
 import { encodeFile } from "@/content/disclosure";
 import { newTabFor } from "@/lib/links";
 import { reveal } from "@/lib/motion";
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-
-function nameOf(month: string) {
-  const [year, number] = month.split("-").map(Number);
-  return { name: monthName.format(new Date(Date.UTC(year, number - 1, 1))), year };
-}
+const nameOf = (month: string) => ({ name: monthName(month), year: Number(month.slice(0, 4)) });
 
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 
@@ -46,7 +41,8 @@ function DateChip({ day }: { day: YearDay }) {
 export function YearCalendar({ choice }: { choice: CalendarChoice }) {
   const { year, state, others } = choice;
   const label = yearLabel(year.startYear);
-  const calendarHref = encodeFile(year.pdf);
+  // A calendar typed in the admin panel has no PDF, and may have a month with nothing in it yet.
+  const papers = [year, ...others].filter((entry) => entry.pdf);
   return (
     <div className="year-board">
       {state !== "current" && (
@@ -66,7 +62,7 @@ export function YearCalendar({ choice }: { choice: CalendarChoice }) {
       </ul>
 
       <ol className="year-leaves">
-        {year.months.map((month, index) => {
+        {year.months.filter((month) => month.days.length > 0).map((month, index) => {
           const { name, year } = nameOf(month.month);
           return (
             <li key={month.month} className="year-leaf" style={{ "--i": index } as CSSProperties} {...reveal("leaf")}>
@@ -89,28 +85,26 @@ export function YearCalendar({ choice }: { choice: CalendarChoice }) {
         })}
       </ol>
 
-      <div className="calendar-notes">
-        <ul>
-          {year.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-        <div className="calendar-links">
-          <a href={calendarHref} className="link-arrow" {...newTabFor(calendarHref)}>
-            The {label} calendar in full (PDF)
-            <span className="sr-only">, opens in a new tab</span>
-          </a>
-          {others.map((other) => {
-            const href = encodeFile(other.pdf);
-            return (
-              <a key={other.startYear} href={href} className="link-arrow" {...newTabFor(href)}>
-                The {yearLabel(other.startYear)} calendar (PDF)
-                <span className="sr-only">, opens in a new tab</span>
-              </a>
-            );
-          })}
+      {(year.notes.length > 0 || papers.length > 0) && (
+        <div className="calendar-notes">
+          <ul>
+            {year.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <div className="calendar-links">
+            {papers.map((paper) => {
+              const href = encodeFile(paper.pdf);
+              return (
+                <a key={paper.startYear} href={href} className="link-arrow" {...newTabFor(href)}>
+                  The {yearLabel(paper.startYear)} calendar {paper === year && "in full "}(PDF)
+                  <span className="sr-only">, opens in a new tab</span>
+                </a>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

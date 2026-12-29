@@ -1,16 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  academicDocuments,
-  classTenResults,
-  classTwelveResults,
-  documents,
-  encodeFile,
-  type BoardResult,
-} from "@/content/disclosure";
+import { academicDocuments, documents, encodeFile } from "@/content/disclosure";
 import { school } from "@/content/school";
 import { newTabFor } from "@/lib/links";
 import { reveal } from "@/lib/motion";
+import { passPercent, type Result } from "@/lib/settings";
 
 /** The CBSE directory of affiliated schools, where the affiliation number can be looked up. */
 const cbseDirectory = "https://saras.cbse.gov.in/saras/AffiliatedList/ListOfSchdirReport";
@@ -22,12 +16,6 @@ function documentHref(ref: string) {
   return encodeFile(document.file);
 }
 
-/** Board results as filed; a year with no candidates (NIL) is left out here. */
-const results: Array<{ exam: string; result: BoardResult }> = [
-  ...classTenResults.map((result) => ({ exam: "Class 10", result })),
-  ...classTwelveResults.map((result) => ({ exam: "Class 12", result })),
-].filter(({ result }) => result.registered !== null && result.passed !== null);
-
 /** Opens in a new tab; an address on another site is also marked nofollow. */
 function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -38,16 +26,21 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-/** The school's CBSE affiliation and board results, from its mandatory public disclosure. */
-export function Evidence() {
+/** Up to this many students each is drawn as a block; a larger year is one bar. */
+const drawnOneByOne = 160;
+
+/**
+ * The school's CBSE affiliation, and its board results: every student who registered is one
+ * block, solid if they passed. A year with no candidates is left out.
+ */
+export function Evidence({ results }: { results: Result[] }) {
+  const sat = results.filter((result) => result.registered !== null && result.passed !== null);
   return (
     <div className="evidence">
-      <div className="affiliation" {...reveal("rise")}>
-        <p className="evidence-label">CBSE affiliation number</p>
+      <div className="affiliation on-dark" {...reveal("rise")}>
+        <p>CBSE affiliation number</p>
         <p className="affiliation-number">{school.affiliationNumber}</p>
-        <p className="affiliation-text">
-          Affiliated to CBSE, New Delhi, up to senior secondary level, from 1 April 2024 to 31 March 2029.
-        </p>
+        <p>Affiliated to CBSE, New Delhi, up to senior secondary level, from 1 April 2024 to 31 March 2029.</p>
         <ul className="evidence-links">
           <li>
             <NewTabLink href={documentHref("B1")}>The affiliation letter (PDF)</NewTabLink>
@@ -59,29 +52,31 @@ export function Evidence() {
       </div>
 
       <div className="board-results" {...reveal("rise")}>
-        <div className="table-scroll">
-          <table className="table results-table">
-            <caption className="evidence-label">Board examination results</caption>
-            <thead>
-              <tr>
-                <th scope="col">Examination</th>
-                <th scope="col">Registered</th>
-                <th scope="col">Passed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.map(({ exam, result }) => (
-                <tr key={`${exam} ${result.year}`}>
-                  <th scope="row">
-                    {exam}, {result.year}
-                  </th>
-                  <td>{result.registered}</td>
-                  <td>{result.passed}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="passes">
+          {sat.map((result) => {
+            const registered = result.registered as number;
+            const passed = result.passed as number;
+            return (
+              <li key={`${result.exam} ${result.year}`}>
+                <p className="pass-figure">{passPercent(result)}</p>
+                <p className="pass-name">
+                  <strong>
+                    {result.exam}, {result.year}
+                  </strong>
+                  {passed} of {registered} students passed
+                </p>
+                <span className="pass-blocks" aria-hidden="true">
+                  {registered <= drawnOneByOne ? (
+                    Array.from({ length: registered }, (_, index) => <i key={index} data-passed={index < passed ? "" : undefined} />)
+                  ) : (
+                    <b style={{ inlineSize: `${(passed / registered) * 100}%` }} />
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="pass-key">Each block is a student.</p>
         <ul className="evidence-links">
           <li>
             <NewTabLink href={documentHref("C5")}>The results as filed (PDF)</NewTabLink>

@@ -2,6 +2,9 @@
  * Single source of truth for facts about the school.
  * Every value here was taken from arisesalem.com (audited 8 December 2026).
  * Items that still need the school's confirmation are listed in docs/content-register.md.
+ *
+ * Phone numbers, email addresses, WhatsApp and office hours can be changed in the admin panel.
+ * Pages read those through src/lib/site.ts (`reach`), which starts from the values here.
  */
 
 export const school = {
@@ -61,14 +64,6 @@ export const school = {
     directionsHref:
       "https://www.google.com/maps/dir/?api=1&destination=ARISE+International+School%2C+Perumal+Malai+Adivaram+Road%2C+Kuranguchavadi%2C+Salem+636004",
   },
-  /**
-   * The previous website showed "Parents Login" and "Student Login" with no destination.
-   * Set the real addresses here and the links appear across the site.
-   */
-  portals: {
-    parent: null as string | null,
-    student: null as string | null,
-  },
 } as const;
 
 export const addressLines = [
@@ -78,8 +73,3 @@ export const addressLines = [
 ];
 
 export const addressOneLine = `${school.address.street}, ${school.address.locality}, ${school.address.city} ${school.address.postalCode}, ${school.address.region}`;
-
-export function whatsappLink(message?: string) {
-  const base = `https://wa.me/${school.enquiries.whatsappNumber}`;
-  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
-}

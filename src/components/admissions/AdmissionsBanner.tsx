@@ -1,7 +1,8 @@
 import { Photo } from "@/components/Photo";
-import { admissionsPhotos, admissionStats } from "@/content/admissions";
+import { admissionsPhotos } from "@/content/admissions";
 import { school } from "@/content/school";
 import { picture } from "@/lib/media";
+import type { Figure } from "@/lib/settings";
 
 /** "Admissions Open 2027-28 · Pre-KG to Grade 12 · CBSE". The year moves on by itself each November. */
 export function AdmissionsBanner({ start, open, as: Heading = "h1", id }: { start: number; open: boolean; as?: "h1" | "h2"; id: string }) {
@@ -24,9 +25,9 @@ export function AdmissionsBanner({ start, open, as: Heading = "h1", id }: { star
 }
 
 /** The school's two figures, set as solid blocks between two of its photographs. */
-export function AdmissionStats({ priority = false }: { priority?: boolean }) {
-  const [first, second] = admissionStats;
-  const block = (stat: (typeof admissionStats)[number], tone: string) => (
+export function AdmissionStats({ figures, priority = false }: { figures: [Figure, Figure]; priority?: boolean }) {
+  const [first, second] = figures;
+  const block = (stat: Figure, tone: string) => (
     <div className="stat" data-tone={tone}>
       <p className="stat-figure">{stat.figure}</p>
       <p className="stat-label">{stat.label}</p>

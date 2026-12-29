@@ -1,5 +1,3 @@
-import { school } from "@/content/school";
-
 export type NavItem = { href: string; label: string };
 
 /** The main menu, item for item as on the school's previous website, so parents find what they know. */
@@ -14,38 +12,43 @@ export const primaryNav: NavItem[] = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** The rest of the school, second in the phone menu and listed in the footer. */
+/** What families come back for, in the yellow strip at the top. */
+export const returningNav: NavItem[] = [
+  { href: "/blog", label: "Blog" },
+  { href: "/school-day", label: "School calendar" },
+  { href: "/gallery", label: "Gallery" },
+];
+
+/** The rest of the school, second in the phone menu. */
 export const schoolLifeNav: NavItem[] = [
+  { href: "/blog", label: "Blog" },
+  { href: "/school-day", label: "School calendar" },
   { href: "/life-at-arise", label: "Life at ARISE" },
   { href: "/campus", label: "Campus" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/school-day", label: "School day and calendar" },
+  { href: "/resources", label: "Resources for parents" },
 ];
-
-/** Until the school supplies portal addresses, the links explain how to get access. */
-export const portalNav: NavItem[] = [
-  { href: school.portals.parent ?? "/resources#portals", label: "Parent login" },
-  { href: school.portals.student ?? "/resources#portals", label: "Student login" },
-];
-
-export const disclosureLink: NavItem = {
-  href: "/resources/mandatory-public-disclosure",
-  label: "Mandatory Public Disclosure",
-};
 
 export const footerGroups: Array<{ title: string; links: NavItem[] }> = [
   {
     title: "The school",
-    links: [{ href: "/about", label: "About Us" }, { href: "/academics", label: "Academics" }, ...schoolLifeNav, { href: "/contact", label: "Contact" }],
+    links: [
+      { href: "/about", label: "About Us" },
+      { href: "/life-at-arise", label: "Life at ARISE" },
+      { href: "/campus", label: "Campus" },
+      { href: "/gallery", label: "Gallery" },
+      { href: "/blog", label: "Blog" },
+      { href: "/careers", label: "Careers" },
+    ],
   },
   {
-    title: "Academics",
+    title: "Classes",
     links: [
-      { href: "/academics/early-years", label: "Early Years" },
-      { href: "/academics/primary", label: "Primary School" },
-      { href: "/academics/secondary", label: "Middle and Secondary" },
-      { href: "/academics/senior-secondary", label: "Senior Secondary" },
-      { href: "/academics/curriculum", label: "Class-wise subjects" },
+      { href: "/academics/early-years", label: "Pre KG, LKG and UKG" },
+      { href: "/academics/primary", label: "Grades 1 to 5" },
+      { href: "/academics/secondary", label: "Grades 6 to 10" },
+      { href: "/academics/senior-secondary", label: "Grades 11 and 12" },
+      { href: "/academics/curriculum", label: "Subjects by class" },
     ],
   },
   {
@@ -54,11 +57,15 @@ export const footerGroups: Array<{ title: string; links: NavItem[] }> = [
       { href: "/admissions", label: "Admissions" },
       { href: "/admissions/enquiry", label: "Send an enquiry" },
       { href: "/admissions/schedule-visit", label: "Schedule a visit" },
-      { href: "/careers", label: "Careers" },
+      { href: "/contact", label: "Contact" },
     ],
   },
   {
-    title: "Parents and students",
-    links: [{ href: "/resources", label: "Resources" }, ...portalNav, disclosureLink],
+    title: "Parents",
+    links: [
+      { href: "/school-day", label: "School calendar" },
+      { href: "/resources", label: "Resources for parents" },
+      { href: "/resources/mandatory-public-disclosure", label: "Mandatory Public Disclosure" },
+    ],
   },
 ];

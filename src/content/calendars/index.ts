@@ -1,9 +1,11 @@
 /**
- * Every school-year calendar the school has published. To add one, create its file (run
- * `npm run new-year -- 2026` for a ready-made one), then add it to the list below. The build stops
- * with a plain message if the new file is not complete. See docs/new-school-year.md.
+ * The school-year calendars written in the code. New ones are normally typed in the admin panel,
+ * and one saved there for the same year is shown instead of the one here (src/lib/site.ts). To add
+ * one here, create its file (run `npm run new-year -- 2026` for a ready-made one), then add it to
+ * the list below. The build stops with a plain message if the file is not complete. See
+ * docs/new-school-year.md.
  */
-import { checkSchoolYear, pickCalendar, type SchoolYear } from "../year";
+import { checkSchoolYear, type SchoolYear } from "../year";
 import { year202526 } from "./2025-26";
 
 export const schoolYears: SchoolYear[] = [
@@ -12,6 +14,3 @@ export const schoolYears: SchoolYear[] = [
 ];
 
 schoolYears.forEach(checkSchoolYear);
-
-/** The calendar to show on a given day, today's date in India as YYYY-MM-DD. */
-export const calendarFor = (today: string) => pickCalendar(schoolYears, today);

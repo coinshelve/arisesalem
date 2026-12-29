@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { whatsappLink } from "@/content/school";
+import { useSchool } from "@/components/SchoolProvider";
 import { arrivalRef, note } from "@/lib/ads";
 import { external } from "@/lib/links";
+import { whatsappLink } from "@/lib/settings";
 
-const withRef = (message: string) => {
+const withRef = (number: string, message: string) => {
   const ref = arrivalRef();
-  return whatsappLink(ref ? `${message}\n\nRef: ${ref}` : message);
+  return whatsappLink(number, ref ? `${message}\n\nRef: ${ref}` : message);
 };
 
 /**
@@ -30,21 +31,22 @@ export function WhatsAppLink({
   children: ReactNode;
 }) {
   const anchor = useRef<HTMLAnchorElement>(null);
+  const { number } = useSchool().reach.whatsapp;
 
   // Set on the element itself, after the page has started, so the server's HTML and the first
   // render agree and "open in a new tab" carries the reference too.
   useEffect(() => {
-    if (anchor.current) anchor.current.href = withRef(message);
-  }, [message]);
+    if (anchor.current) anchor.current.href = withRef(number, message);
+  }, [number, message]);
 
   return (
     <a
       ref={anchor}
-      href={whatsappLink(message)}
+      href={whatsappLink(number, message)}
       className={className}
       {...external}
       onClick={(event) => {
-        event.currentTarget.href = withRef(message);
+        event.currentTarget.href = withRef(number, message);
         note("whatsapp_click", { place });
       }}
     >

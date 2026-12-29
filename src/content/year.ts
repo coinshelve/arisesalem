@@ -54,6 +54,10 @@ export const yearLabel = (startYear: number) =>
     .slice(-2)
     .padStart(2, "0")}`;
 
+const monthWord = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+/** "2025-06" as "June". */
+export const monthName = (month: string) => monthWord.format(new Date(`${month}-01T00:00:00Z`));
+
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 const kinds = new Set<string>(yearKinds.map((entry) => entry.kind));
 

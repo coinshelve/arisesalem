@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
       },
       {
         // The admin panel is for the school office: never indexed, never stored by a browser or a proxy.
-        source: "/admin",
+        source: "/admin/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Cache-Control", value: "no-store" },

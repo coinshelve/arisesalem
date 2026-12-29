@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/*
+ * ARISE design system: the colours, type and base rules that the public site (globals.css) and
+ * the admin panel (admin/admin.css) share. See docs/design-system.md.
+ * Every colour comes from the school logo: its blue, maroon, green, lime and yellow, and the
+ * white it is printed on. Tints and shades of those five give text, rules and depth. No other
+ * hue, no cream and no grey is used.
+ */
+@theme {
+  --color-*: initial;
+  /* The logo, as sampled */
+  --color-blue: #134a8b;
+  --color-burgundy: #590000;
+  --color-green: #19a601;
+  --color-leaf: #94c002;
+  --color-yellow: #fec200;
+  --color-white: #ffffff;
+  /* Shades and tints of the logo blue */
+  --color-ink: #0e1f38;
+  --color-blue-deep: #0d3566;
+  --color-blue-tint: #4e77a8;
+  --color-muted: #3d5679;
+  --color-field: #5f84b0;
+  --color-dim: #a1b7d1;
+  --color-soft: #d6dfea;
+  --color-rule: #d2dde9;
+  --color-mist: #eef2f7;
+  /* Shade and tint of the logo maroon */
+  --color-burgundy-deep: #330000;
+  --color-burgundy-tint: #873a3a;
+  /* Shades and tints of the logo green and yellow */
+  --color-green-ink: #137a02;
+  --color-yellow-deep: #eab100;
+  --color-yellow-shade: #c79700;
+  --color-yellow-tint: #ffdd73;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-source-sans), "Nirmala UI", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-serif: var(--font-literata), "Nirmala UI", "Noto Serif Tamil", Georgia, serif;
+  --font-display: var(--font-literata-display), var(--font-literata), "Nirmala UI", "Noto Serif Tamil", Georgia, serif;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --shadow-*: initial;
+
+  --breakpoint-wide: 74rem;
+}
+
+:root {
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --measure: 82.5rem;
+  --section: clamp(2.75rem, 4.8vw, 4.5rem);
+  --header-height: 4.5rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 160ms;
+  --ui: 280ms;
+  --slow: 640ms;
+}
+
+@media (min-width: 74rem) {
+  :root {
+    --header-height: 5.5rem;
+  }
+}
+
+/* A very short screen (a laptop zoomed far in, a phone sharing its screen between two apps): the
+   header moves away with the page, so nothing that follows it leaves room for it. */
+@media (max-height: 20rem) {
+  :root {
+    --header-height: 0rem;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    color-scheme: only light;
+    background: var(--color-white);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    scroll-padding-bottom: 6rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  h4 {
+    font-weight: 700;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 3px;
+  }
+
+  .on-dark :focus-visible,
+  .on-dark:focus-visible,
+  .footer-base :focus-visible,
+  .lightbox :focus-visible,
+  .embed :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+
+  ::selection {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* The grounds a section or a slab can stand on. First of the components, so a slab may recolour its own. */
+@layer components {
+  .on-dark {
+    background: var(--color-blue-deep);
+    color: var(--color-white);
+  }
+
+  .on-mist {
+    --panel: var(--color-mist);
+    background: var(--color-mist);
+  }
+
+  .on-white {
+    background: var(--color-white);
+  }
+
+  .on-yellow {
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+
+  .on-yellow .lead {
+    color: var(--color-ink);
+  }
+
+  .on-yellow ::selection {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+}

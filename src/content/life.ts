@@ -24,29 +24,32 @@ export const skillProgrammes = [
   "Communication skills",
 ];
 
-export const activitiesByStage: Array<{ classes: string; activities: string }> = [
-  { classes: "LKG and UKG", activities: "Gymnastics, karate, yoga and dance" },
-  {
-    classes: "Grades 1 and 2",
-    activities: "Gymnastics, chess, dance or yoga, and optional karate or taekwondo",
-  },
-  {
-    classes: "Grades 3 to 8",
-    activities: "Karate, taekwondo, silambam or archery; dance, chess, gymnastics or yoga; and horse riding",
-  },
-];
+/**
+ * Sport and movement by class, from the handbook. Each entry is listed once, at the class where
+ * it starts; the classes after it keep it. `optional` is what the handbook marks as a choice for
+ * Grades 1 and 2.
+ */
+export const activityYears = [
+  { classes: "LKG and UKG", adds: ["Gymnastics", "Yoga", "Dance", "Karate"] },
+  { classes: "Grades 1 and 2", adds: ["Chess", "Taekwondo"], optional: ["Karate", "Taekwondo"] },
+  { classes: "Grades 3 to 8", adds: ["Silambam", "Archery", "Horse riding"] },
+] as const satisfies ReadonlyArray<{ classes: string; adds: readonly string[]; optional?: readonly string[] }>;
 
-export const otherSports = ["Athletics (track and field)", "Badminton", "Basketball", "Table tennis", "Swimming", "Judo"];
+export const otherSports = ["Athletics", "Badminton", "Basketball", "Table tennis", "Swimming", "Judo"];
 
-export const events = [
-  "Investiture Ceremony",
-  "Yoga Day",
-  "Sports Day (kindergarten)",
-  "Founders Day",
-  "Skill Expo",
-  "Cultural Exchange Expo",
-  "ASTRA",
-  "ACE",
-  "Charity Day",
-  "Graduation Day (kindergarten)",
+/**
+ * The events listed in the handbook. `day` is how the calendar names the same event, where that
+ * differs, so a page can say which month it falls in (src/content/calendars).
+ */
+export const events: Array<{ name: string; day?: string; for?: string }> = [
+  { name: "Yoga Day" },
+  { name: "Investiture Ceremony" },
+  { name: "Sports Day", day: "Sports Day, kindergarten", for: "Kindergarten" },
+  { name: "Founders Day" },
+  { name: "Skill Expo", day: "Skill Expo (Sports Day)" },
+  { name: "Cultural Exchange Expo" },
+  { name: "ASTRA" },
+  { name: "ACE", day: "ACE, stage performances", for: "Stage performances" },
+  { name: "Charity Day" },
+  { name: "Graduation Day", day: "Graduation Day, kindergarten", for: "Kindergarten" },
 ];

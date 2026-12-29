@@ -3,7 +3,7 @@ import { reveal } from "@/lib/motion";
 
 export type VoiceView = { name: string; parts: VoicePart[] };
 
-/** Four parents' comments, all on show at once, with what they praise underlined in the logo yellow. */
+/** Four parents' comments, all on show at once, with what they praise marked as with a highlighter pen. */
 export function Voices({ voices }: { voices: VoiceView[] }) {
   return (
     <div className="voice-list" {...reveal("draw")}>
@@ -22,7 +22,9 @@ export function Voices({ voices }: { voices: VoiceView[] }) {
               )}
             </p>
           </blockquote>
-          <figcaption className="voice-name">{voice.name}, parent</figcaption>
+          <figcaption className="voice-name">
+            <strong>{voice.name}</strong>, parent
+          </figcaption>
         </figure>
       ))}
     </div>
