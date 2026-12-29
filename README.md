@@ -245,7 +245,10 @@ accounts, and they do not follow each other.
   address is public, and has carried the current site since 25 December 2026.
 - **A second project in another Vercel account** serves <https://arise-salem.vercel.app> and
   <https://arisesalem-eta.vercel.app>. It is not connected to GitHub, so a push does not update
-  it. It was last deployed from the command line on 29 December 2026, from commit `911148c`.
+  it. It was last deployed from the command line on 29 December 2026, from commit `d379ff4` of the
+  branch `parent-friendly-flow`, for the school to try the new flow; until that branch is merged it
+  is ahead of the address above. No inbox or sheet is set there, so the form hands over to WhatsApp
+  or email. The version before it was `911148c`, and Vercel can roll back to it.
   To bring it up to date, sign in to that account and either connect its project to this
   repository, or deploy to it again from a checkout (step 3).
 

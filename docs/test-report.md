@@ -60,7 +60,15 @@ than this Mac.
 - Firefox, Android phones in the hand, and a session with a screen reader.
 - The Google Sheet script on Google itself. Its logic was run with stand-ins for Google's services
   (`docs/google-sheet.md` has the steps for a first real test).
-- Any deployed copy. Nothing from this round had been published when this was written.
+- The full site test on the deployed copy. See below for what was checked there instead.
+
+**Published for a try-out.** On 29 December 2026 commit `d379ff4` was deployed to
+<https://arise-salem.vercel.app>. Its 30 pages and the admin page were each opened once in Chrome as
+a 390 px phone: all answered 200 with one heading, no failed request, no script error, no broken
+picture and nothing wider than the screen. The enquiry form was filled in up to its last button,
+which was not pressed, because it writes to the school's real number. The full test was left out on
+purpose: its hundreds of quick requests from one address can set off Vercel's bot filter just when
+the school is trying the site. <https://arisesalem.vercel.app> was not touched.
 
 ## The first site (9 December 2026)
 
