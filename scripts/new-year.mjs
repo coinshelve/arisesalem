@@ -66,5 +66,5 @@ Next:
   2. In src/content/calendars/index.ts add:   import { year${start}${end} } from "./${label}";
      and put  year${start}${end},  in the schoolYears list
   3. npm run build   (it stops with a plain message if anything is missing or mistyped)
-  4. Commit, push and deploy. On 1 June ${start} the home page moves to this year by itself.
+  4. Commit, push and deploy. On 1 June ${start} the School day and calendar page moves to this year by itself.
 `);

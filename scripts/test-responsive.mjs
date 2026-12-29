@@ -1,9 +1,9 @@
 /**
  * Lays every page out at the screen sizes people actually hold (small phones to wide desktops,
  * upright and on their side) and looks for what goes wrong on a small screen: a page that
- * scrolls sideways, words or pictures hanging off the edge, text too small to read, things too
- * small to press, form boxes that make an iPhone zoom in, and a header and action bar that
- * leave too little room for the page itself.
+ * scrolls sideways, words or pictures hanging off the edge, a word broken over two lines, text too
+ * small to read, things too small to press, form boxes that make an iPhone zoom in, and a header
+ * and action bar that leave too little room for the page itself.
  *
  *   npm run build && npm run start -- --port 3100      (in one terminal)
  *   npm run test:responsive                            (in another: every page, every size)
@@ -48,6 +48,7 @@ const screens = [
   { name: "iPad Air and iPad Pro 11", width: 820, height: 1180, touch: true },
   { name: "Surface Pro", width: 912, height: 1368, touch: true },
   { name: "iPad on its side", width: 1024, height: 768, touch: true },
+  { name: "iPad Air and newer iPads on their side", width: 1180, height: 820, touch: true },
   { name: "iPad Pro 12.9 on its side", width: 1366, height: 1024, touch: true },
   // Laptops and desktops
   { name: "small laptop", width: 1280, height: 720 },
@@ -113,7 +114,7 @@ function measure(screen) {
     return "";
   };
 
-  const problems = { overflow: [], offscreen: [], cut: [], small: [], targets: [], zoom: [], bars: [], narrow: [] };
+  const problems = { overflow: [], offscreen: [], cut: [], small: [], targets: [], zoom: [], bars: [], narrow: [], split: [] };
   const counts = { targetsUnder44: 0 };
 
   // 1. The page itself must not scroll sideways.
@@ -219,6 +220,22 @@ function measure(screen) {
     if (box.width < 120 && seenWords(node).length >= 40) problems.narrow.push(`${label(node)} is only ${Math.round(box.width)}px wide`);
   }
 
+  // 8. A word too long for its line is broken wherever the line ends ("Dimensions" and then its full
+  //    stop). An address or a hyphenated word has places of its own to break, so those are left out.
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+    const breaks = /[-\u2013\u00ad\u200b/@_]/; // hyphen, dash, the two invisible break marks, and an address's parts
+    const words = [...text.nodeValue.matchAll(/\S{7,}/g)].filter((word) => !breaks.test(word[0]) && !/\w\.\w/.test(word[0]));
+    if (words.length === 0 || !shown(text.parentElement) || decorative(text.parentElement)) continue;
+    for (const word of words) {
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      const lines = [...range.getClientRects()].filter((rect) => rect.width > 0.5);
+      if (lines.length > 1 && Math.abs(lines.at(-1).top - lines[0].top) > lines[0].height * 0.5) problems.split.push(`"${word[0]}" in ${label(text.parentElement)}`);
+    }
+  }
+
   return { problems, counts, height: document.documentElement.scrollHeight };
 }
 
@@ -231,6 +248,7 @@ const names = {
   zoom: "no form box makes an iPhone zoom in",
   bars: "the fixed header and action bar leave room for the page",
   narrow: "no column of words is squeezed too thin to read",
+  split: "no word is broken over two lines",
 };
 
 async function open(browser, touch, extra = {}) {
@@ -282,19 +300,23 @@ if (paths.length === 0) {
 
 for (const path of paths) {
   progress(path);
-  const sessions = { touch: await open(browser, true), mouse: await open(browser, false) };
-  for (const session of Object.values(sessions)) await load(session.page, path);
-
-  const viewport = await sessions.touch.page.evaluate(() => document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "");
-  check(
-    "viewport",
-    `${path} fits itself to the device and can be zoomed`,
-    /width=device-width/.test(viewport) && !/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/.test(viewport),
-    viewport,
-  );
-
-  for (const screen of [...screens, ...largeText]) {
-    const { page } = screen.touch ? sessions.touch : sessions.mouse;
+  // Touch screens and screens with a mouse, side by side, each in a browser window of its own
+  const lookAt = async (touch) => {
+    const { context, page } = await open(browser, touch);
+    await load(page, path);
+    if (touch) {
+      const viewport = await page.evaluate(() => document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "");
+      check(
+        "viewport",
+        `${path} fits itself to the device and can be zoomed`,
+        /width=device-width/.test(viewport) && !/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/.test(viewport),
+        viewport,
+      );
+    }
+    for (const screen of [...screens, ...largeText].filter((one) => Boolean(one.touch) === touch)) await tryScreen(page, screen);
+    await context.close();
+  };
+  const tryScreen = async (page, screen) => {
     await settle(page, screen);
     const { problems, counts } = await page.evaluate(measure, screen);
     const size = `${screen.width} by ${screen.height}${screen.text ? `, text at ${screen.text}%` : ""}`;
@@ -310,8 +332,8 @@ for (const path of paths) {
       check(names[kind], `${path} at ${size} (${screen.name})`, found.length === 0, found.slice(0, 4).join("; "));
     }
     if (counts.targetsUnder44 && screen.width === 360) notes.set(`${path}: pressable things between 24px and 44px`, String(counts.targetsUnder44));
-  }
-  for (const session of Object.values(sessions)) await session.context.close();
+  };
+  await Promise.all([lookAt(true), lookAt(false)]);
 }
 await browser.close();
 

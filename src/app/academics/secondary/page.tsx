@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Photo } from "@/components/Photo";
+import { StageActions } from "@/components/StageActions";
 import { StageNav } from "@/components/StageNav";
 import { SubjectList } from "@/components/SubjectList";
 import { VisitBand } from "@/components/VisitBand";
@@ -38,10 +39,13 @@ export default function SecondaryPage() {
             <p className="fact">{stage.grades}</p>
             <h1 className="title-1 mt-2">Middle and Secondary School</h1>
           </div>
-          <p className="lead mt-5 lg:mt-0">
-            Students move between specialist teachers, work together on practicals and take more charge of their own
-            progress.
-          </p>
+          <div className="mt-5 lg:mt-0">
+            <p className="lead">
+              Students move between specialist teachers, work together on practicals and take more charge of their own
+              progress.
+            </p>
+            <StageActions className="mt-6" />
+          </div>
         </div>
         <div className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-6">
           <Photo image={picture("biology-lab-microscopes")} sizes="(min-width: 40rem) 50vw, 100vw" className="ratio-3x2" priority />

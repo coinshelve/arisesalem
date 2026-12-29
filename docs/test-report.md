@@ -1,10 +1,74 @@
 # Test report
 
+The newest round comes first. The sections after it are the record of earlier rounds, kept as they
+were written: the class finder, the document checklist, the fees section and the call-back form they
+mention are no longer on the site.
+
+## The parent-friendly flow (29 December 2026)
+
+What changed: one two-step form for an enquiry or a visit, the new Admissions page, the header of
+the previous site, a Home half as long, and the hour-by-hour day and the calendar on a page of their
+own (`/school-day`). Run against production builds (`next build`, Next.js 16.5.1, served with
+`next start`) on a Mac with Apple silicon, in Chrome driven by Playwright and by hand in real Safari.
+
+| Check | Result |
+| --- | --- |
+| Site test (`npm run test:site`): 30 pages, the forms and the visitor journeys | 1,000 of 1,000 (pages 913, forms 58, journeys 29) |
+| Delivery and admin panel (`npm run test:site -- --configured`), with a stand-in inbox and sheet | 34 of 34 |
+| Responsive check (`npm run test:responsive`): 31 pages at 28 screen sizes, 280 px to 2560 px, upright and sideways, and with large text | 7,347 of 7,347 |
+| The same on Home, Admissions and the admin panel with every dated part set | 711 of 711 |
+| The opening heading at every fourth width from 280 to 2000 px, with and without motion | No word broken over two lines |
+| Safari on iOS 27.3 (simulator): iPhone 18 Pro upright and sideways, dark mode on and off, and iPad mini | Looked at and used by hand; what it found is below, all fixed |
+
+**What real Safari showed that the emulated phones did not, all fixed.**
+
+- The keyboard's "next" arrow could leave the box being filled in completely behind the keyboard.
+  The pop-up now brings that box and its label into view with the next one below. The site test
+  checks it: without the fix, four of six moves between boxes end out of sight.
+- Held sideways, the keyboard leaves about 67 px. The box itself is now whole in that space.
+- The button bar at the foot of the pop-up covered the next box, and Safari then greyed its arrow.
+  On phones and tablets the button now follows the last box.
+- A strip of the page showed between the form and the keyboard. It is now white.
+- "Admissions Open 2027-28" wrapped onto two lines: Safari sets those letters slightly wider. The
+  site test now asks for room to spare at nine phone widths.
+- A focus frame was drawn around the logo when the menu opened, and around the button that had
+  opened a pop-up after it closed. It is now drawn only for someone using a keyboard.
+- In dark mode the phone may darken a site by itself. The site now says its colours are light only.
+- An iPad left half the opening of Home empty. The words and the book now stand side by side from
+  744 px, and the admissions banner and both figures are on a tablet's first screen.
+
+**Speed on a slow phone.** Chrome at 412 px with its own slow 4G (150 ms, 1.6 Mbit/s) and the
+processor slowed four times; three runs each, the previous build (`911148c`) and this one in turn.
+Medians; the runs of a build differed by 0.02 s at most.
+
+| Page | Build | First paint | Largest paint | Loaded | Sent | Length of the page |
+| --- | --- | --- | --- | --- | --- | --- |
+| Home | previous | 0.46 s | 2.52 s | 2.41 s | 578 KB | 27,570 px |
+| Home | this one | 0.44 s | 2.37 s | 2.27 s | 571 KB | 13,447 px |
+| Admissions | previous | 0.45 s | 0.45 s | 2.14 s | 430 KB | 14,194 px |
+| Admissions | this one | 0.42 s | 1.24 s | 2.74 s | 551 KB | 5,881 px |
+
+Blocking time was 0 to 1 ms and layout shift 0.002 or less on all of them. The largest thing the
+Admissions page paints used to be a line of text and is now a photograph (14 KB), so it comes later
+and is still well inside the 2.5 s Google calls good. A real phone on mobile data will be slower
+than this Mac.
+
+**Not covered in this round.**
+
+- Lighthouse was not run: it is not installed on this machine. The figures above come from Chrome
+  itself and cannot be compared with the scores further down.
+- Firefox, Android phones in the hand, and a session with a screen reader.
+- The Google Sheet script on Google itself. Its logic was run with stand-ins for Google's services
+  (`docs/google-sheet.md` has the steps for a first real test).
+- Any deployed copy. Nothing from this round had been published when this was written.
+
+## The first site (9 December 2026)
+
 Run on 9 December 2026 against a production build (`next build`, Next.js 16.5.1) served with
 `next start` on `http://localhost:3100`, on Windows 11: the site test in Edge, the layout check in
 Chrome, and Lighthouse 12.8 in Chrome 158. The deployed copy was checked afterwards (see the end).
 
-## Summary
+### Summary
 
 | Check | Result |
 | --- | --- |
@@ -204,14 +268,12 @@ and 90 as a phone in these runs, against 69 earlier under heavy load.
 
 ## Screenshots
 
-`docs/screenshots/` holds full pages at 1440, 1024, 768, 390 and 360 px: the home page,
-admissions, academics, the campus, contact, and the mandatory public disclosure (35 WebP files,
-about 11 MB, taken with reduced motion so the book is shut and the calendar leaves are open). The
-home and admissions pages were retaken after the school year and the class finder were redesigned.
-A WebP image cannot be taller than 16,383 px, so the home page, 18,300 px long on a desktop and
-26,700 px on a phone, is in two
-parts at full width: `home-390-1.webp` is the top half and `home-390-2.webp` the rest. Retake
-them with `npm run screenshots -- / /admissions` and so on; they are written as PNG to
+`docs/screenshots/` holds full pages at 1440, 768 and 390 px, retaken on 29 December 2026: the home
+page, admissions, the school day and calendar, primary school, the campus, contact, and the
+mandatory public disclosure (21 WebP files, about 6 MB). They were taken with reduced motion, so the
+book is shut. In a full-page picture the bar at the foot of a phone's screen lands where the first
+screen ended, and the Google map is an empty frame. Retake them with
+`npm run screenshots -- / /admissions` and so on; they are written as PNG to
 `test-output/screenshots`.
 
 ## Admissions campaign and admin panel (25 December 2026)

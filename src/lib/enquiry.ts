@@ -1,32 +1,32 @@
 /**
- * Rules for the admission enquiry, the visit request and the call-back request.
- * Used by the forms in the browser and again by /api/enquiry on the server.
- * Only what is needed to reply is collected: nothing that identifies the child.
+ * Rules for the admission enquiry and the visit request.
+ * Used by the form in the browser and again by /api/enquiry on the server.
+ * Only what the school needs to ring back is asked for: nothing that identifies the child.
  */
 import { enquiryGrades } from "@/content/academics";
 
-export const contactMethods = ["Phone call", "WhatsApp", "Email"] as const;
-export const visitTimes = ["Morning", "Afternoon", "No preference"] as const;
-/** When a parent who asks for a call back would like the office to ring. */
-export const callTimes = ["Any time", "Morning", "Afternoon"] as const;
-/** A parent asking for a call may not know the class yet, so the call-back form offers this too. */
+/** A parent may not know the grade yet, so the list ends with this. */
 export const unsureGrade = "Not sure yet";
+export const gradeChoices: string[] = [...enquiryGrades, unsureGrade];
 
-/** An enquiry and a visit use the guided form; a call back is the short form on the Admissions page. */
-export type EnquiryKind = "enquiry" | "visit" | "callback";
+/** The first choice in the list of days, for a parent with no day in mind. */
+export const anyDay = "Any day";
+
+/** What the school has promised a parent who sends the form, in its own words. */
+export const thanks = "Thanks, we'll call you within 1 hour during school hours.";
+
+export type EnquiryKind = "enquiry" | "visit";
 
 export type Enquiry = {
   kind: EnquiryKind;
+  grade: string;
+  /** For a visit: a day as YYYY-MM-DD, or "Any day". Empty for an enquiry. */
+  visitDate: string;
   parentName: string;
   phone: string;
   email: string;
-  grade: string;
-  contactMethod: string;
-  visitDate: string;
-  visitTime: string;
-  /** For a call back: the time of day to ring. */
-  callTime: string;
   message: string;
+  /** Sending the form is the parent's agreement to be contacted; the line above the button says so. */
   consent: boolean;
   /** The advertisement the parent arrived from, if the link named one (src/lib/ads.ts). */
   ref: string;
@@ -38,9 +38,9 @@ export type EnquiryErrors = Partial<Record<EnquiryField, string>>;
 export const limits = { parentName: 80, phone: 20, email: 120, message: 1000 } as const;
 
 /**
- * The server refuses a form sent sooner than this after the page opened, which is how automated
- * senders tend to behave. A short form filled by a phone's autofill can be that quick too, so
- * the call-back form waits out the rest before sending (components/admissions/CallBackForm.tsx).
+ * The server refuses a form sent sooner than this after it opened, which is how automated senders
+ * tend to behave. A short form filled by a phone's autofill can be that quick too, so the form
+ * waits out the rest before sending (components/EnquiryForm.tsx).
  */
 export const minFillMs = 3000;
 
@@ -60,20 +60,16 @@ export const refText = (value: unknown) =>
 /** Turns untrusted input into a clean object. Unknown properties are dropped. */
 export function readEnquiry(raw: unknown): Enquiry {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const kind: EnquiryKind = data.kind === "visit" ? "visit" : data.kind === "callback" ? "callback" : "enquiry";
+  const kind: EnquiryKind = data.kind === "visit" ? "visit" : "enquiry";
   return {
     kind,
+    grade: text(data.grade, 20),
+    visitDate: kind === "visit" ? text(data.visitDate, 10) || anyDay : "",
     parentName: text(data.parentName, limits.parentName),
     phone: text(data.phone, limits.phone),
     email: text(data.email, limits.email),
-    grade: text(data.grade, 20),
-    // Someone who asks for a call back has already said how to be reached.
-    contactMethod: kind === "callback" ? contactMethods[0] : text(data.contactMethod, 20),
-    visitDate: kind === "visit" ? text(data.visitDate, 10) : "",
-    visitTime: kind === "visit" ? text(data.visitTime, 20) : "",
-    callTime: kind === "callback" ? text(data.callTime, 20) || callTimes[0] : "",
     message: text(data.message, limits.message),
-    consent: data.consent === true || data.consent === "on",
+    consent: data.consent === true,
     ref: refText(data.ref),
   };
 }
@@ -90,38 +86,26 @@ export function latestVisitDate(today: string) {
   return date.toISOString().slice(0, 10);
 }
 
+/** The next days a visit can be on, Monday to Saturday, starting tomorrow so the office has time to ring first. */
+export function visitDays(today: string, count = 12) {
+  const days: string[] = [];
+  const date = new Date(`${today}T00:00:00Z`);
+  while (days.length < count) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (date.getUTCDay() !== 0) days.push(date.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 export function validateEnquiry(enquiry: Enquiry, today: string): EnquiryErrors {
   const errors: EnquiryErrors = {};
 
-  if (enquiry.parentName.length < 2) errors.parentName = "Enter your name.";
+  if (!gradeChoices.includes(enquiry.grade)) errors.grade = `Choose a grade, or "${unsureGrade}".`;
 
-  const digits = enquiry.phone.replace(/[\s\-().]/g, "");
-  if (!digits) errors.phone = "Enter a phone number the school can reach you on.";
-  else if (!/^\+?\d{10,14}$/.test(digits)) errors.phone = "Enter a phone number with at least 10 digits, for example 98765 43210.";
-
-  if (enquiry.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(enquiry.email)) {
-    errors.email = "Check the email address. It should look like name@example.com.";
-  } else if (!enquiry.email && enquiry.contactMethod === "Email") {
-    errors.email = "Enter an email address, or choose another way to be contacted.";
-  }
-
-  if (enquiry.kind === "callback") {
-    if (enquiry.grade !== unsureGrade && !enquiryGrades.includes(enquiry.grade)) {
-      errors.grade = `Choose your child's class, or "${unsureGrade}".`;
-    }
-    if (!(callTimes as readonly string[]).includes(enquiry.callTime)) errors.callTime = "Choose a time of day for the call.";
-  } else if (!enquiryGrades.includes(enquiry.grade)) {
-    errors.grade = "Choose the grade you are asking about.";
-  }
-
-  if (!(contactMethods as readonly string[]).includes(enquiry.contactMethod)) {
-    errors.contactMethod = "Choose how the school should contact you.";
-  }
-
-  if (enquiry.kind === "visit") {
+  if (enquiry.kind === "visit" && enquiry.visitDate !== anyDay) {
     const date = new Date(`${enquiry.visitDate}T00:00:00Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(enquiry.visitDate) || Number.isNaN(date.getTime())) {
-      errors.visitDate = "Choose the day you would like to visit.";
+      errors.visitDate = "Choose a day from the list.";
     } else if (enquiry.visitDate < today) {
       errors.visitDate = "Choose today or a later day.";
     } else if (enquiry.visitDate > latestVisitDate(today)) {
@@ -129,41 +113,58 @@ export function validateEnquiry(enquiry: Enquiry, today: string): EnquiryErrors 
     } else if (date.getUTCDay() === 0) {
       errors.visitDate = "The office is closed on Sundays. Choose Monday to Saturday.";
     }
-    if (enquiry.visitTime && !(visitTimes as readonly string[]).includes(enquiry.visitTime)) {
-      errors.visitTime = "Choose a time of day.";
-    }
   }
 
-  if (!enquiry.consent) errors.consent = "Tick the box so the school may use these details to reply.";
+  if (enquiry.parentName.length < 2) errors.parentName = "Enter your name.";
+
+  const digits = enquiry.phone.replace(/[\s\-().]/g, "");
+  if (!digits) errors.phone = "Enter your phone number.";
+  else if (!/^\+?\d{10,14}$/.test(digits)) errors.phone = "Enter a phone number with at least 10 digits, for example 98765 43210.";
+
+  if (enquiry.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(enquiry.email)) {
+    errors.email = "Check the email address, or leave it empty.";
+  }
+
+  if (!enquiry.consent) errors.consent = "The school needs your agreement to call you.";
 
   return errors;
 }
 
-/** The message offered for WhatsApp or email when the website cannot send it itself. */
-export function enquiryMessage(enquiry: Enquiry) {
-  const opening =
-    enquiry.kind === "visit"
-      ? "Hello, I would like to visit ARISE."
-      : enquiry.kind === "callback"
-        ? "Hello, please call me back about admission to ARISE."
-        : "Hello, I have an admission enquiry for ARISE.";
-  const details = [
-    `Name: ${enquiry.parentName}`,
-    `Phone: ${enquiry.phone}`,
-    enquiry.email && `Email: ${enquiry.email}`,
-    `Grade: ${enquiry.grade}`,
-    enquiry.kind === "callback" ? `Best time to call: ${enquiry.callTime}` : `Please contact me by: ${enquiry.contactMethod}`,
-    enquiry.visitDate && `Preferred day: ${formatDay(enquiry.visitDate)}`,
-    enquiry.visitTime && `Preferred time: ${enquiry.visitTime}`,
+/** The kind of request, as the form's list and the review say it. */
+export const kindNames: Record<EnquiryKind, string> = {
+  enquiry: "Admission enquiry",
+  visit: "Campus visit",
+};
+
+/** Everything the parent filled in, one line each: the review, the email and the WhatsApp message all read from here. */
+export function enquiryLines(enquiry: Enquiry): Array<[label: string, value: string]> {
+  const lines: Array<[string, string]> = [
+    ["Request", kindNames[enquiry.kind]],
+    ["Grade", enquiry.grade],
+    ["Preferred day", enquiry.kind === "visit" ? formatDay(enquiry.visitDate) : ""],
+    ["Name", enquiry.parentName],
+    ["Phone", enquiry.phone],
+    ["Email", enquiry.email],
+    ["Notes", enquiry.message],
+    ["Advertisement", enquiry.ref],
   ];
-  return [opening, details.filter(Boolean).join("\n"), enquiry.message, enquiry.ref && `Ref: ${enquiry.ref}`]
-    .filter(Boolean)
-    .join("\n\n");
+  return lines.filter(([, value]) => value);
 }
 
+/** The message for WhatsApp, and the body of the email to the school. */
+export function enquiryMessage(enquiry: Enquiry) {
+  const opening = enquiry.kind === "visit" ? "Hello, I would like to visit ARISE." : "Hello, I have an admission enquiry for ARISE.";
+  const details = enquiryLines(enquiry)
+    .filter(([label]) => label !== "Request" && label !== "Advertisement")
+    .map(([label, value]) => `${label}: ${value}`)
+    .join("\n");
+  return [opening, details, enquiry.ref && `Ref: ${enquiry.ref}`].filter(Boolean).join("\n\n");
+}
+
+/** "Wednesday, 30 December 2026", or the words given if they are not a date ("Any day"). */
 export function formatDay(isoDate: string) {
   const date = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return isoDate;
+  if (!isoDate || Number.isNaN(date.getTime())) return isoDate;
   return new Intl.DateTimeFormat("en-IN", {
     weekday: "long",
     day: "numeric",

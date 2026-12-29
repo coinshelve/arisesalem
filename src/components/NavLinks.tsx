@@ -13,7 +13,7 @@ export function isCurrent(pathname: string, href: string) {
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <ul className="flex items-center gap-x-6">
+    <ul className="nav-list">
       {items.map((item) => (
         <li key={item.href}>
           <Link href={item.href} className="nav-link" aria-current={isCurrent(pathname, item.href)}>

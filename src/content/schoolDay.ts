@@ -31,14 +31,6 @@ export const saturdayPeriod: Block = { start: "15:15", end: "16:00", name: "Peri
 /** Special classes for senior secondary students after the main school day. */
 export const seniorEvening: Block = { start: "15:30", end: "17:15", name: "Senior secondary special class", kind: "evening" };
 
-export const dispersal: Array<{ who: string; time: string }> = [
-  { who: "Kindergarten", time: "3.15 pm" },
-  { who: "Students who travel by van", time: "3.15 to 3.20 pm" },
-  { who: "Students who walk home", time: "3.20 to 3.30 pm" },
-  { who: "Saturdays, all classes", time: "4.00 pm" },
-  { who: "Senior secondary special classes", time: "3.30 to 5.10 pm" },
-];
-
 export const dayStart = "08:40";
 export const dayEnd = "17:15";
 
@@ -72,7 +64,7 @@ export type DayMoment = {
   panel?: { big: string; small: string; tone: "yellow" | "leaf" | "blue" };
 };
 
-/** The school day as the home page tells it, one moment at a time. */
+/** The school day as its own page tells it (/school-day), one moment at a time. */
 export const dayMoments: DayMoment[] = [
   {
     time: "08:40",

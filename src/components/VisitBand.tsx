@@ -14,8 +14,8 @@ type VisitBandProps = {
 export function VisitBand({
   photo = "march-past-drum-major",
   title = "Come and see the school",
-  text = "Walk through the classrooms and laboratories, see the ground in use, and ask the questions that matter for your child.",
-  secondary = { href: "/admissions", label: "Contact admissions" },
+  text = "Walk through the classrooms, laboratories and ground, and ask what matters for your child.",
+  secondary = { href: "/admissions/enquiry", label: "Send an enquiry" },
 }: VisitBandProps) {
   return (
     <section className="visit on-dark" aria-labelledby="visit-title">
@@ -27,7 +27,7 @@ export function VisitBand({
         <p className="lead mt-4">{text}</p>
         <div className="actions mt-7">
           <Link href="/admissions/schedule-visit" className="btn btn-primary">
-            Schedule a campus visit
+            Schedule a visit
           </Link>
           <Link href={secondary.href} className="btn btn-line">
             {secondary.label}

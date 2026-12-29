@@ -2,14 +2,24 @@ import { school } from "@/content/school";
 
 export type NavItem = { href: string; label: string };
 
+/** The main menu, item for item as on the school's previous website, so parents find what they know. */
 export const primaryNav: NavItem[] = [
-  { href: "/about", label: "About ARISE" },
-  { href: "/academics", label: "Academics" },
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About Us" },
+  { href: "/academics/early-years", label: "Pre KG - KG2" },
+  { href: "/academics/primary", label: "Grade 1 - 5" },
+  { href: "/academics/secondary", label: "Grade 6 - 10" },
+  { href: "/academics/senior-secondary", label: "Grade 11 - 12" },
+  { href: "/resources/mandatory-public-disclosure", label: "Public Disclosure" },
+  { href: "/contact", label: "Contact" },
+];
+
+/** The rest of the school, second in the phone menu and listed in the footer. */
+export const schoolLifeNav: NavItem[] = [
   { href: "/life-at-arise", label: "Life at ARISE" },
   { href: "/campus", label: "Campus" },
-  { href: "/admissions", label: "Admissions" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/contact", label: "Contact" },
+  { href: "/school-day", label: "School day and calendar" },
 ];
 
 /** Until the school supplies portal addresses, the links explain how to get access. */
@@ -26,7 +36,7 @@ export const disclosureLink: NavItem = {
 export const footerGroups: Array<{ title: string; links: NavItem[] }> = [
   {
     title: "The school",
-    links: primaryNav.filter((item) => item.href !== "/admissions"),
+    links: [{ href: "/about", label: "About Us" }, { href: "/academics", label: "Academics" }, ...schoolLifeNav, { href: "/contact", label: "Contact" }],
   },
   {
     title: "Academics",
@@ -41,7 +51,7 @@ export const footerGroups: Array<{ title: string; links: NavItem[] }> = [
   {
     title: "Admissions",
     links: [
-      { href: "/admissions", label: "How to apply" },
+      { href: "/admissions", label: "Admissions" },
       { href: "/admissions/enquiry", label: "Send an enquiry" },
       { href: "/admissions/schedule-visit", label: "Schedule a visit" },
       { href: "/careers", label: "Careers" },

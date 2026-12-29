@@ -12,16 +12,16 @@ away.
 
 | In the panel | What parents see on the Admissions page | When it comes off by itself |
 | --- | --- | --- |
-| **Admissions are open** (tick box) | Ticked: the page opens with "Admissions for June 2027 are open." Unticked: it opens with "Admissions" and shows none of the rows below | Never: untick it when admissions close |
+| **Admissions are open** (tick box) | Ticked: the banner on the Admissions and home pages reads "Admissions Open 2027-28 · Pre-KG to Grade 12 · CBSE". Unticked: the word "Open" goes, and none of the rows below show | Never: untick it when admissions close |
 | **Notice** | One line under the opening, such as the day of an entrance assessment | Never: clear the box to remove it |
 | **Last date to apply** | A calendar leaf with the date and the days left, counted down each day ("37 days left", "Tomorrow is the last day", "Today is the last day") | The day after the date |
-| **Seats by class** | A board of the classes that have been counted, each in the colour and the words of its state: "18 seats left", "Few seats left", "Waiting list", "Full". Each is a link that starts a WhatsApp message about that class. The class finder also tells a parent how their child's class stands | 30 days after the seats were last counted |
+| **Seats by class** | A board of the classes that have been counted, each in the colour and the words of its state: "18 seats left", "Few seats left", "Waiting list", "Full". Each is a link that starts a WhatsApp message about that class | 30 days after the seats were last counted |
 | **Fee offer** | A card with the title, who it is for, its last day and the days left | The day after its last day. With no last day it stays until it is cleared |
 | **Open day** | A card with the day, the time and a line about it, and a link to book a place on WhatsApp | The day after the open day |
 
-With nothing entered, the page shows a calendar leaf counting the weeks to the first day of
-school in June, and none of the rest. It never shows a date, a number or an offer that the school
-has not entered.
+With nothing entered, the page shows no date, counts nothing and has none of these parts. It never
+shows a date, a number or an offer that the school has not entered. The school year in the banner
+moves on by itself each November, to the year that starts the next June.
 
 ## Using it
 
@@ -90,20 +90,24 @@ can be looked at before the school has entered anything; the live site never sho
 **Cost.** One file of a few kilobytes, read a few times a day and written when someone saves.
 That is far inside what Vercel's free Blob allowance covers.
 
-### Email for call-back requests and enquiries
+### Enquiries sent straight to the school
 
-Separate from the panel, but set up in the same place. Without it, the call-back form hands the
-parent's details to WhatsApp for the parent to send, and says so.
+Separate from the panel, but set up in the same place. Without it, the form places the parent's
+details in a WhatsApp message (or an email) for the parent to send, and says so. With it, the
+school has everything the moment a parent presses Submit. There are two ways:
 
-1. Open an account at resend.com with the email address that should receive the requests, and
-   create an API key there.
-2. In Vercel's Environment Variables add `RESEND_API_KEY` (the key) and `ENQUIRY_EMAIL_TO` (the
-   inbox, or up to five separated by commas), then deploy again.
-3. To send to other inboxes, or from the school's own address: verify the school's domain in
-   Resend (it gives a few DNS records to add at the domain's registrar), then add
-   `ENQUIRY_EMAIL_FROM`, for example `ARISE website <website@arisesalem.com>`.
+- **A Google Sheet** that keeps every enquiry as a row and emails the school each time. It needs
+  only a Google account: `docs/google-sheet.md`.
+- **Email alone**, through Resend:
+  1. Open an account at resend.com with the email address that should receive the enquiries, and
+     create an API key there.
+  2. In Vercel's Environment Variables add `RESEND_API_KEY` (the key) and `ENQUIRY_EMAIL_TO` (the
+     inbox, or up to five separated by commas), then deploy again.
+  3. To send to other inboxes, or from the school's own address: verify the school's domain in
+     Resend (it gives a few DNS records to add at the domain's registrar), then add
+     `ENQUIRY_EMAIL_FROM`, for example `ARISE website <website@arisesalem.com>`.
 
-"On the page today" in the panel shows whether call-back requests are being delivered.
+"On the page today" in the panel shows whether enquiries and visits are being delivered.
 
 ## Sign-in and safety
 
@@ -136,7 +140,7 @@ parent's details to WhatsApp for the parent to send, and says so.
 | `src/lib/campaign-store.ts` | Reading and writing the one file: Vercel Blob on Vercel (`campaign/settings.json`, or `campaign/preview.json` on previews), a local file elsewhere (`CAMPAIGN_FILE`, or `.data/campaign.json`) |
 | `src/lib/admin-auth.ts` | The password check, the signed session cookie and the limit on wrong tries |
 | `src/app/admin/` | The page, the sign-in box, the form and its server actions |
-| `src/components/admissions/` | What the Admissions page draws from the campaign: `AdmissionsHero`, `TimeLeaf`, `CampaignBoard` |
+| `src/components/admissions/` | What the Admissions page draws from the campaign: `AdmissionsBanner`, `AdmissionsHero`, `TimeLeaf`, `CampaignBoard` |
 
 The Admissions page is built ahead of time and rebuilt every hour (`revalidate`), and at once
 when the panel saves (`updateTag` and `revalidatePath` in `src/app/admin/actions.ts`). The day

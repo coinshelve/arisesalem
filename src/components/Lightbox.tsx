@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type TouchEvent } from "react";
+import { isPointer, returnFocus } from "@/lib/focus";
 
 export type LightboxItem = { src: string; alt: string; width: number; height: number; album: string };
 
@@ -12,6 +13,7 @@ export function Lightbox({ items, children }: { items: LightboxItem[]; children:
   const [index, setIndex] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const lastIndex = useRef(0);
+  const byPointer = useRef(false);
   const touchStart = useRef<number | null>(null);
   const open = index !== null;
   const item = index === null ? null : items[index];
@@ -23,7 +25,11 @@ export function Lightbox({ items, children }: { items: LightboxItem[]; children:
 
   useEffect(() => {
     if (!open) return;
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!dialog.current?.open) {
+      dialog.current?.showModal();
+      // The viewer itself, not its first button: nothing is framed until a keyboard moves on.
+      dialog.current?.focus();
+    }
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
@@ -43,13 +49,15 @@ export function Lightbox({ items, children }: { items: LightboxItem[]; children:
     const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-shot]");
     if (!link) return;
     event.preventDefault();
+    byPointer.current = isPointer(event);
     setIndex(Number(link.dataset.shot));
   }
 
   function onClosed() {
     setIndex(null);
     // Return to the thumbnail of the photograph last viewed.
-    document.querySelector<HTMLAnchorElement>(`a[data-shot="${lastIndex.current}"]`)?.focus();
+    const thumbnail = document.querySelector<HTMLAnchorElement>(`a[data-shot="${lastIndex.current}"]`);
+    if (thumbnail) returnFocus(thumbnail, { byPointer: byPointer.current, scroll: true });
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -67,7 +75,14 @@ export function Lightbox({ items, children }: { items: LightboxItem[]; children:
   return (
     <>
       <div onClick={onOpen}>{children}</div>
-      <dialog ref={dialog} className="lightbox" aria-label="Photograph viewer" onClose={onClosed} onKeyDown={onKeyDown}>
+      <dialog
+        ref={dialog}
+        tabIndex={-1}
+        className="lightbox"
+        aria-label="Photograph viewer"
+        onClose={onClosed}
+        onKeyDown={onKeyDown}
+      >
         {item && index !== null && (
           <>
             <div className="wrap flex items-center justify-between gap-4 py-3">

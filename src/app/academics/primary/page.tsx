@@ -1,5 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Photo } from "@/components/Photo";
+import { StageActions } from "@/components/StageActions";
 import { StageNav } from "@/components/StageNav";
 import { SubjectList } from "@/components/SubjectList";
 import { VisitBand } from "@/components/VisitBand";
@@ -39,6 +40,7 @@ export default function PrimaryPage() {
           <p className="lead mt-4">
             Strong literacy and numeracy, plenty of questions, and room for the arts, computers and movement every week.
           </p>
+          <StageActions className="mt-6" />
         </div>
       </header>
 

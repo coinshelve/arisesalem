@@ -110,7 +110,7 @@ export default async function AdminPage() {
             </li>
           ))}
           <li data-shown={routes.email || routes.webhook ? "" : undefined}>
-            <span className="admin-report-part">Call-back requests</span>
+            <span className="admin-report-part">Enquiries and visits</span>
             <span className="admin-report-state">{routes.email || routes.webhook ? "Delivered" : "Not delivered"}</span>
             <span className="admin-report-text">
               {routes.email && routes.webhook

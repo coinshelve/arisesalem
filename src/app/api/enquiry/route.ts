@@ -1,5 +1,5 @@
 /**
- * Integration boundary for admission enquiries, visit requests and call-back requests.
+ * Integration boundary for admission enquiries and visit requests.
  *
  * The website keeps no copy. A checked request is passed on by email, to a webhook, or both
  * (src/lib/deliver.ts). The visitor is told it was received only when one of them accepted it.

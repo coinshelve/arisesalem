@@ -156,8 +156,8 @@ export function AdminPanel({
           </div>
         </div>
         <p className="hint" id="lastDate-hint">
-          The page counts the days down and takes the date off by itself the day after. With no date, it counts the weeks
-          to the first day of school in June.
+          The page counts the days down and takes the date off by itself the day after. With no date, nothing is
+          counted.
         </p>
       </fieldset>
 

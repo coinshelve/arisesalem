@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Photo } from "@/components/Photo";
+import { StageActions } from "@/components/StageActions";
 import { StageNav } from "@/components/StageNav";
 import { VisitBand } from "@/components/VisitBand";
 import { seniorGroups, stageBySlug } from "@/content/academics";
@@ -41,14 +42,7 @@ export default function SeniorSecondaryPage() {
               Four subject groups across science, commerce and humanities, taught with personal guidance towards higher
               education.
             </p>
-            <div className="actions">
-              <a href="#streams" className="btn btn-primary">
-                The subject groups
-              </a>
-              <Link href="/admissions/enquiry" className="btn btn-line">
-                Ask about Grade 11
-              </Link>
-            </div>
+            <StageActions />
           </div>
           <Photo image={picture("physics-lab-circuit")} sizes="(min-width: 64rem) 55vw, 100vw" className="ratio-3x2" priority />
         </header>

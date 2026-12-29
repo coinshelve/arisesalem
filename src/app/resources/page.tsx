@@ -79,7 +79,14 @@ export default function ResourcesPage() {
           </h2>
           <p className="lead mt-4">The calendar document also carries the school handbook.</p>
         </div>
-        <DocumentList documents={documents} />
+        <div>
+          <DocumentList documents={documents} />
+          <p className="mt-6">
+            <Link href="/school-day#calendar" className="link-arrow">
+              The school calendar, month by month
+            </Link>
+          </p>
+        </div>
       </section>
 
       <section id="school-day" className="section on-mist" aria-labelledby="day-title">

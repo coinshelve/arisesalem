@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { EnquiryKind } from "@/lib/enquiry";
+import { isPointer, returnFocus } from "@/lib/focus";
 
 /*
  * Every link to the enquiry or the visit page opens this pop-up instead, so a parent who asks
@@ -40,21 +41,18 @@ type Request = { kind: EnquiryKind; grade?: string };
 const marker = "ariseEnquiry";
 
 export function EnquiryDialog({ canSend }: { canSend: boolean }) {
-  // The request stays after the pop-up closes, so a form closed by accident still holds what was typed.
+  // The request stays after the pop-up closes, so a form opened again still holds the name and number.
   const [request, setRequest] = useState<Request | null>(null);
   const [open, setOpen] = useState(false);
-  const [session, setSession] = useState(0);
+  const [asked, setAsked] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const finished = useRef(false);
-  const latest = useRef<Request | null>(null);
+  const opener = useRef<{ element: HTMLElement; byPointer: boolean } | null>(null);
 
-  const show = useCallback((next: Request, from: HTMLElement | null) => {
-    opener.current = from;
+  const show = useCallback((next: Request, element: HTMLElement, byPointer: boolean) => {
+    opener.current = { element, byPointer };
     setOpen(true);
-    // A new class from the finder starts the form again with that class chosen.
-    if (!latest.current || latest.current.grade !== next.grade) setSession((n) => n + 1);
-    latest.current = next;
+    // Asking for the other kind of request, or another grade, changes that and keeps the rest.
+    setAsked((n) => n + 1);
     setRequest(next);
     // One history entry, so the Back button closes the pop-up instead of leaving the page.
     if (!window.history.state?.[marker]) window.history.pushState({ ...window.history.state, [marker]: true }, "");
@@ -66,11 +64,11 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
         return;
       const anchor = (event.target as Element | null)?.closest?.("a") ?? null;
       const link = formLink(anchor);
-      if (!link) return;
+      if (!link || !anchor) return;
       // Capture phase: this runs before the framework's own link handling, which would navigate.
       event.preventDefault();
       event.stopPropagation();
-      show(link, anchor);
+      show(link, anchor, isPointer(event));
     };
     // Reaching a link is a good moment to fetch the form, ready for when it is used.
     const warm = (event: Event) => {
@@ -101,6 +99,8 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
     if (!element) return;
     if (open && !element.open) {
       element.showModal();
+      // Reading starts at the title. The first time, the form focuses it itself once it has loaded.
+      element.querySelector<HTMLElement>(".flow-title")?.focus();
       document.documentElement.style.overflow = "hidden";
     }
     if (!open && element.open) {
@@ -108,17 +108,61 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
     }
     if (!open) {
       document.documentElement.style.overflow = "";
-      if (finished.current) {
-        finished.current = false;
-        setSession((n) => n + 1);
-      }
       const back = opener.current;
-      if (back && document.contains(back)) back.focus({ preventScroll: true });
+      if (back && document.contains(back.element)) returnFocus(back.element, back);
       opener.current = null;
     }
   }, [open]);
 
   useEffect(() => () => void (document.documentElement.style.overflow = ""), []);
+
+  // A phone's keyboard covers half the screen, and the browser alone can leave the box being filled
+  // in behind it. Once both have settled, that box and its label are brought into view, with the
+  // next one below: a parent sees what follows, and the keyboard's own "next" arrow can reach it.
+  useEffect(() => {
+    const element = dialog.current;
+    const viewport = window.visualViewport;
+    if (!open || !element || !viewport) return;
+    let timer = 0;
+    const reveal = () => {
+      const box = document.activeElement;
+      const scroller = box?.closest(".enquiry-scroll");
+      if (!box || !scroller || !box.matches("input, textarea")) return;
+      if (window.innerHeight - viewport.height * viewport.scale < 120) return;
+      // The visible part of the form, counted from where the boxes are counted from: that differs
+      // between Safari and Chrome once the keyboard has pushed the page up.
+      const frame = scroller.getBoundingClientRect();
+      const start = viewport.pageTop - window.scrollY;
+      const top = Math.max(frame.top, start);
+      const room = Math.min(frame.bottom, start + viewport.height) - top;
+      // A phone on its side has room for the box alone, without its label.
+      const field = (box.closest(".field") ?? box).getBoundingClientRect();
+      const target = field.height + 24 <= room ? field : box.getBoundingClientRect();
+      const above = Math.max(0, Math.min(12, (room - target.height) / 2));
+      const below = Math.max(above, Math.min(124, room - target.height - above));
+      // How far to go for the box to stand at the top, or for that much to be seen below it
+      const toTop = target.top - (top + above);
+      const toNext = target.bottom - (top + room - below);
+      const move = toTop < 0 ? toTop : Math.min(toTop, toNext);
+      if (toTop >= 0 && move < 1) return;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scroller.scrollBy({ top: move, behavior: calm ? "auto" : "smooth" });
+    };
+    // Safari reports the smaller screen first and moves the page about a quarter of a second later.
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reveal, 350);
+    };
+    element.addEventListener("focusin", settle);
+    viewport.addEventListener("resize", settle);
+    viewport.addEventListener("scroll", settle);
+    return () => {
+      window.clearTimeout(timer);
+      element.removeEventListener("focusin", settle);
+      viewport.removeEventListener("resize", settle);
+      viewport.removeEventListener("scroll", settle);
+    };
+  }, [open]);
 
   /** Closing from inside the page takes the history entry the pop-up added; the Back button then does the rest. */
   const close = useCallback(() => {
@@ -132,7 +176,7 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
     <dialog
       ref={dialog}
       className="enquiry-dialog"
-      aria-label="Ask about admission or visit the campus"
+      aria-label="Send an enquiry or schedule a visit"
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -155,19 +199,12 @@ export function EnquiryDialog({ canSend }: { canSend: boolean }) {
         <div className="enquiry-scroll">
           <Suspense fallback={<p className="enquiry-loading">Opening the form</p>}>
             <Form
-              key={`${session}-${request.grade ?? ""}`}
               kind={request.kind}
               canSend={canSend}
               variant="dialog"
               initialGrade={request.grade}
-              onKindChange={(kind) => {
-                latest.current = { ...request, kind };
-                setRequest(latest.current);
-              }}
+              asked={asked}
               onClose={close}
-              onDone={() => {
-                finished.current = true;
-              }}
             />
           </Suspense>
         </div>

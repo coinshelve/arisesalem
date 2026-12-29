@@ -72,6 +72,7 @@
 /* ------------------------------------------------------------------ base */
 @layer base {
   html {
+    color-scheme: only light;
     background: var(--color-white);
     color: var(--color-ink);
     -webkit-text-size-adjust: 100%;
@@ -117,7 +118,6 @@
 
   .on-dark :focus-visible,
   .on-dark:focus-visible,
-  .utility :focus-visible,
   .footer-base :focus-visible,
   .lightbox :focus-visible,
   .embed :focus-visible {
@@ -144,6 +144,11 @@
 
   .section {
     padding-block: var(--section);
+  }
+
+  /* Two sections in a row on the same white ground share one gap, not two. */
+  .section:not(.on-mist, .on-dark, .on-yellow) + .section:not(.on-mist, .on-dark, .on-yellow) {
+    padding-top: 0;
   }
 
   .section-tight {
@@ -308,9 +313,11 @@
     text-underline-offset: 0.2em;
   }
 
-  .prose a:not([class]):hover,
-  .text-link:hover {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .prose a:not([class]):hover,
+    .text-link:hover {
+      text-decoration-thickness: 2px;
+    }
   }
 
   .on-dark .text-link {
@@ -333,7 +340,17 @@
     transition:
       background-color var(--fast) var(--ease),
       border-color var(--fast) var(--ease),
-      color var(--fast) var(--ease);
+      color var(--fast) var(--ease),
+      transform var(--fast) var(--ease);
+  }
+
+  /* Pressed: the answer a finger gets. A touch screen has no hover, and one left behind by a tap
+     would colour whatever comes up in the same place next, so the hover colours are only for a mouse. */
+  .btn:active,
+  .dock a:active,
+  .menu-button:active,
+  .enquiry-close:active {
+    transform: translateY(0.125rem);
   }
 
   .btn-primary {
@@ -342,9 +359,11 @@
     color: var(--color-ink);
   }
 
-  .btn-primary:hover {
-    background: var(--color-yellow-deep);
-    border-color: var(--color-yellow-deep);
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background: var(--color-yellow-deep);
+      border-color: var(--color-yellow-deep);
+    }
   }
 
   .btn-blue {
@@ -353,9 +372,11 @@
     color: var(--color-white);
   }
 
-  .btn-blue:hover {
-    background: var(--color-blue-deep);
-    border-color: var(--color-blue-deep);
+  @media (hover: hover) {
+    .btn-blue:hover {
+      background: var(--color-blue-deep);
+      border-color: var(--color-blue-deep);
+    }
   }
 
   .btn-line {
@@ -363,9 +384,11 @@
     color: var(--color-blue);
   }
 
-  .btn-line:hover {
-    background: var(--color-blue);
-    color: var(--color-white);
+  @media (hover: hover) {
+    .btn-line:hover {
+      background: var(--color-blue);
+      color: var(--color-white);
+    }
   }
 
   .on-dark .btn-line {
@@ -373,9 +396,11 @@
     color: var(--color-white);
   }
 
-  .on-dark .btn-line:hover {
-    background: var(--color-white);
-    color: var(--color-ink);
+  @media (hover: hover) {
+    .on-dark .btn-line:hover {
+      background: var(--color-white);
+      color: var(--color-ink);
+    }
   }
 
   .btn[disabled] {
@@ -408,12 +433,14 @@
     transition: transform var(--ui) var(--ease);
   }
 
-  .link-arrow:hover {
-    text-decoration-color: currentColor;
-  }
+  @media (hover: hover) {
+    .link-arrow:hover {
+      text-decoration-color: currentColor;
+    }
 
-  .link-arrow:hover::after {
-    transform: translateX(0.25rem);
+    .link-arrow:hover::after {
+      transform: translateX(0.25rem);
+    }
   }
 
   .on-dark .link-arrow {
@@ -460,22 +487,6 @@
     aspect-ratio: 4 / 5;
   }
 
-  .ratio-3x4 {
-    aspect-ratio: 3 / 4;
-  }
-
-  .ratio-1x1 {
-    aspect-ratio: 1;
-  }
-
-  .ratio-16x9 {
-    aspect-ratio: 16 / 9;
-  }
-
-  .ratio-21x9 {
-    aspect-ratio: 21 / 9;
-  }
-
   /* ------------------------------------------------------------ header */
   .skip-link {
     position: absolute;
@@ -492,20 +503,71 @@
     top: 0.75rem;
   }
 
+  /* A yellow strip, as on the school's previous website: the CBSE number, the profiles, the logins */
   .utility {
-    background: var(--color-blue-deep);
-    color: var(--color-white);
+    background: var(--color-yellow);
+    color: var(--color-ink);
     font-size: 0.875rem;
+    font-weight: 600;
   }
 
-  .utility a {
+  .utility-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    min-height: 2.25rem;
+  }
+
+  .utility-end,
+  .utility-links {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .utility-links a,
+  .utility-login {
     display: inline-block;
     padding-block: 0.4rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
 
-  .utility a:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+  @media (hover: hover) {
+    .utility-links a:hover,
+    .utility-login:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  .utility-social {
+    gap: 0;
+    margin: 0;
+  }
+
+  .social-links.utility-social .social-link {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+  }
+
+  .utility-social svg {
+    inline-size: 1.0625rem;
+    block-size: 1.0625rem;
+  }
+
+  @media (max-width: 47.99rem) {
+    .utility-links,
+    .social-links.utility-social {
+      display: none;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .utility-login {
+      display: none;
+    }
   }
 
   .masthead {
@@ -553,11 +615,41 @@
     }
   }
 
+  .masthead-nav,
+  .masthead-action {
+    display: none;
+  }
+
+  @media (min-width: 74rem) {
+    .masthead-nav {
+      display: block;
+      margin-left: auto;
+    }
+
+    .masthead-action {
+      display: inline-flex;
+      min-height: 2.75rem;
+      padding-inline: 1.125rem;
+    }
+  }
+
+  /* Thin bars between the names, as the previous website had */
+  .nav-list {
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-list li + li {
+    margin-left: clamp(0.5rem, 0.75vw, 0.8125rem);
+    padding-left: clamp(0.5rem, 0.75vw, 0.8125rem);
+    background: linear-gradient(var(--color-field) 0 0) left center / 1px 0.9rem no-repeat;
+  }
+
   .nav-link {
     position: relative;
     display: inline-block;
     padding-block: 0.6rem;
-    font-size: 0.975rem;
+    font-size: clamp(0.875rem, 0.55rem + 0.42vw, 1rem);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -573,9 +665,14 @@
     transition: transform var(--ui) var(--ease);
   }
 
-  .nav-link:hover::after,
   .nav-link[aria-current]::after {
     transform: scaleX(1);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover::after {
+      transform: scaleX(1);
+    }
   }
 
   .nav-link[aria-current] {
@@ -596,10 +693,16 @@
     transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
   }
 
-  .menu-button:hover,
   .menu-button[aria-expanded="true"] {
     background: var(--color-ink);
     color: var(--color-white);
+  }
+
+  @media (hover: hover) {
+    .menu-button:hover {
+      background: var(--color-ink);
+      color: var(--color-white);
+    }
   }
 
   /* Phones: the three ways to reach the admissions office, at the thumb (components/MobileDock.tsx).
@@ -643,8 +746,10 @@
     border-left: 0;
   }
 
-  .dock .dock-primary:hover {
-    background: var(--color-yellow-deep);
+  @media (hover: hover) {
+    .dock .dock-primary:hover {
+      background: var(--color-yellow-deep);
+    }
   }
 
   /* The page ends clear of the bar */
@@ -688,20 +793,40 @@
     overflow-y: auto;
   }
 
+  .menu:focus,
+  .lightbox:focus {
+    outline: none;
+  }
+
   .menu[open] {
     animation: menu-in var(--ui) var(--ease);
   }
 
   .menu-link {
     display: block;
-    padding-block: 0.7rem;
+    padding-block: 0.6rem;
     font-family: var(--font-serif);
-    font-size: 1.625rem;
+    font-size: 1.5rem;
     line-height: 1.2;
     border-bottom: 1px solid var(--color-rule);
   }
 
   .menu-link[aria-current] {
+    color: var(--color-blue);
+  }
+
+  .menu-more {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 0 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .menu-more a {
+    display: inline-block;
+    padding-block: 0.7rem;
+    line-height: 1.3;
+    font-weight: 600;
     color: var(--color-blue);
   }
 
@@ -718,18 +843,18 @@
     margin-bottom: 0.5rem;
   }
 
-  .footer li a,
-  .footer-link {
+  .footer li a {
     display: inline-block;
     padding-block: 0.25rem;
     color: var(--color-muted);
   }
 
-  .footer li a:hover,
-  .footer-link:hover {
-    color: var(--color-blue);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+  @media (hover: hover) {
+    .footer li a:hover {
+      color: var(--color-blue);
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
   }
 
   /* Social profiles (components/SocialLinks.tsx): the platforms' own marks in one colour, each a
@@ -754,10 +879,12 @@
       transform var(--fast) var(--ease);
   }
 
-  .social-links .social-link:hover {
-    color: var(--color-blue);
-    text-decoration: none;
-    transform: translateY(-0.125rem);
+  @media (hover: hover) {
+    .social-links .social-link:hover {
+      color: var(--color-blue);
+      text-decoration: none;
+      transform: translateY(-0.125rem);
+    }
   }
 
   .social-link svg {
@@ -932,6 +1059,60 @@
     }
   }
 
+  /* From the smallest iPad up (744 px) the words and the book already stand side by side, which
+     brings the admissions banner below onto the first screen. The column for the words is as wide
+     as the two actions need; open, the book is about twice as wide as its side (--s). */
+  @media (min-width: 46.5rem) and (max-width: 63.99rem) {
+    .hero {
+      grid-template-columns: 47vw minmax(0, 1fr);
+      padding-left: var(--gutter);
+    }
+
+    .hero-copy {
+      align-self: center;
+      padding: 2rem 0;
+    }
+
+    .hero-school {
+      font-size: 0.8125rem;
+      letter-spacing: 0.05em;
+    }
+
+    .hero-title {
+      font-size: 7.5vw;
+    }
+
+    .hero .cube {
+      --s: 21.5vw;
+      padding: 0.5rem 0 1rem;
+    }
+  }
+
+  /* A phone held sideways: the same, closer together, so the whole heading is on the first screen */
+  @media (min-width: 46.5rem) and (max-width: 63.99rem) and (max-height: 30rem) {
+    .hero-copy {
+      padding: 1rem 0 1.5rem;
+    }
+
+    .hero-title {
+      margin-top: 0.6rem;
+      font-size: 6.4vw;
+    }
+
+    .hero-line {
+      margin-top: 0.9rem;
+    }
+
+    .hero .actions {
+      margin-top: 1rem;
+    }
+
+    .hero .cube {
+      --s: 17vw;
+      padding: 0;
+    }
+  }
+
   @media (min-width: 64rem) {
     .hero {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -943,6 +1124,11 @@
     .hero-copy {
       align-self: center;
       padding: 3rem 0 3.5rem;
+    }
+
+    /* Beside the book the heading has half the screen, and "Dimensions." must fit it whole */
+    .hero-title {
+      font-size: clamp(4.5rem, 7.6vw, 6rem);
     }
 
     /* The book grows with the screen and stays inside its half: open, it is about twice its width */
@@ -1306,11 +1492,6 @@
     padding: 1.5rem var(--gutter) 1.625rem;
   }
 
-  /* Beside the heading of the school day section */
-  .day-head .now {
-    padding: 0;
-  }
-
   .now-label {
     font-size: 0.9375rem;
     font-weight: 700;
@@ -1349,8 +1530,10 @@
     text-underline-offset: 0.25em;
   }
 
-  .now-foot a:hover {
-    text-decoration-color: var(--color-yellow);
+  @media (hover: hover) {
+    .now-foot a:hover {
+      text-decoration-color: var(--color-yellow);
+    }
   }
 
   /* The school day drawn to scale (components/DayBar.tsx). Always on a dark ground. */
@@ -1429,7 +1612,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Learning stages: four photographs that open on hover or focus (components/home/StageRow.tsx) */
+  /* Learning stages: four side by side, with everything about each on show (components/home/StageRow.tsx) */
   .stage-row {
     display: grid;
     gap: 2.5rem 1.5rem;
@@ -1439,14 +1622,28 @@
     position: relative;
     display: grid;
     align-content: start;
-    gap: 1rem;
   }
 
   .stage-panel .photo {
     aspect-ratio: 3 / 2;
   }
 
+  .stage-panel .photo img {
+    transition: transform 900ms var(--ease-out);
+  }
+
+  .stage-panel:focus-within .photo img {
+    transform: scale(1.04);
+  }
+
+  @media (hover: hover) {
+    .stage-panel:hover .photo img {
+      transform: scale(1.04);
+    }
+  }
+
   .stage-panel-grades {
+    margin-top: 1rem;
     font-size: 0.9375rem;
     font-weight: 700;
     color: var(--color-burgundy);
@@ -1454,7 +1651,7 @@
 
   .stage-panel-name {
     margin-top: 0.25rem;
-    font-size: clamp(1.625rem, 1.35rem + 1vw, 2.25rem);
+    font-size: clamp(1.625rem, 1.35rem + 1vw, 2rem);
     line-height: 1.12;
   }
 
@@ -1464,22 +1661,25 @@
     inset: 0;
   }
 
-  .stage-panel-more > div {
-    min-height: 0;
+  @media (hover: hover) {
+    .stage-panel:hover .stage-panel-name a {
+      color: var(--color-blue);
+    }
   }
 
-  .stage-panel-more ul {
+  .stage-panel-facts {
     display: grid;
+    align-content: start;
     gap: 0.375rem;
     margin-top: 0.875rem;
   }
 
-  .stage-panel-more li {
+  .stage-panel-facts li {
     position: relative;
     padding-left: 1rem;
   }
 
-  .stage-panel-more li::before {
+  .stage-panel-facts li::before {
     content: "";
     position: absolute;
     left: 0;
@@ -1500,405 +1700,29 @@
     }
   }
 
+  /* Side by side, the photographs stand on one line and each is taller than the one before it. The
+     rows are shared, so names, facts and ages line up across all four. */
   @media (min-width: 64rem) {
     .stage-row {
-      display: flex;
-      gap: 0.75rem;
-      height: clamp(32rem, 70vh, 42rem);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(5, auto);
+      gap: 0 1.5rem;
     }
 
     .stage-panel {
-      flex: 1 1 0;
-      display: block;
-      overflow: hidden;
-      background: var(--color-ink);
-      color: var(--color-white);
-      transition: flex-grow 700ms var(--ease-out);
+      grid-row: span 5;
+      grid-template-rows: subgrid;
     }
 
     .stage-panel .photo {
-      position: absolute;
-      inset: 0;
-      aspect-ratio: auto;
+      align-self: end;
+      aspect-ratio: 1 / calc(0.8 + var(--i, 0) * 0.2);
     }
 
-    .stage-panel .photo img {
-      transition: transform 900ms var(--ease-out);
-    }
-
-    .stage-panel:is(:hover, :focus-within) .photo img {
-      transform: scale(1.04);
-    }
-
-    .stage-panel-body {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: clamp(1.25rem, 2vw, 2rem);
-      background: linear-gradient(to top, rgb(14 31 56 / 0.94), rgb(14 31 56 / 0.62) 42%, rgb(14 31 56 / 0) 74%);
-    }
-
-    .stage-panel-grades {
-      color: var(--color-yellow);
-    }
-
-    .stage-panel :focus-visible {
-      outline-color: var(--color-yellow);
-    }
-
-    .stage-panel-more {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      visibility: hidden;
-      transition:
-        grid-template-rows 600ms var(--ease-out),
-        opacity var(--ui) var(--ease),
-        visibility 0s 600ms;
-    }
-
-    .stage-panel-more > div {
-      overflow: hidden;
-      min-width: 22rem;
-    }
-
-    .stage-panel-more li::before {
-      background: var(--color-yellow);
-    }
-
-    /* The first stage is open until another one is pointed at or focused. */
-    :is(
-      .stage-row:not(:has(.stage-panel:hover, .stage-panel:focus-within)) > .stage-panel:first-child,
-      .stage-row > .stage-panel:hover,
-      .stage-row > .stage-panel:focus-within
-    ) {
-      flex-grow: 2.6;
-    }
-
-    :is(
-        .stage-row:not(:has(.stage-panel:hover, .stage-panel:focus-within)) > .stage-panel:first-child,
-        .stage-row > .stage-panel:hover,
-        .stage-row > .stage-panel:focus-within
-      )
-      .stage-panel-more {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      visibility: visible;
-      transition:
-        grid-template-rows 600ms var(--ease-out),
-        opacity 400ms var(--ease) 180ms,
-        visibility 0s;
-    }
-  }
-
-  /* Class finder (components/ClassFinder.tsx): the question and the date on the left, the answer as a
-     blue block with depth on the right, and below them every class as a staircase. */
-  .finder-band {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    scroll-margin-top: calc(var(--header-height) + 1.5rem);
-  }
-
-  .finder {
-    display: grid;
-    gap: 2rem;
-    padding: clamp(1.25rem, 4vw, 3rem);
-    background: var(--color-white);
-    border-top: 6px solid var(--color-yellow);
-  }
-
-  .finder-title {
-    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2.125rem);
-    line-height: 1.15;
-  }
-
-  .finder-intro {
-    margin-top: 0.625rem;
-    max-width: 34rem;
-    color: var(--color-muted);
-  }
-
-  .finder-controls {
-    display: grid;
-    gap: 1.25rem;
-    margin-top: 1.5rem;
-  }
-
-  .finder-field {
-    max-width: 21rem;
-  }
-
-  .finder-years legend {
-    font-weight: 700;
-  }
-
-  .finder-private {
-    font-size: 0.875rem;
-    line-height: 1.4;
-    color: var(--color-muted);
-  }
-
-  .finder-answer {
-    --depth: 0.875rem;
-    position: relative;
-    display: grid;
-    align-content: center;
-    min-height: 9rem;
-    margin: var(--depth) var(--depth) 0 0;
-    padding: clamp(1.25rem, 3vw, 1.75rem);
-    background: var(--color-blue);
-    color: var(--color-white);
-    perspective: 900px;
-  }
-
-  .finder-answer::before,
-  .finder-answer::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-  }
-
-  .finder-answer::before {
-    left: 0;
-    bottom: 100%;
-    width: 100%;
-    height: var(--depth);
-    background: var(--color-blue-tint);
-    transform: skewX(-45deg);
-    transform-origin: bottom left;
-  }
-
-  .finder-answer::after {
-    top: 0;
-    left: 100%;
-    width: var(--depth);
-    height: 100%;
-    background: var(--color-blue-deep);
-    transform: skewY(-45deg);
-    transform-origin: top left;
-  }
-
-  .finder-answer :focus-visible {
-    outline-color: var(--color-yellow);
-  }
-
-  .finder-answer .link-arrow {
-    color: var(--color-white);
-  }
-
-  .finder-found {
-    transform-origin: left center;
-  }
-
-  .finder-rule {
-    color: var(--color-soft);
-  }
-
-  .finder-age {
-    font-weight: 700;
-    color: var(--color-yellow);
-  }
-
-  .finder-grade {
-    margin-top: 0.25rem;
-    font-family: var(--font-serif);
-    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
-    line-height: 1.1;
-  }
-
-  .finder-from {
-    font-size: 0.6em;
-    white-space: nowrap;
-  }
-
-  .finder-when {
-    margin-top: 0.5rem;
-    font-weight: 600;
-  }
-
-  .finder-note {
-    margin-top: 0.625rem;
-    color: var(--color-soft);
-  }
-
-  /* The staircase: Pre KG at the foot, Grade 12 at the top. On a wide screen the steps rise left to
-     right; on a narrow one they widen down the page. Each says its age on 31 May and its birth dates. */
-  .finder-ladder {
-    display: grid;
-    gap: 0.9rem;
-  }
-
-  .ladder-caption {
-    font-weight: 700;
-  }
-
-  .ladder {
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-    display: grid;
-    gap: 3px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .ladder li {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: 0.6rem;
-    width: calc(56% + var(--n) * 3.1429%);
-    padding: 0.55rem 0.8rem;
-    background: var(--cell);
-    border-top: 4px solid color-mix(in srgb, var(--cell) 62%, white);
-    color: var(--cell-ink);
-  }
-
-  .step-class {
-    font-weight: 700;
-    font-size: 1.0625rem;
-    line-height: 1.2;
-  }
-
-  .step-age {
-    font-size: 0.9375rem;
-  }
-
-  .step-born {
-    display: flex;
-    grid-column: 1 / -1;
-    gap: 0.35em;
-    margin-top: 0.1rem;
-    font-size: 0.875rem;
-  }
-
-  .step-born > [aria-hidden] + [aria-hidden]::before {
-    content: "to ";
-  }
-
-  .step-flag {
-    grid-column: 1 / -1;
-    justify-self: start;
-    margin-bottom: 0.3rem;
-    padding: 0.15rem 0.6rem;
-    background: var(--color-ink);
-    color: var(--color-white);
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.3;
-    white-space: nowrap;
-  }
-
-  .ladder li[data-match] {
-    z-index: 1;
-    outline: 3px solid var(--color-ink);
-    outline-offset: 1px;
-  }
-
-  .finder [data-stage="early"] {
-    --cell: var(--color-yellow);
-    --cell-ink: var(--color-ink);
-  }
-
-  .finder [data-stage="primary"] {
-    --cell: var(--color-leaf);
-    --cell-ink: var(--color-ink);
-  }
-
-  .finder [data-stage="secondary"] {
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-  }
-
-  .finder [data-stage="senior"] {
-    --cell: var(--color-burgundy);
-    --cell-ink: var(--color-white);
-  }
-
-  .map-key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-
-  .map-key li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .map-swatch {
-    width: 0.875rem;
-    height: 0.875rem;
-    background: var(--cell);
-  }
-
-  @media (min-width: 64rem) {
-    .finder {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      column-gap: 3rem;
-      align-items: center;
-    }
-
-    .finder-ladder {
-      grid-column: 1 / -1;
-      padding-top: 1rem;
-    }
-
-    .ladder {
-      grid-template-columns: repeat(15, minmax(0, 1fr));
-      align-items: end;
-      gap: 3px;
-      padding-top: 2.25rem;
-    }
-
-    .ladder li {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.15rem;
-      width: auto;
-      min-height: calc(6.25rem + var(--n) * 1.15rem);
-      padding: 0.6rem 0.5rem;
-    }
-
-    .step-class {
-      font-size: 0.9375rem;
-    }
-
-    .step-age {
-      font-size: 0.8125rem;
-    }
-
-    .step-born {
-      display: grid;
-      justify-content: start;
-      gap: 0;
-      font-size: 0.75rem;
-      line-height: 1.3;
-      text-align: left;
-    }
-
-    .step-born > [aria-hidden] + [aria-hidden]::before {
-      content: "to ";
-    }
-
-    .step-flag {
-      position: absolute;
-      left: 0;
-      bottom: calc(100% + 4px);
-      margin-bottom: 0;
-    }
-
-    .ladder li[data-match] {
-      transform: translateY(-0.5rem);
+    .stage-panel-entry {
+      margin-top: 1.25rem;
+      padding-top: 0.875rem;
+      border-top: 1px solid var(--color-field);
     }
   }
 
@@ -2475,89 +2299,48 @@
     }
   }
 
-  /* Campus: a list of places; pointing at one shows its photograph */
+  /* Campus: five places, each with its photograph, the first one large (components/home/CampusPlaces.tsx) */
   .places {
     display: grid;
-    gap: 2.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
   }
 
-  .place-tabs {
-    display: none;
-  }
-
-  .place-panel {
+  .place {
     display: grid;
-    gap: 0.9rem;
+    align-content: start;
+    gap: 0.25rem;
+  }
+
+  .place:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .place-title {
+    margin-top: 0.5rem;
   }
 
   @media (min-width: 40rem) {
     .places {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem 1.5rem;
     }
   }
 
-  /* One photograph at a time only where a mouse can point at the list; touch screens show them all */
-  @media (min-width: 64rem) and (hover: hover) {
-    .places[data-enhanced] + .places-more {
-      display: none;
+  @media (min-width: 64rem) {
+    .places {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    .places[data-enhanced] {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-      column-gap: clamp(3rem, 6vw, 6rem);
-      align-items: start;
+    .place:first-child {
+      grid-column: auto;
+      grid-row: span 2;
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      align-content: stretch;
     }
 
-    .places[data-enhanced] .place-tabs {
-      display: block;
+    .place:first-child .photo {
+      aspect-ratio: auto;
     }
-
-    .places[data-enhanced] .place-panel:not([data-active]) {
-      display: none;
-    }
-
-    .places[data-enhanced] .place-panel figcaption {
-      display: none;
-    }
-
-    .places[data-enhanced] .place-panel .place-title {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-  }
-
-  .place-tab {
-    display: block;
-    width: 100%;
-    padding: 1.05rem 0;
-    border-bottom: 1px solid var(--color-rule);
-    font-family: var(--font-serif);
-    font-size: clamp(1.375rem, 1rem + 1vw, 1.875rem);
-    line-height: 1.2;
-    text-align: left;
-    color: var(--color-muted);
-    transition:
-      color var(--fast) var(--ease),
-      padding var(--ui) var(--ease);
-  }
-
-  .place-tab:hover {
-    color: var(--color-ink);
-  }
-
-  .place-note {
-    padding: 0.25rem 0 1.125rem 0.75rem;
-    color: var(--color-muted);
-  }
-
-  .place-tab[aria-pressed="true"] {
-    color: var(--color-blue);
-    padding-left: 0.75rem;
-    border-bottom: 2px solid var(--color-blue);
   }
 
   /* Outside the textbook: rows of photographs that drift as the page scrolls (components/home/FilmStrip.tsx) */
@@ -2592,37 +2375,6 @@
     flex: none;
     width: clamp(14rem, 24vw, 26rem);
     aspect-ratio: 4 / 3;
-  }
-
-  /* From A.R. Matriculation School to ARISE */
-  .story {
-    display: grid;
-    gap: 3rem;
-    align-items: center;
-  }
-
-  .story-photos {
-    position: relative;
-    padding-bottom: 16%;
-  }
-
-  .story-photos .photo:first-child {
-    width: 84%;
-  }
-
-  .story-photos .photo:last-child {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 54%;
-    border: 0.5rem solid var(--color-white);
-  }
-
-  @media (min-width: 64rem) {
-    .story {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      column-gap: clamp(3rem, 7vw, 7rem);
-    }
   }
 
   /* At the foot of Perumal Malai (components/home/SchoolMap.tsx). The map sits in a white frame on
@@ -2727,62 +2479,51 @@
     }
   }
 
-  /* From the first call to the first day (components/home/AdmissionPath.tsx). Each step is a
-     solid block in the logo yellow, with a lighter top and a darker side; the last is green.
-     On wide screens the blocks climb as a staircase. */
+  /* How admission works (components/admissions/AdmissionPath.tsx): five headings, each on a solid
+     block with a lighter top and a darker side; the last is green. On wide screens the blocks
+     climb as a staircase. On a phone the same stairs lie on their side: each bar is longer. */
   .path {
     padding-block: var(--section);
   }
 
-  .path-head {
-    display: grid;
-    gap: 1.25rem 4rem;
-  }
-
   .path-steps {
     --depth: 0.625rem;
-    position: relative;
     display: grid;
-    gap: 2rem;
-    margin-top: clamp(3rem, 6vw, 5rem);
+    gap: 1.375rem;
+    margin-top: calc(clamp(2rem, 5vw, 4rem) + var(--depth));
+    padding-right: var(--depth);
   }
 
   .path-step {
-    display: grid;
-    grid-template-columns: 3.25rem minmax(0, 1fr);
-    column-gap: 1.25rem;
-    align-items: start;
-  }
-
-  .path-block {
     --face: var(--color-yellow);
     --top: var(--color-yellow-tint);
     --side: var(--color-yellow-shade);
     position: relative;
-    grid-row: span 2;
     display: grid;
-    place-items: center;
-    width: 2.625rem;
-    height: 2.625rem;
-    margin-top: var(--depth);
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.875rem;
+    width: calc(64% + var(--i, 0) * 9%);
+    min-height: 3.75rem;
+    padding: 0.625rem 0.875rem;
     background: var(--face);
     color: var(--color-ink);
-    transform-origin: bottom center;
+    transform-origin: bottom left;
   }
 
-  .path-step:last-child .path-block {
-    --face: var(--color-green);
-    --top: var(--color-leaf);
+  .path-step:last-child {
+    --face: var(--color-leaf);
+    --top: var(--color-yellow-tint);
     --side: var(--color-green-ink);
   }
 
-  .path-block::before,
-  .path-block::after {
+  .path-step::before,
+  .path-step::after {
     content: "";
     position: absolute;
   }
 
-  .path-block::before {
+  .path-step::before {
     left: 0;
     bottom: 100%;
     width: 100%;
@@ -2792,187 +2533,119 @@
     transform-origin: bottom left;
   }
 
-  .path-block::after {
+  .path-step::after {
     top: calc(-1 * var(--depth));
     left: 100%;
     width: var(--depth);
     height: calc(100% + var(--depth));
     background: var(--side);
-    clip-path: polygon(0 var(--depth), 100% 0, 100% 100%, 0 100%);
+    clip-path: polygon(0 var(--depth), 100% 0, 100% 100%, 0 calc(100% + 0px));
   }
 
   .path-number {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
     line-height: 1;
   }
 
   .path-title {
-    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+    font-size: clamp(1.125rem, 1rem + 0.55vw, 1.5rem);
     line-height: 1.2;
+    text-wrap: wrap;
   }
 
-  .path-text {
-    margin-top: 0.5rem;
-    max-width: 30rem;
-    color: var(--color-soft);
-  }
-
-  .path-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-    margin-top: clamp(3rem, 5vw, 4rem);
-  }
-
-  .path-call {
-    font-weight: 700;
-    color: var(--color-white);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.25em;
-  }
-
-  .path-call:hover {
-    text-decoration-color: var(--color-yellow);
-  }
-
-  .path-more {
-    margin-top: 1.5rem;
+  .path .doors {
+    margin-top: clamp(3rem, 6vw, 5rem);
   }
 
   @media (min-width: 64rem) {
-    .path-head {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      align-items: end;
-    }
-
     .path-steps {
-      --depth: 1.25rem;
-      --rise: 13rem;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      --depth: 1.125rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: end;
       gap: 0;
-      padding-top: var(--depth);
-    }
-
-    /* The ground the staircase stands on */
-    .path-steps::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: calc(var(--depth) + var(--rise));
-      height: 2px;
-      background: var(--color-yellow);
-      transform-origin: left center;
+      border-bottom: 2px solid var(--color-yellow);
     }
 
     .path-step {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: var(--rise) auto 1fr;
-    }
-
-    .path-block {
-      grid-row: auto;
-      align-self: end;
-      place-items: start;
+      align-content: start;
+      gap: 0.75rem;
       width: calc(100% - var(--depth));
-      height: calc(3.25rem + var(--i, 0) * 1.95rem);
-      margin-top: 0;
-      padding: 0.625rem 0.875rem;
+      height: calc(8.75rem + var(--i, 0) * 2.5rem);
+      padding: 1rem 1.125rem;
+      transform-origin: bottom center;
     }
 
     .path-number {
-      font-size: clamp(1.75rem, 1.2rem + 1vw, 2.5rem);
-    }
-
-    .path-title {
-      margin-top: 1.5rem;
-      padding-right: 1.5rem;
-    }
-
-    .path-text {
-      padding-right: 1.5rem;
+      font-size: clamp(2rem, 1.2rem + 1.2vw, 2.75rem);
     }
   }
 
-  /* Parent voices: all four comments with their themed phrases underlined; a theme under the
-     mouse, or chosen, keeps only its own phrases marked */
-  .voices {
+  /* The two figures and the day's times on the home page */
+  .day-brief {
     display: grid;
-    gap: 2.5rem;
+    gap: 2.5rem 5rem;
   }
 
-  .voice-index {
-    display: grid;
-    align-content: start;
-    align-self: start;
-    gap: 1rem;
+  .day-brief > * {
+    min-width: 0;
   }
 
-  .voices:not([data-enhanced]) .voice-index {
-    display: none;
+  .day-times {
+    margin-top: 1.75rem;
+    border-top: 2px solid var(--color-ink);
   }
 
-  .voice-index-title {
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--color-soft);
-  }
-
-  .voice-keys {
+  .day-times div {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.875rem 0.75rem;
-  }
-
-  /* Keys with a solid edge: the chosen theme is pressed in and turns yellow */
-  .voice-keys button {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
     justify-content: space-between;
-    gap: 0.25rem 1rem;
-    width: 100%;
-    padding: 0.6875rem 1rem 0.75rem;
-    background: var(--color-white);
-    color: var(--color-ink);
+    gap: 0.125rem 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .on-yellow .day-times div {
+    border-color: var(--color-yellow-shade);
+  }
+
+  .day-times dd {
     font-weight: 700;
-    line-height: 1.3;
-    text-align: left;
-    box-shadow: 0 0.3125rem 0 var(--color-blue-tint);
-    transition:
-      transform var(--fast) var(--ease),
-      box-shadow var(--fast) var(--ease),
-      background-color var(--fast) var(--ease);
+    font-variant-numeric: tabular-nums;
   }
 
-  .voice-keys button:hover {
-    transform: translateY(-0.125rem);
-    box-shadow: 0 0.4375rem 0 var(--color-blue-tint);
+  /* On the school day's own page: the four times side by side where there is room */
+  @media (min-width: 64rem) {
+    .day-times-wide {
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      justify-content: space-between;
+      gap: 1rem 3rem;
+      padding-top: 1.25rem;
+    }
+
+    .day-times-wide div {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    .day-times-wide dd {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
   }
 
-  .voice-keys button[aria-pressed="true"] {
-    transform: translateY(0.25rem);
-    background: var(--color-yellow);
-    box-shadow: 0 0.0625rem 0 var(--color-yellow-shade);
+  @media (min-width: 64rem) {
+    .day-brief {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      align-items: center;
+    }
   }
 
-  .voice-key-count {
-    font-size: 0.875rem;
-    font-weight: 400;
-    white-space: nowrap;
-    color: var(--color-muted);
-  }
-
-  .voice-who {
-    min-height: 1.45em;
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    color: var(--color-soft);
-  }
-
+  /* Parent voices: all four comments, with what they praise underlined */
   .voice-list {
     display: grid;
     gap: 2.5rem;
@@ -2981,9 +2654,6 @@
   .voice {
     padding-top: 1.25rem;
     border-top: 2px solid var(--color-blue-tint);
-    transition:
-      color var(--ui) var(--ease),
-      border-color var(--ui) var(--ease);
   }
 
   .voice p {
@@ -2999,15 +2669,6 @@
     color: var(--color-soft);
   }
 
-  /* While a theme is in focus, comments that do not mention it step back; those that do are ruled in yellow */
-  .voices[data-focus] .voice:not([data-match]) {
-    color: var(--color-dim);
-  }
-
-  .voices[data-focus] .voice[data-match] {
-    border-top-color: var(--color-yellow);
-  }
-
   /* The underline is a solid yellow stroke drawn from the left. A one-colour image is used
      only because a background image, unlike a border, can grow along a line of text. */
   .voice-phrase {
@@ -3016,55 +2677,13 @@
     background-position: 0 100%;
     background-repeat: no-repeat;
     background-size: 100% 0.07em;
-    transition:
-      background-size 700ms var(--ease-out),
-      color var(--ui) var(--ease);
-  }
-
-  .voices[data-focus] .voice-phrase {
-    background-size: 0% 0.12em;
-  }
-
-  .voices[data-focus="teachers"] [data-theme="teachers"],
-  .voices[data-focus="attention"] [data-theme="attention"],
-  .voices[data-focus="balance"] [data-theme="balance"],
-  .voices[data-focus="growth"] [data-theme="growth"],
-  .voices[data-focus="place"] [data-theme="place"] {
-    background-size: 100% 0.12em;
-    color: var(--color-yellow);
-  }
-
-  @media (min-width: 30rem) {
-    .voice-keys button {
-      width: auto;
-    }
+    transition: background-size 700ms var(--ease-out);
   }
 
   @media (min-width: 48rem) {
     .voice-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 3rem;
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .voices {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-      column-gap: clamp(3rem, 5vw, 5rem);
-    }
-
-    .voice-index {
-      position: sticky;
-      top: calc(var(--header-height) + 2rem);
-    }
-
-    .voice-keys {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .voice-keys button {
-      width: 100%;
     }
   }
 
@@ -3107,567 +2726,252 @@
   }
 
   /* ------------------------------------------------------- admissions */
-  .age-rules {
-    display: grid;
-    gap: 1rem 2rem;
-    margin-top: 1.5rem;
+  /* The banner (components/admissions/AdmissionsBanner.tsx): a solid yellow slab across the page */
+  .adm-banner {
+    border-bottom: 0.4375rem solid var(--color-yellow-shade);
   }
 
-  .age-rules div {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .age-rules dt {
-    font-weight: 700;
-    color: var(--color-burgundy);
-  }
-
-  .age-rules dd {
-    color: var(--color-muted);
-  }
-
-  .steps-layout {
-    display: grid;
-    gap: 2.5rem 5rem;
-  }
-
-  .steps {
-    position: relative;
-    display: grid;
-  }
-
-  .steps::before {
-    content: "";
-    position: absolute;
-    left: 1.4375rem;
-    top: 1rem;
-    bottom: 1.5rem;
-    width: 2px;
-    background: var(--color-rule);
-    transform-origin: top center;
-  }
-
-  .step {
-    position: relative;
-    padding: 0 0 2.75rem 4.5rem;
-  }
-
-  .step:last-child {
-    padding-bottom: 0;
-  }
-
-  .step-number {
-    position: absolute;
-    left: 0;
-    top: -0.25rem;
-    display: grid;
-    place-items: center;
-    width: 2.875rem;
-    height: 2.875rem;
-    border: 2px solid var(--color-blue);
-    border-radius: 50%;
-    background: var(--panel, var(--color-white));
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    line-height: 1;
-    color: var(--color-blue);
-  }
-
-  .step:last-child .step-number {
-    border-color: var(--color-yellow);
-    background: var(--color-yellow);
-    color: var(--color-ink);
-  }
-
-  .step-title {
-    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.875rem);
-    line-height: 1.2;
-  }
-
-  .step-text {
-    margin-top: 0.5rem;
-    max-width: 36rem;
-  }
-
-  .step-actions {
+  .adm-banner-text {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.75rem;
-    margin-top: 0.875rem;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3rem 0.35em;
+    padding-block: clamp(0.875rem, 2.4vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-align: center;
   }
 
-  .appointments {
-    max-width: 30rem;
-    margin-top: 1rem;
-    border-top: 1px solid var(--color-rule);
-    font-size: 0.9375rem;
+  /* On one line on every phone, with a little to spare: Safari sets these letters slightly wider */
+  .adm-banner-main {
+    font-size: clamp(1.25rem, 7vw, 3.25rem);
   }
 
-  .appointments div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.125rem 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--color-rule);
+  .adm-banner-rest {
+    font-size: clamp(1.125rem, 4.6vw, 2rem);
   }
 
-  .appointments dt {
-    font-weight: 700;
-  }
+  /* On two lines the dot between them has nothing to separate */
+  @media (max-width: 63.99rem) {
+    .adm-banner-dot {
+      display: none;
+    }
 
-  .appointments dd {
-    color: var(--color-muted);
-  }
-
-  .checklist {
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    background: var(--color-mist);
-    border-top: 6px solid var(--color-green);
-  }
-
-  .checklist-count {
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 1.3rem + 0.7vw, 2rem);
-    line-height: 1.15;
-  }
-
-  .checklist-bar {
-    height: 0.375rem;
-    margin-top: 0.875rem;
-    overflow: hidden;
-    background: var(--color-white);
-  }
-
-  .checklist-bar span {
-    display: block;
-    height: 100%;
-    background: var(--color-green);
-    transform: scaleX(var(--done, 0));
-    transform-origin: left center;
-    transition: transform var(--ui) var(--ease-out);
-  }
-
-  .checklist ul {
-    margin-top: 1rem;
-  }
-
-  .checklist li {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.875rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .checklist input {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin-top: 0.1rem;
-    accent-color: var(--color-green-ink);
-  }
-
-  .checklist label {
-    cursor: pointer;
-  }
-
-  .checklist input:checked + label {
-    color: var(--color-green-ink);
-    font-weight: 700;
-  }
-
-  .checklist-note {
-    margin-top: 1rem;
-    font-size: 0.9375rem;
-    color: var(--color-muted);
-  }
-
-  .admissions-daybar {
-    --track: 1rem;
-  }
-
-  .day-key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    margin-top: 1.25rem;
-    font-size: 0.9375rem;
-    color: var(--color-soft);
-  }
-
-  .day-key li {
-    position: relative;
-    padding-left: 1.125rem;
-  }
-
-  .day-key li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.45em;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 2px;
-    background: var(--color-field);
-  }
-
-  .day-key [data-kind="assembly"]::before {
-    background: var(--color-yellow);
-  }
-
-  .day-key [data-kind="break"]::before {
-    background: var(--color-leaf);
-  }
-
-  .day-key [data-kind="home"]::before {
-    background: var(--color-green);
-  }
-
-  .day-key [data-kind="evening"]::before {
-    background: var(--color-soft);
-  }
-
-  .dispersal {
-    max-width: 42rem;
-    margin-top: 2.5rem;
-    border-top: 1px solid rgb(255 255 255 / 0.16);
-  }
-
-  .dispersal div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1.5rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid rgb(255 255 255 / 0.16);
-  }
-
-  .dispersal dd {
-    font-weight: 700;
-    color: var(--color-yellow);
-    font-variant-numeric: tabular-nums;
-  }
-
-  @media (min-width: 48rem) {
-    .age-rules {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .adm-banner-main,
+    .adm-banner-rest {
+      flex-basis: 100%;
     }
   }
 
   @media (min-width: 64rem) {
-    .steps-layout {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-      align-items: start;
-    }
-
-    .steps-intro {
-      position: sticky;
-      top: calc(var(--header-height) + 2.5rem);
+    .adm-banner-main,
+    .adm-banner-dot,
+    .adm-banner-rest {
+      font-size: min(3rem, 3.45vw);
     }
   }
 
-  /* ------------------------------------------- admissions: the opening */
-  /* The opening of the Admissions page (components/admissions/AdmissionsHero.tsx), where
-     advertisements lead. It is the one page that opens on the dark ground, so it reads as a
-     notice: what is open, one thing to do, and beside it a photograph with a calendar leaf. */
-  .adm-hero {
-    padding-block: 1.5rem clamp(2.75rem, 7vw, 5.5rem);
+  .adm-hero-body {
+    display: grid;
+    gap: clamp(1.125rem, 3vw, 2.25rem);
+    padding-block: clamp(1rem, 3vw, 2.5rem) clamp(2.5rem, 6vw, 5rem);
   }
 
-  .adm-crumbs a:hover {
-    color: var(--color-white);
+  .home-admissions .adm-hero-body {
+    padding-bottom: clamp(1rem, 3vw, 2.5rem);
   }
 
   /* Said on a preview copy that is showing example values (src/lib/campaign-store.ts) */
-  .adm-sample {
-    margin-top: 1rem;
+  .adm-sample,
+  .adm-notice {
     padding: 0.75rem 1rem;
     border-left: 0.375rem solid var(--color-yellow);
     background: var(--color-ink);
-    font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.45;
-  }
-
-  .adm-hero-grid {
-    display: grid;
-    gap: 2.5rem;
-    margin-top: clamp(1.5rem, 4vw, 3rem);
-  }
-
-  /* The school's name beside the three strand colours, as on the home page */
-  .adm-school {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--color-soft);
-  }
-
-  .adm-school .hero-bars {
-    background:
-      linear-gradient(var(--color-white) 0 0) top / 100% 0.25rem,
-      linear-gradient(var(--color-green) 0 0) center / 78% 0.25rem,
-      linear-gradient(var(--color-yellow) 0 0) bottom / 56% 0.25rem;
-    background-repeat: no-repeat;
-  }
-
-  .adm-title {
-    max-width: 10.5em;
-    margin-top: 1rem;
-  }
-
-  .adm-lead {
-    margin-top: 1.25rem;
   }
 
   /* The school's own line, set in the admin panel */
   .adm-notice {
-    max-width: 34rem;
-    margin-top: 1.25rem;
-    padding: 0.75rem 1rem;
-    border-left: 0.375rem solid var(--color-yellow);
     background: var(--color-blue);
-    font-weight: 600;
-    line-height: 1.45;
   }
 
-  .adm-actions {
-    margin-top: 1.75rem;
+  /* Two figures and two photographs, as a chequerboard on a phone and a row on a wide screen */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(7rem, auto);
   }
 
-  .adm-actions .btn {
-    min-height: 3.5rem;
-    padding-inline: 1.5rem;
+  .stat {
+    display: grid;
+    align-content: center;
+    padding: 0.75rem clamp(0.875rem, 2.5vw, 2rem);
+    background: var(--color-white);
+    color: var(--color-ink);
   }
 
-  /* On a phone the two actions share the width, one above the other */
-  @media (max-width: 39.99rem) {
-    .adm-actions {
-      display: grid;
+  .stat[data-tone="green"] {
+    order: 1;
+    background: var(--color-leaf);
+  }
+
+  .stat-figure {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 1.7rem + 4.4vw, 5.5rem);
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--color-blue);
+  }
+
+  .stat[data-tone="green"] .stat-figure {
+    color: var(--color-ink);
+  }
+
+  .stat-label {
+    margin-top: 0.25rem;
+    font-size: clamp(1rem, 0.9rem + 0.45vw, 1.375rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .stats-photo {
+    min-height: 100%;
+  }
+
+  .stats-photo img {
+    position: absolute;
+    inset: 0;
+    object-position: center 25%;
+  }
+
+  @media (min-width: 64rem) {
+    .stats {
+      grid-template-columns: 1fr 1.15fr 1fr 1.15fr;
+      grid-auto-rows: clamp(12rem, 19vw, 16rem);
+    }
+
+    .stat[data-tone="green"] {
+      order: 0;
     }
   }
 
-  /* The main action is a key with a solid edge: it sits proud of the page and goes down when pressed */
-  .adm-actions .btn-primary {
-    box-shadow: 0 0.3125rem 0 var(--color-yellow-shade);
+  /* The two things a parent can do (components/admissions/AdmissionDoors.tsx): full-width keys that
+     stand proud of the page and go down when pressed. */
+  .doors {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .door {
+    --edge: 0.4375rem;
+    --side: var(--color-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75em;
+    min-height: clamp(4rem, 7vw, 6rem);
+    margin-bottom: var(--edge);
+    padding: 0.75rem 1rem;
+    background: var(--color-white);
+    box-shadow: 0 var(--edge) 0 var(--side);
+    color: var(--color-blue);
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-align: center;
     transition:
       background-color var(--fast) var(--ease),
-      border-color var(--fast) var(--ease),
       transform var(--fast) var(--ease),
       box-shadow var(--fast) var(--ease);
   }
 
-  .adm-actions .btn-primary:active {
-    transform: translateY(0.25rem);
-    box-shadow: 0 0.0625rem 0 var(--color-yellow-shade);
-  }
-
-  .adm-call {
-    max-width: 34rem;
-    margin-top: 1.5rem;
-    color: var(--color-soft);
-  }
-
-  .adm-call a {
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .adm-proof {
-    max-width: 34rem;
-    margin-top: 1.25rem;
-    padding-top: 1rem;
-    border-top: 1px solid rgb(255 255 255 / 0.16);
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    color: var(--color-soft);
-  }
-
-  .adm-hero-photo {
-    aspect-ratio: 3 / 2;
-  }
-
-  @media (min-width: 40rem) {
-    .adm-hero-photo {
-      aspect-ratio: 16 / 9;
-    }
-  }
-
-  /* On a phone the two actions come straight after the heading and the leaf, so the first screen
-     holds what is open, by when, and what to do. The sentence about the school follows them. */
-  @media (max-width: 39.99rem) {
-    .adm-hero-copy {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .adm-hero-copy > .adm-actions {
-      order: 1;
-      margin-top: 1.5rem;
-    }
-
-    .adm-hero-copy > .adm-lead,
-    .adm-hero-copy > .adm-notice {
-      order: 2;
-    }
-
-    .adm-hero-copy > .adm-lead {
-      margin-top: 1.5rem;
-    }
-
-    .adm-hero-copy > .adm-call,
-    .adm-hero-copy > .adm-proof {
-      order: 3;
-    }
-  }
-
-  /* A leaf from a desk calendar (components/admissions/TimeLeaf.tsx): a white page under a yellow
-     binding, standing on a solid block. It holds the day that matters next and how far off it is.
-     On a phone it lies under the heading, the day beside its month; from desktop width it hangs
-     on the lower left corner of the photograph. */
-  .time-leaf {
-    --edge: 0.4375rem;
-    width: min(100% - var(--edge), 21rem);
-    margin-top: 1.5rem;
-    margin-bottom: var(--edge);
-    border-top: 0.5rem solid var(--color-yellow);
-    background: var(--color-white);
-    box-shadow: var(--edge) var(--edge) 0 var(--color-ink);
+  .door-main {
+    --side: var(--color-yellow-shade);
+    background: var(--color-yellow);
     color: var(--color-ink);
   }
 
-  .time-leaf-label {
-    padding: 0.625rem 1rem 0;
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--color-burgundy);
+  .door::after {
+    content: "\2192" / "";
+    font-family: var(--font-sans);
+    transition: transform var(--ui) var(--ease);
+  }
+
+  @media (hover: hover) {
+    .door:hover {
+      background: var(--color-soft);
+    }
+
+    .door-main:hover {
+      background: var(--color-yellow-deep);
+    }
+
+    .door:hover::after {
+      transform: translateX(0.35rem);
+    }
+  }
+
+  .door:active {
+    transform: translateY(0.3125rem);
+    box-shadow: 0 0.125rem 0 var(--side);
+  }
+
+  .doors-direct {
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .doors-direct a {
+    display: inline-block;
+    padding-block: 0.375rem;
+    white-space: nowrap;
+  }
+
+  /* The last date the school has set (components/admissions/TimeLeaf.tsx): a white leaf under a
+     yellow binding, the days left on its own yellow tab. */
+  .time-leaf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    background: var(--color-white);
+    color: var(--color-ink);
   }
 
   .time-leaf-date {
-    padding: 0.125rem 1rem 0.625rem;
-  }
-
-  .time-leaf-date time {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-  }
-
-  .time-leaf-rest {
-    display: grid;
-  }
-
-  .time-leaf-day {
-    font-family: var(--font-display);
-    font-size: 3.5rem;
-    font-variant-numeric: lining-nums;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    color: var(--color-blue);
-  }
-
-  /* A month's name in place of a day's number */
-  .time-leaf-word {
-    font-size: 2.75rem;
-    line-height: 1.15;
-  }
-
-  .time-leaf-month {
-    font-size: 1.0625rem;
+    padding: 0.625rem 1rem;
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem);
     font-weight: 700;
     line-height: 1.3;
   }
 
-  .time-leaf-weekday {
+  .time-leaf-label {
+    display: block;
     font-size: 0.9375rem;
-    line-height: 1.3;
-    color: var(--color-muted);
+    color: var(--color-burgundy);
   }
 
   .time-leaf-left {
+    display: grid;
+    place-items: center;
+    max-width: 9rem;
     padding: 0.5rem 1rem;
     background: var(--color-yellow);
-    font-size: 1.0625rem;
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem);
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
+    text-align: center;
   }
 
-  @media (min-width: 64rem) {
-    .adm-hero-grid {
-      --gap: clamp(2.5rem, 5vw, 5rem);
-      position: relative;
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      column-gap: var(--gap);
-      align-items: center;
-    }
-
-    /* The photograph runs the full height of the opening, however long the words beside it are */
-    .adm-hero-visual {
-      align-self: stretch;
-    }
-
-    .adm-hero-photo {
-      height: 100%;
-      min-height: 32rem;
-      aspect-ratio: auto;
-      margin-left: 1.75rem;
-    }
-
-    /* Room under the photograph for the leaf to hang below it */
-    .adm-hero-grid[data-leaf] .adm-hero-visual {
-      padding-bottom: 3.5rem;
-    }
-
-    /* Out of the words' column and onto the photograph's corner: the left edge of the second column */
-    .time-leaf {
-      --edge: 0.625rem;
-      position: absolute;
-      z-index: 1;
-      left: calc((100% - var(--gap)) * 6 / 11 + var(--gap));
-      bottom: 0;
-      width: 15rem;
-      margin: 0;
-    }
-
-    .time-leaf-label {
-      padding-top: 0.75rem;
-    }
-
-    .time-leaf-date {
-      padding: 0.25rem 1rem 0.75rem;
-    }
-
-    .time-leaf-date time {
-      display: grid;
-      gap: 0;
-    }
-
-    .time-leaf-day {
-      font-size: 4.5rem;
-      line-height: 0.95;
-    }
-
-    .time-leaf-word {
-      font-size: 3.5rem;
-      line-height: 1.05;
-    }
-
-    .time-leaf-left {
-      padding-block: 0.625rem;
-    }
-  }
-
-  /* With the full navigation's width there is room to set the photograph further in */
-  @media (min-width: 74rem) {
-    .adm-hero-photo {
-      margin-left: 3.5rem;
-    }
+  .week-title {
+    max-width: 15em;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
   }
 
   /* --------------------------------------- admissions: seats and dates */
@@ -3772,8 +3076,10 @@
     text-underline-offset: 0.2em;
   }
 
-  .seat-link:hover .seat-ask {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .seat-link:hover .seat-ask {
+      text-decoration-thickness: 2px;
+    }
   }
 
   @media (hover: hover) {
@@ -3901,77 +3207,6 @@
     }
   }
 
-  /* --------------------------------------- admissions: the call back */
-  /* The short form (components/admissions/CallBackForm.tsx) on a white card with the yellow rule
-     the class finder has, beside what happens once it is sent. */
-  .callback-layout {
-    display: grid;
-    gap: 2.5rem;
-  }
-
-  .callback-facts {
-    max-width: 30rem;
-    margin-top: 2rem;
-    border-top: 1px solid var(--color-soft);
-  }
-
-  .callback-facts div {
-    display: grid;
-    gap: 0.125rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--color-soft);
-  }
-
-  .callback-facts dt {
-    font-size: 0.9375rem;
-    color: var(--color-muted);
-  }
-
-  .callback-facts dd {
-    font-weight: 600;
-  }
-
-  .callback-card {
-    padding: clamp(1.25rem, 4vw, 2.5rem);
-    border-top: 6px solid var(--color-yellow);
-    background: var(--color-white);
-  }
-
-  .callback-send {
-    display: grid;
-    gap: 0.75rem;
-    padding-top: 0.25rem;
-  }
-
-  .callback-send .btn {
-    justify-self: start;
-    min-height: 3.5rem;
-    padding-inline: 1.75rem;
-  }
-
-  @media (max-width: 39.99rem) {
-    .callback-send .btn {
-      justify-self: stretch;
-    }
-  }
-
-  .callback-done:focus {
-    outline: none;
-  }
-
-  @media (min-width: 64rem) {
-    .callback-layout {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      column-gap: clamp(3rem, 6vw, 6rem);
-      align-items: start;
-    }
-
-    .callback-intro {
-      position: sticky;
-      top: calc(var(--header-height) + 2.5rem);
-    }
-  }
-
   /* ------------------------------- admissions: what a place at ARISE gives */
   .week-cards {
     display: grid;
@@ -3981,66 +3216,11 @@
     list-style: none;
   }
 
-  .facts {
-    display: grid;
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    border-top: 2px solid var(--color-ink);
-  }
-
-  .facts div {
-    display: grid;
-    align-content: start;
-    gap: 0.25rem;
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .facts dt {
-    font-size: 0.9375rem;
-    color: var(--color-muted);
-  }
-
-  .facts dd {
-    font-family: var(--font-serif);
-    font-size: clamp(1.25rem, 1.12rem + 0.45vw, 1.5rem);
-    line-height: 1.25;
-  }
-
-  @media (min-width: 40rem) {
-    .facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 3rem;
-    }
-  }
-
   @media (min-width: 52rem) {
     .week-cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: clamp(1.5rem, 3vw, 3rem);
     }
-  }
-
-  @media (min-width: 64rem) {
-    .facts {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      column-gap: 2.5rem;
-    }
-  }
-
-  /* How the child's class stands for seats, in the class finder's answer */
-  .finder-seats {
-    margin-top: 0.5rem;
-    font-weight: 700;
-    color: var(--color-yellow);
-  }
-
-  /* The documents checklist is a mist panel; on the mist ground it turns white */
-  .on-mist .checklist {
-    background: var(--color-white);
-  }
-
-  .on-mist .checklist-bar {
-    background: var(--color-mist);
   }
 
   /* ------------------------------------------------------------ admin */
@@ -4254,6 +3434,7 @@
   .crumbs ol {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: 0.25rem 0.5rem;
   }
 
@@ -4268,9 +3449,11 @@
     padding-block: 0.2rem;
   }
 
-  .crumbs a:hover {
-    color: var(--color-blue);
-    text-decoration: underline;
+  @media (hover: hover) {
+    .crumbs a:hover {
+      color: var(--color-blue);
+      text-decoration: underline;
+    }
   }
 
   .on-dark .crumbs,
@@ -4278,8 +3461,10 @@
     color: var(--color-soft);
   }
 
-  .on-dark .crumbs a:hover {
-    color: var(--color-white);
+  @media (hover: hover) {
+    .on-dark .crumbs a:hover {
+      color: var(--color-white);
+    }
   }
 
   /* Page openings. Each section of the site has its own composition. */
@@ -4423,10 +3608,12 @@
     padding-block: 1rem;
   }
 
-  .doc-link:hover .doc-title {
-    color: var(--color-blue);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  @media (hover: hover) {
+    .doc-link:hover .doc-title {
+      color: var(--color-blue);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
   }
 
   /* Gallery: justified rows that never crop a photograph */
@@ -4458,8 +3645,10 @@
     transition: opacity var(--fast) var(--ease);
   }
 
-  .shot a:hover .photo img {
-    opacity: 0.86;
+  @media (hover: hover) {
+    .shot a:hover .photo img {
+      opacity: 0.86;
+    }
   }
 
   @media (min-width: 52rem) {
@@ -4514,8 +3703,10 @@
     font-weight: 700;
   }
 
-  .lightbox button:hover {
-    border-color: var(--color-white);
+  @media (hover: hover) {
+    .lightbox button:hover {
+      border-color: var(--color-white);
+    }
   }
 
   /* Load-on-request video and map */
@@ -4642,472 +3833,217 @@
     border-left-color: var(--color-green-ink);
   }
 
-  /* ---- The guided enquiry form, on its own page and in the pop-up ---- */
-  .flow {
-    display: grid;
-    gap: 1.5rem;
-    min-width: 0;
-  }
-
-  .flow-rail {
-    display: grid;
-    gap: 0.9rem;
-    align-content: start;
-  }
-
-  /* A bar that fills as the steps are done. Decorative: the step list says the same in words. */
-  .flow-progress {
-    height: 0.375rem;
-    background: var(--color-rule);
-  }
-
-  .flow-progress::after {
-    content: "";
-    display: block;
-    height: 100%;
-    background: var(--color-yellow);
-    transform: scaleX(var(--progress, 0));
-    transform-origin: left center;
-    transition: transform var(--ui) var(--ease);
-  }
-
-  .flow-steps {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .flow-step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 0.6rem;
-    align-items: center;
-    width: 100%;
-    min-height: 3.25rem;
-    padding: 0.45rem 0.7rem;
-    border: 2px solid var(--color-rule);
-    background: var(--color-white);
-    color: var(--color-ink);
-    text-align: left;
-    transition:
-      background-color var(--fast) var(--ease),
-      border-color var(--fast) var(--ease);
-  }
-
-  .flow-step:not(:disabled):hover {
-    border-color: var(--color-blue);
-  }
-
-  .flow-step:disabled {
-    cursor: default;
-  }
-
-  .flow-step-n {
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    background: var(--color-mist);
-    font-weight: 700;
-    font-size: 0.9375rem;
-  }
-
-  .flow-step-name {
-    font-weight: 700;
-    font-size: 0.9375rem;
-    line-height: 1.2;
-  }
-
-  .flow-step-value {
-    display: none;
-    grid-column: 2;
-    font-size: 0.875rem;
-    line-height: 1.25;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  [data-state="now"] .flow-step {
-    border-color: var(--color-blue);
-    background: var(--color-blue);
-    color: var(--color-white);
-  }
-
-  [data-state="now"] .flow-step-n {
-    background: var(--color-yellow);
-    color: var(--color-ink);
-  }
-
-  [data-state="done"] .flow-step-n {
-    background: var(--color-leaf);
-    color: var(--color-ink);
-  }
-
-  [data-state="next"] .flow-step {
+  .field-optional {
+    font-weight: 400;
     color: var(--color-muted);
-    border-style: dashed;
   }
 
-  /* Phones keep only the step names; the pop-up shows each answer beside the list from tablet width up. */
-  .flow-step-value:not(:empty) {
-    display: none;
+  select.input {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23134a8b' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
+    text-overflow: ellipsis;
   }
 
-  .flow-direct {
-    font-size: 0.9375rem;
-  }
-
-  .flow-form {
+  /* ---- The enquiry and visit form: two steps, on its own page and in the pop-up ---- */
+  .flow {
     min-width: 0;
+  }
+
+  /* The notes box grows with what is written in it, where the browser can do that */
+  .flow textarea.input {
+    min-height: 4.5rem;
+    field-sizing: content;
+  }
+
+  @media (min-width: 40rem) {
+    .flow textarea.input {
+      min-height: 3rem;
+    }
+  }
+
+  .flow-head {
+    display: grid;
+    gap: 0.75rem;
   }
 
   .flow-title {
     font-family: var(--font-display);
-    font-size: 1.5rem;
+    font-size: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
     font-weight: 600;
     line-height: 1.15;
     color: var(--color-blue);
   }
 
+  /* Moved to by the form itself, for screen readers; a frame would look like something to press */
   .flow-title:focus,
-  .flow-step-title:focus {
+  .flow-done:focus,
+  .flow .notice:focus {
     outline: none;
+  }
+
+  /* Two bars that fill in turn, each over its name */
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .flow-steps li {
+    padding-top: 0.5rem;
+    border-top: 0.375rem solid var(--color-yellow);
+  }
+
+  .flow-steps li[data-state="done"] {
+    border-color: var(--color-leaf);
+  }
+
+  .flow-steps li[data-state="next"] {
+    border-color: var(--color-rule);
+    color: var(--color-muted);
   }
 
   .flow-body {
     display: grid;
-    gap: 1.35rem;
+    gap: 1.125rem;
   }
 
-  .flow-step-title {
-    font-family: var(--font-display);
-    font-size: 1.375rem;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  /* Choices drawn as blocks. The radio button is still there for keyboards and screen readers. */
-  .chip-sets {
-    display: grid;
-    gap: 0.9rem;
-  }
-
-  .chip-set {
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  .chip-set[data-stage="early"] {
-    --cell: var(--color-yellow);
-    --cell-ink: var(--color-ink);
-  }
-
-  .chip-set[data-stage="primary"] {
-    --cell: var(--color-leaf);
-    --cell-ink: var(--color-ink);
-  }
-
-  .chip-set[data-stage="secondary"] {
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-  }
-
-  .chip-set[data-stage="senior"] {
-    --cell: var(--color-burgundy);
-    --cell-ink: var(--color-white);
-  }
-
-  .chip-stage {
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--color-muted);
-  }
-
-  .chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .chip {
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    padding: 0.4rem 0.9rem;
-    border: 2px solid var(--cell);
-    background: var(--color-white);
-    color: var(--color-ink);
-    font-weight: 600;
-    line-height: 1.2;
-    cursor: pointer;
-    transition:
-      background-color var(--fast) var(--ease),
-      color var(--fast) var(--ease),
-      border-color var(--fast) var(--ease);
-  }
-
-  .chip:hover {
-    background: var(--color-mist);
-  }
-
-  .chip input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .chip:has(input:checked),
-  .chip[aria-pressed="true"] {
-    border-color: var(--color-ink);
-    background: var(--cell);
-    color: var(--cell-ink);
-    font-weight: 700;
-  }
-
-  .chip:has(input:focus-visible),
-  .chip:focus-visible {
-    outline: 3px solid var(--color-ink);
-    outline-offset: 2px;
-  }
-
-  .enquiry-dialog .chip:has(input:focus-visible) {
-    outline-color: var(--color-blue);
-  }
-
-  .chip-day {
-    flex-direction: column;
-    gap: 0;
-    min-width: 3.75rem;
-    padding: 0.35rem 0.5rem;
-    --cell: var(--color-blue);
-    --cell-ink: var(--color-white);
-  }
-
-  .chip-day-week,
-  .chip-day-month {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .chip-day-number {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    line-height: 1.1;
-  }
-
-  .flow-birth {
-    display: grid;
-    gap: 0.4rem;
-    padding: 1rem 1.1rem;
-    background: var(--color-mist);
-    border-left: 4px solid var(--color-yellow);
-  }
-
-  .flow-birth label {
-    font-weight: 700;
-  }
-
-  .flow-birth .input {
-    max-width: 14rem;
-  }
-
-  .flow-summary {
-    display: grid;
-    margin: 0;
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .flow-summary > div {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-    gap: 0.75rem;
-    align-items: baseline;
-    padding: 0.55rem 0;
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .flow-summary dt {
-    font-size: 0.9375rem;
-    color: var(--color-muted);
-  }
-
-  .flow-summary dd {
-    margin: 0;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .flow-change button {
-    min-height: 2.75rem;
-    min-width: 2.75rem;
-    padding-inline: 0.25rem;
-  }
-
-  .flow-preview {
-    display: grid;
-    gap: 0.3rem;
-  }
-
-  .flow-preview-label {
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--color-muted);
-  }
-
-  .flow-preview-text {
-    margin: 0;
-    padding: 0.9rem 1rem;
-    background: var(--color-mist);
-    border-left: 4px solid var(--color-blue);
-    font: inherit;
-    font-size: 0.9375rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  .flow .form-pair {
+    gap: 1.125rem;
   }
 
   .flow-actions {
-    padding-top: 0.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
 
-  /* In the pop-up the buttons stay at the bottom edge while the step scrolls beneath them */
-  .flow[data-variant="dialog"] .flow-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    padding-block: 0.9rem 1.1rem;
+  .flow-actions .btn {
+    min-height: 3.5rem;
+  }
+
+  .flow-main {
+    flex: 1 1 14rem;
+    font-size: 1.125rem;
+  }
+
+  /* What the parent filled in, on a slip under a yellow binding, standing on a solid edge */
+  .slip {
+    margin: 0 0.375rem 0.375rem 0;
+    padding: 0.375rem 1.125rem;
+    border: 1px solid var(--color-rule);
+    border-top: 0.5rem solid var(--color-yellow);
     background: var(--color-white);
+    box-shadow: 0.375rem 0.375rem 0 var(--color-soft);
+  }
+
+  .slip div {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr);
+    gap: 0.125rem 1rem;
+    align-items: baseline;
+    padding: 0.625rem 0;
+  }
+
+  .slip div + div {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .slip dt {
+    font-size: 0.9375rem;
+    color: var(--color-muted);
+  }
+
+  .slip dd {
+    font-weight: 700;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
 
   .flow-done {
     display: grid;
-    gap: 0;
-    justify-items: start;
+    gap: 1rem;
+    justify-items: center;
+    padding-block: 1.5rem;
+    text-align: center;
   }
 
   .flow-tick {
-    margin-bottom: 0.75rem;
-    color: var(--color-green-ink);
+    padding: 0.5rem;
+    background: var(--color-leaf);
+    color: var(--color-ink);
   }
 
-  /* From tablet width the pop-up puts the step list beside the form, on a blue panel. */
-  @media (min-width: 48rem) {
-    .flow[data-variant="dialog"] {
-      grid-template-columns: 16.5rem minmax(0, 1fr);
-      gap: 0;
-      align-items: stretch;
-    }
-
-    .flow[data-variant="dialog"] .flow-rail {
-      padding: 1.75rem 1.25rem;
-      background: var(--color-blue);
-      color: var(--color-white);
-      align-content: start;
-      gap: 1.25rem;
-    }
-
-    .flow[data-variant="dialog"] .flow-progress {
-      background: var(--color-blue-deep);
-    }
-
-    .flow[data-variant="dialog"] .flow-steps {
-      grid-auto-flow: row;
-      gap: 0.6rem;
-    }
-
-    .flow[data-variant="dialog"] .flow-step {
-      min-height: 4rem;
-      row-gap: 0.1rem;
-      border-color: var(--color-blue-tint);
-      background: transparent;
-      color: var(--color-white);
-    }
-
-    .flow[data-variant="dialog"] [data-state="now"] .flow-step {
-      border-color: var(--color-yellow);
-      background: var(--color-blue-deep);
-    }
-
-    .flow[data-variant="dialog"] [data-state="next"] .flow-step {
-      color: var(--color-soft);
-    }
-
-    .flow[data-variant="dialog"] .flow-step-value:not(:empty) {
-      display: block;
-    }
-
-    .flow[data-variant="dialog"] .flow-step-value {
-      color: var(--color-yellow-tint);
-    }
-
-    .flow[data-variant="dialog"] .flow-direct a {
-      color: var(--color-white);
-    }
-
-    .flow[data-variant="dialog"] .flow-form {
-      padding: 1.75rem clamp(1.25rem, 3vw, 2.25rem) 0;
-    }
-
-    .flow[data-variant="page"] .flow-step-value:not(:empty) {
-      display: block;
-    }
+  .flow-thanks {
+    max-width: 17em;
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 1.3rem + 1.6vw, 2.375rem);
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+    color: var(--color-blue);
   }
 
-  @media (min-width: 40rem) {
-    .flow[data-variant="page"] .flow-step-value:not(:empty) {
-      display: block;
-    }
+  .flow-done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    width: 100%;
+    margin-top: 0.5rem;
   }
 
-  @media (max-width: 47.99rem) {
-    .flow[data-variant="dialog"] .flow-rail {
-      padding: 0;
-    }
+  .flow-done-actions .btn {
+    min-height: 3.5rem;
+  }
 
-    .flow[data-variant="dialog"] .flow-direct {
-      display: none;
-    }
-
-    .flow[data-variant="dialog"] .flow-form {
-      padding: 0;
-    }
-
-    .flow-step-n {
-      display: none;
-    }
-
-    .flow-step {
+  @media (max-width: 39.99rem) {
+    .flow-done-actions {
+      display: grid;
       grid-template-columns: minmax(0, 1fr);
-      min-height: 2.75rem;
-      padding-inline: 0.5rem;
+      justify-content: stretch;
+    }
+  }
+
+  .flow[data-variant="dialog"] {
+    padding: 1.5rem clamp(1.25rem, 4vw, 2.25rem) 0;
+  }
+
+  .flow[data-variant="dialog"] .flow-actions {
+    padding-bottom: 1.125rem;
+  }
+
+  /* With a mouse and a wide screen the buttons stay at the bottom edge while the boxes move beneath
+     them. On a phone or a tablet they come after the last box: a bar there would hide the boxes
+     still to come, the form would seem to end at the parent's name, and an iPhone's "next box"
+     arrow skips a box that lies behind something. */
+  @media (min-width: 48rem) and (min-height: 30rem) and (hover: hover) {
+    .enquiry-scroll {
+      scroll-padding-bottom: 6rem;
     }
 
-    .flow-step-name {
-      font-size: 0.8125rem;
-      text-align: center;
+    .flow[data-variant="dialog"] .flow-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      padding-top: 0.75rem;
+      background: var(--color-white);
     }
+  }
+
+  .flow-done[data-variant="dialog"] {
+    padding-block: 2.5rem;
   }
 
   /* The pop-up */
   .enquiry-dialog {
-    width: min(100% - 2rem, 62rem);
+    width: min(100% - 2rem, 44rem);
     max-width: none;
     max-height: calc(100dvh - 2rem);
     margin: auto;
@@ -5163,18 +4099,16 @@
       color var(--fast) var(--ease);
   }
 
-  .enquiry-close:hover {
-    background: var(--color-blue);
-    color: var(--color-white);
+  @media (hover: hover) {
+    .enquiry-close:hover {
+      background: var(--color-blue);
+      color: var(--color-white);
+    }
   }
 
-  .enquiry-dialog :focus-visible {
+  .enquiry-dialog :focus-visible:not([tabindex="-1"]) {
     outline: 3px solid var(--color-blue);
     outline-offset: 2px;
-  }
-
-  .enquiry-dialog .flow-rail :focus-visible {
-    outline-color: var(--color-yellow);
   }
 
   .enquiry-scroll {
@@ -5201,8 +4135,17 @@
       max-height: calc(94dvh - 6px);
     }
 
-    .enquiry-scroll {
-      padding: 1rem 1.25rem 0;
+    .flow[data-variant="dialog"] {
+      padding-top: 1rem;
+    }
+  }
+
+  /* While a parent types, an iPhone shows a strip of the page between the pop-up and the keyboard.
+     The page waits out of sight meanwhile, so that strip is as white as the form. Phones only, held
+     either way: on a tablet the page is plainly seen behind the pop-up, and there is no such strip. */
+  @media (hover: none) and (max-width: 30rem), (hover: none) and (max-height: 30rem) {
+    body:has(.enquiry-dialog :is(input, textarea):focus) > :not(.enquiry-dialog) {
+      visibility: hidden;
     }
   }
 }
@@ -5236,13 +4179,6 @@
   }
 }
 
-@keyframes step-back {
-  from {
-    opacity: 0.001;
-    transform: translateX(-1.5rem);
-  }
-}
-
 @keyframes sheet-in {
   from {
     opacity: 0.001;
@@ -5256,33 +4192,9 @@
   }
 }
 
-@keyframes chip-pick {
-  from {
-    transform: scale(0.94);
-  }
-}
-
-@keyframes step-rise {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-}
-
-@keyframes step-lift {
-  from {
-    transform: translateY(0.6rem);
-  }
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes wipe-in {
-  from {
-    clip-path: inset(0 100% 0 0);
   }
 }
 
@@ -5357,18 +4269,6 @@
   }
 }
 
-@keyframes draw-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes draw-y {
-  from {
-    transform: scaleY(0);
-  }
-}
-
 @keyframes film-left {
   to {
     transform: translateX(-18%);
@@ -5403,6 +4303,13 @@
   }
 }
 
+@keyframes bar-run {
+  from {
+    opacity: 0.001;
+    transform: scaleX(0.2);
+  }
+}
+
 @keyframes pin-drop {
   from {
     opacity: 0;
@@ -5410,24 +4317,6 @@
   }
 }
 
-@keyframes card-turn {
-  from {
-    transform: rotateY(-80deg);
-    opacity: 0;
-  }
-
-  40% {
-    opacity: 1;
-  }
-
-  to {
-    transform: rotateY(0deg);
-    opacity: 1;
-  }
-}
-
-/* The home page cube (components/home/SchoolCube.tsx) is driven by numbers that must ease
-   smoothly between values, so they are registered. */
 @property --book-open {
   syntax: "<number>";
   inherits: true;
@@ -5453,10 +4342,6 @@
     animation: step-in var(--ui) var(--ease-out) backwards;
   }
 
-  [data-motion] .flow-body[data-direction="back"] {
-    animation-name: step-back;
-  }
-
   [data-motion] .enquiry-dialog[open] {
     animation: sheet-in 360ms var(--ease-out) backwards;
   }
@@ -5470,10 +4355,7 @@
     animation: draw-tick 520ms var(--ease-out) 120ms backwards;
   }
 
-  [data-motion] .chip:has(input:checked),
-  [data-motion] .chip[aria-pressed="true"] {
-    animation: chip-pick 220ms var(--ease-out);
-  }
+
   /* Waiting to be revealed */
   [data-motion] [data-reveal="rise"]:not([data-revealed]),
   [data-motion] [data-reveal="stagger"]:not([data-revealed]) > * {
@@ -5582,46 +4464,14 @@
     animation-name: leaf-open-back;
   }
 
-  /* The calendar leaf at the opening of the Admissions page drops onto the photograph */
+  /* The last date, when the school sets one, drops into place under the two figures */
   [data-motion] .time-leaf {
     animation: pin-drop 480ms var(--ease-out) 620ms backwards;
-  }
-
-  /* The admission steps on the admissions page */
-  [data-motion] .steps:not([data-revealed])::before {
-    transform: scaleY(0);
-  }
-
-  [data-motion] .steps[data-revealed]::before {
-    animation: draw-y 800ms var(--ease-out) backwards;
   }
 
   /* Underlines in the parent comments draw in once the comments are in view */
   [data-motion] .voice-list[data-reveal]:not([data-revealed]) .voice-phrase {
     background-size: 0% 0.12em;
-  }
-
-  /* A new answer from the class finder turns over onto the card */
-  [data-motion] .finder-found {
-    animation: card-turn 520ms var(--ease-out) backwards;
-  }
-
-  /* The staircase builds step by step, Pre KG first; a child's step lifts and its flag drops in */
-  [data-motion] .ladder[data-reveal]:not([data-revealed]) li {
-    clip-path: inset(100% 0 0 0);
-  }
-
-  [data-motion] .ladder[data-revealed] li {
-    animation: step-rise 520ms var(--ease-out) backwards;
-    animation-delay: calc(var(--n, 0) * 45ms + 100ms);
-  }
-
-  [data-motion] .ladder li[data-match] {
-    animation: step-lift 420ms var(--ease-out);
-  }
-
-  [data-motion] .step-flag {
-    animation: pin-drop 360ms var(--ease-out) backwards;
   }
 
   /* Each calendar leaf opens like a desk calendar: as the leaf comes into view, the page over
@@ -5646,23 +4496,14 @@
     animation-delay: calc(mod(var(--i, 0), var(--cols, 1)) * 110ms + 60ms);
   }
 
-  /* The admission steps rise from the ground one after another */
-  [data-motion] .path-steps:not([data-revealed]) .path-block {
-    transform: scaleY(0);
+  /* The admission steps rise from the ground one after another; on a phone they run out from the left */
+  [data-motion] .path-steps[data-revealed] .path-step {
+    animation: bar-run 600ms var(--ease-out) calc(var(--i, 0) * 90ms + 100ms) backwards;
   }
 
-  [data-motion] .path-steps[data-revealed] .path-block {
-    animation: block-rise 700ms var(--ease-out) calc(var(--i, 0) * 90ms + 200ms) backwards;
-  }
-
-  /* On wide screens the ground is drawn first and the steps rise from it */
   @media (min-width: 64rem) {
-    [data-motion] .path-steps:not([data-revealed])::before {
-      transform: scaleX(0);
-    }
-
-    [data-motion] .path-steps[data-revealed]::before {
-      animation: draw-x 800ms var(--ease-out) backwards;
+    [data-motion] .path-steps[data-revealed] .path-step {
+      animation-name: block-rise;
     }
   }
 
@@ -5687,8 +4528,10 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
+    /* None at all: even a very short one starts anew at every level of the page, so a resized or
+       enlarged page would take several frames to settle. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 

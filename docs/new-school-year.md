@@ -1,6 +1,6 @@
 # Adding a new school year
 
-The home page shows the school year's calendar, day by day. Each year is its own file, so a new
+The "School day and calendar" page (`/school-day`) shows the school year's calendar, day by day. Each year is its own file, so a new
 year is a new file and one line in a list. No page code changes.
 
 ## How the site chooses the year
@@ -18,8 +18,8 @@ So the site never shows a wrong year as if it were the current one. When the sch
 calendar, the page says so rather than guessing. The sentence above the calendar ("six assessment
 windows, six parent–teacher meetings") is counted from the days, so it is right for every year.
 
-The home page is rebuilt once a day (`revalidate` in `src/app/page.tsx`), so the switch on 1 June
-needs no deploy. Adding a new calendar does need one.
+That page is rebuilt once a day (`revalidate` in `src/app/school-day/page.tsx`), so the switch on
+1 June needs no deploy. Adding a new calendar does need one.
 
 ## When the school sends the new calendar
 
@@ -81,5 +81,5 @@ are listed in `docs/content-register.md` (item 6) to refresh when the new handbo
 - The bell schedule (`src/content/schoolDay.ts`) and the admission rules (`src/content/admissions.ts`).
 - The mandatory public disclosure lists (`src/content/disclosure.ts`): replace the dated documents
   and board results each year.
-- The class finder and the enquiry form need nothing: they work out the coming school year from
-  today's date (from November, the year that starts next June).
+- The admissions banner needs nothing: it works out the coming school year from today's date (from
+  November, the year that starts next June).

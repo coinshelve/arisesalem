@@ -63,7 +63,7 @@ and the largest is 12.8 MB. No page offered smaller versions for phones.
 | Problem | Now |
 | --- | --- |
 | Private details in B2, B9, C3 | Not copied or deployed; linked on the old host until masked copies arrive |
-| One title everywhere, no descriptions | A written title and description for each of the 29 pages (`docs/seo-map.md`) |
+| One title everywhere, no descriptions | A written title and description for each of the 30 pages (`docs/seo-map.md`) |
 | No structured data | `School`, `WebSite`, `WebPage` and `BreadcrumbList` JSON-LD |
 | Two copies of the site | One canonical address per page, a full sitemap, and `noindex` on preview copies |
 | Missing headings and alt text | One `h1` per page, a written description for every photograph, checked by axe on every page |

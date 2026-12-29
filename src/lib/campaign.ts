@@ -349,7 +349,7 @@ export function campaignReport(campaign: Campaign, today: string): ReportLine[] 
           ? campaign.open
             ? `Not shown: ${plainDay(campaign.lastDate)} has passed.`
             : "Not shown while admissions are marked closed."
-          : "None. The page counts the weeks to the first day of school.",
+          : "None. The page shows no date and counts nothing.",
     },
     campaign.open ? seats : { ...seats, shown: false },
     {

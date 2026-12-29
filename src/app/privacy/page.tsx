@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Privacy",
   description:
-    "What the ARISE Salem website does with the details you give it: the enquiry and call-back forms, WhatsApp links, maps and videos, and photographs.",
+    "What the ARISE Salem website does with the details you give it: the enquiry and visit form, WhatsApp links, maps and videos, and photographs.",
   path: "/privacy",
 });
 
@@ -24,17 +24,15 @@ export default function PrivacyPage() {
         <div className="prose mt-8">
           <p>This page describes what happens to details you give through this website.</p>
 
-          <h2>Enquiry, visit and call-back forms</h2>
+          <h2>The enquiry and visit form</h2>
           <p>
-            The enquiry and visit forms ask for a parent or guardian&apos;s name, phone number, an optional email address,
-            the grade you are asking about, how to contact you, an optional message and, for a visit, a preferred day. The
-            call-back form on the Admissions page asks for a name, a phone number, the class and a time of day to ring.
-            None of them asks for a child&apos;s name or other details that identify a child.
+            The form asks for a parent&apos;s name, a phone number and the grade you are asking about. An email address and
+            notes are optional, and a visit adds a preferred day. It does not ask for your child&apos;s name or date of birth.
+            You see everything on one page before you send it.
           </p>
           {canSend ? (
             <p>
-              Once a form is sent, the details go from this website to the school, by email through a delivery service or
-              into the system the school uses for enquiries, so that it can reply to you. The website keeps no copy of
+              Once you submit it, the details go from this website to the school, by email or into a private sheet the school keeps for enquiries, so that it can call you. The website keeps no copy of
               its own.
             </p>
           ) : (
@@ -55,7 +53,7 @@ export default function PrivacyPage() {
           <p>
             If you arrive from one of the school&apos;s advertisements, the name of that advertisement, taken from the
             link, is kept in your browser for that tab only. It is added as a last line to a WhatsApp message or a form
-            you choose to send, where you can see it and remove it, so the school knows which advertisement you saw. It
+            you choose to send, where you can see it before you send it, so the school knows which advertisement you saw. It
             is not a cookie, and it goes nowhere unless you send it.
           </p>
 

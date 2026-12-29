@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Schedule a Campus Visit",
   description:
-    "Ask for a visit to the ARISE campus in Kuranguchavadi, Salem, on any day from Monday to Saturday. The office confirms each visit by reply.",
+    "Ask for a visit to the ARISE campus in Kuranguchavadi, Salem, on any day from Monday to Saturday. The school calls you to settle the time.",
   path: "/admissions/schedule-visit",
   social: "campus",
 });
@@ -28,10 +28,8 @@ export default function VisitPage() {
 
       <div className="wrap section-tight grid gap-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-24">
         <div>
-          <h1 className="title-1">Schedule a campus visit</h1>
-          <p className="lead mt-4">
-            Visits are from Monday to Saturday, and each is confirmed once the office has replied to you.
-          </p>
+          <h1 className="title-1">Schedule a visit</h1>
+          <p className="lead mt-4">Two short steps. The school then calls you to fix the time.</p>
           <div className="mt-10">
             <EnquiryForm kind="visit" canSend={canDeliver()} />
           </div>

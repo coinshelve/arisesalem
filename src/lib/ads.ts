@@ -3,11 +3,11 @@
  *
  * Where from. An advertisement's link can name its campaign (utm_source, utm_medium,
  * utm_campaign, utm_content). That name is kept for this browser tab only (session storage,
- * not a cookie, and nothing is sent anywhere) and added to a WhatsApp message or a call-back
- * request the parent chooses to send, so the school can tell which advertisement brought it.
+ * not a cookie, and nothing is sent anywhere) and added to a WhatsApp message or an enquiry
+ * the parent chooses to send, so the school can tell which advertisement brought it.
  * A visitor who did not come from such a link has no reference at all.
  *
- * What they did. note() announces a named step (a WhatsApp link pressed, a call-back request
+ * What they did. note() announces a named step (a WhatsApp link pressed, an enquiry
  * sent) on the page. Nothing listens yet: when the school's analytics tags are added, they read
  * these. Until then the announcement goes nowhere.
  *

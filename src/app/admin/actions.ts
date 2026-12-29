@@ -90,6 +90,7 @@ export async function saveCampaignAction(draft: CampaignDraft): Promise<SaveResu
   // Read-your-own-writes: the next page that shows the campaign waits for the saved one.
   updateTag(CAMPAIGN_TAG);
   revalidatePath("/admissions");
+  revalidatePath("/");
   revalidatePath("/admin");
   return { status: "saved", savedAt: next.savedAt };
 }

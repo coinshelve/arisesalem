@@ -42,6 +42,8 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
 
   const show = () => {
     dialog.current?.showModal();
+    // The menu itself, not the logo in its corner, which Safari would frame.
+    dialog.current?.focus();
     document.documentElement.style.overflow = "hidden";
     setOpen(true);
   };
@@ -57,7 +59,7 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
         <MenuIcon />
         <span className="sr-only">Menu</span>
       </button>
-      <dialog ref={dialog} className="menu" aria-label="Site menu" onClose={closed}>
+      <dialog ref={dialog} tabIndex={-1} className="menu" aria-label="Site menu" onClose={closed}>
         <div className="wrap masthead-row">
           <Link href="/" className="brand" onClick={close}>
             <Logo alt="ARISE International School of Excellence, home" sizes="(min-width: 74rem) 210px, 168px" lazy />
@@ -87,17 +89,17 @@ export function MobileMenu({ items, secondary, phone }: MobileMenuProps) {
             </ul>
           </nav>
           <div className="actions mt-6">
-            <Link href="/admissions/schedule-visit" className="btn btn-primary" onClick={close}>
-              Schedule a visit
+            <Link href="/admissions" className="btn btn-primary" onClick={close}>
+              Admissions
             </Link>
             <a href={phone.href} className="btn btn-line">
               Call {phone.display}
             </a>
           </div>
-          <ul className="mt-6">
+          <ul className="menu-more">
             {secondary.map((item) => (
               <li key={item.label}>
-                <SiteLink href={item.href} className="inline-block py-2 font-semibold text-blue" onClick={close}>
+                <SiteLink href={item.href} onClick={close}>
                   {item.label}
                 </SiteLink>
               </li>

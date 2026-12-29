@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { ClassFinder } from "@/components/ClassFinder";
-import { DayStory, type StoryMoment } from "@/components/DayStory";
-import { AdmissionPath } from "@/components/home/AdmissionPath";
+import { AdmissionDoors } from "@/components/admissions/AdmissionDoors";
+import { AdmissionPath } from "@/components/admissions/AdmissionPath";
+import { AdmissionsBanner, AdmissionStats } from "@/components/admissions/AdmissionsBanner";
 import { CampusPlaces, type Place } from "@/components/home/CampusPlaces";
-import { Evidence } from "@/components/home/Evidence";
 import { FilmStrip } from "@/components/home/FilmStrip";
 import { NowAtArise } from "@/components/home/NowAtArise";
 import { SchoolCube, type BookPage } from "@/components/home/SchoolCube";
@@ -12,44 +11,29 @@ import { StageRow, type StagePanel } from "@/components/home/StageRow";
 import { StrandRows, type Strand } from "@/components/home/StrandRows";
 import { Voices, type VoiceView } from "@/components/home/Voices";
 import { JsonLd } from "@/components/JsonLd";
-import { Photo } from "@/components/Photo";
 import { Words } from "@/components/Words";
-import { YearCalendar } from "@/components/YearCalendar";
 import { stages, type StageSlug } from "@/content/academics";
 import { classTenResults } from "@/content/disclosure";
+import { schoolDay } from "@/content/admissions";
 import { school } from "@/content/school";
-import { dayMoments } from "@/content/schoolDay";
 import { parentVoices, voiceParts } from "@/content/voices";
-import { calendarFor } from "@/content/calendars";
-import { yearLabel, type CalendarChoice, type YearKind } from "@/content/year";
+import { campaignView } from "@/lib/campaign";
+import { loadCampaign } from "@/lib/campaign-store";
 import { admissionYear } from "@/lib/classes";
 import { todayInIndia } from "@/lib/enquiry";
 import { picture } from "@/lib/media";
+import { admissionMessage } from "@/lib/messages";
 import { reveal } from "@/lib/motion";
 import { absolute, pageMetadata, schoolId, websiteId } from "@/lib/seo";
 
 const title = "ARISE International School of Excellence | CBSE School in Salem";
 const description =
-  "A CBSE school in Salem for Pre KG to Grade 12, built on Studies, Skills and Sports: classes by age, the school day and year, board results and visits.";
+  "A CBSE school in Salem for Pre KG to Grade 12, built on Studies, Skills and Sports: the classes, the school day, the campus, admissions and visits.";
 
 export const metadata = pageMetadata({ title, description, path: "/", absoluteTitle: true });
 
-/** Rebuilt once a day, so the calendar moves to the new school year on 1 June without anyone deploying. */
+/** Rebuilt once a day, so the year in the admissions banner moves on without anyone deploying. */
 export const revalidate = 86400;
-
-const numberWords = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-const countOf = (choice: CalendarChoice, kind: YearKind) =>
-  choice.year.months.reduce((total, month) => total + month.days.filter((day) => day.kind === kind).length, 0);
-const inWords = (count: number) => numberWords[count] ?? String(count);
-
-/** The sentence above the calendar, counted from the days themselves so it is right for every year. */
-function calendarLead(choice: CalendarChoice) {
-  const exams = countOf(choice, "exam");
-  const meetings = countOf(choice, "meeting");
-  const noun = (count: number, one: string, many: string) => `${inWords(count)} ${count === 1 ? one : many}`;
-  const head = `The ${yearLabel(choice.year.startYear)} calendar${choice.state === "current" ? "" : ", as the school has published it,"}`;
-  return `${head} day by day: ${noun(exams, "assessment window", "assessment windows")}, ${noun(meetings, "parent–teacher meeting", "parent–teacher meetings")}, the holidays and every celebration in between. The school confirms the dates for each new year.`;
-}
 
 const [latestTen] = classTenResults;
 
@@ -70,7 +54,8 @@ const bookPages: BookPage[] = [
   { image: picture("gymnastics-human-pyramid"), caption: "Gymnastics", tone: "yellow" },
 ];
 
-const stageDetails: Record<StageSlug, { entry: string; facts: string[]; photo: string }> = {
+/** focus: what to keep in the picture where the photograph is cut tall and narrow, on wide screens. */
+const stageDetails: Record<StageSlug, { entry: string; facts: string[]; photo: string; focus?: string }> = {
   "early-years": {
     entry: "LKG: 4 years or older on or before 31 May",
     facts: ["Montessori methods in the Children's Hut", "No written test for LKG", "Home time at 3.15 pm"],
@@ -89,6 +74,7 @@ const stageDetails: Record<StageSlug, { entry: string; facts: string[]; photo: s
       `Class 10: ${latestTen.passed} of ${latestTen.registered} passed in ${latestTen.year}`,
     ],
     photo: "biology-lab-microscope-pair",
+    focus: "88% 50%",
   },
   "senior-secondary": {
     entry: "Entrance test, subject to seats",
@@ -97,21 +83,13 @@ const stageDetails: Record<StageSlug, { entry: string; facts: string[]; photo: s
   },
 };
 
-const stagePanels: StagePanel[] = stages.map((stage) => ({
-  slug: stage.slug,
-  name: stage.name,
-  grades: stage.grades,
-  entry: stageDetails[stage.slug].entry,
-  facts: stageDetails[stage.slug].facts,
-  image: picture(stageDetails[stage.slug].photo),
-}));
+const stagePanels: StagePanel[] = stages.map(({ slug, name, grades }) => {
+  const { photo, focus, ...details } = stageDetails[slug];
+  const image = picture(photo);
+  return { slug, name, grades, ...details, image: { ...image, focus: focus ?? image.focus } };
+});
 
-const moments: StoryMoment[] = dayMoments.map(({ photo, ...moment }) => ({
-  ...moment,
-  image: photo ? picture(photo) : undefined,
-}));
-
-/** Parent comments split into plain words and themed phrases, ready for the client component. */
+/** Parent comments split into plain words and the phrases the page underlines. */
 const voices: VoiceView[] = parentVoices.map((voice) => ({ name: voice.name, parts: voiceParts(voice) }));
 
 const strands: Strand[] = [
@@ -222,8 +200,10 @@ const filmRows = [
   ],
 ];
 
-export default function HomePage() {
-  const calendar = calendarFor(todayInIndia());
+export default async function HomePage() {
+  const today = todayInIndia();
+  const start = admissionYear(today);
+  const { open } = campaignView((await loadCampaign()).campaign, today);
   return (
     <>
       <section className="hero" aria-labelledby="home-title">
@@ -259,15 +239,22 @@ export default function HomePage() {
             , planned into every week.
           </p>
           <div className="actions">
-            <a href="#find-class" className="btn btn-primary">
-              Find your child&apos;s class
-            </a>
+            <Link href="/admissions/enquiry" className="btn btn-primary">
+              Send an enquiry
+            </Link>
             <Link href="/admissions/schedule-visit" className="btn btn-line">
               Schedule a visit
             </Link>
           </div>
         </div>
         <SchoolCube pages={bookPages} affiliation={school.affiliationNumber} />
+      </section>
+
+      <section className="on-dark home-admissions" aria-labelledby="open-title">
+        <AdmissionsBanner id="open-title" as="h2" start={start} open={open} />
+        <div className="wrap adm-hero-body">
+          <AdmissionStats />
+        </div>
       </section>
 
       <section className="section on-mist" aria-labelledby="stages-title">
@@ -282,26 +269,6 @@ export default function HomePage() {
             </p>
           </div>
           <StageRow stages={stagePanels} />
-          <div className="finder-band" id="find-class">
-            <ClassFinder startYear={admissionYear(todayInIndia())} />
-          </div>
-        </div>
-      </section>
-
-      <section className="section on-dark day-section" id="school-day" aria-labelledby="day-title">
-        <div className="wrap">
-          <div className="head-split day-head">
-            <div>
-              <h2 id="day-title" className="title-1" {...reveal("words")}>
-                <Words text="A school day, hour by hour" />
-              </h2>
-              <p className="lead" {...reveal("rise")}>
-                A weekday at ARISE, from the first bell at 8.40 am.
-              </p>
-            </div>
-            <NowAtArise />
-          </div>
-          <DayStory moments={moments} />
         </div>
       </section>
 
@@ -312,39 +279,34 @@ export default function HomePage() {
               <Words text="Three parts to every week" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              The school plans learning around Studies, Skills and Sports. Its aim, in its own words, is for students to be life
-              relevant, industry relevant, family relevant and self-relevant.
+              Every child&apos;s week has time for lessons, for skills and for sport.
             </p>
           </div>
           <StrandRows strands={strands} />
         </div>
       </section>
 
-      <section className="section on-yellow year-section" aria-labelledby="year-title">
-        <div className="wrap">
-          <div className="head-split">
-            <h2 id="year-title" className="title-1" {...reveal("words")}>
-              <Words text="The school year, month by month" />
+      <section className="section on-yellow" aria-labelledby="day-title">
+        <div className="wrap day-brief">
+          <div>
+            <h2 id="day-title" className="title-1" {...reveal("words")}>
+              <Words text="The school day" />
             </h2>
-            <p className="lead" {...reveal("rise")}>
-              {calendarLead(calendar)}
+            <dl className="day-times">
+              {schoolDay.map((item) => (
+                <div key={item.label}>
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6">
+              <Link href="/school-day" className="link-arrow">
+                School day and calendar
+              </Link>
             </p>
           </div>
-          <YearCalendar choice={calendar} />
-        </div>
-      </section>
-
-      <section className="section on-white" aria-labelledby="evidence-title">
-        <div className="wrap">
-          <div className="head-split">
-            <h2 id="evidence-title" className="title-1" {...reveal("words")}>
-              <Words text="CBSE affiliation and board results" />
-            </h2>
-            <p className="lead" {...reveal("rise")}>
-              As filed in the school&apos;s CBSE mandatory public disclosure.
-            </p>
-          </div>
-          <Evidence />
+          <NowAtArise />
         </div>
       </section>
 
@@ -358,12 +320,8 @@ export default function HomePage() {
               The campus covers 8,900 square metres at the foot of Perumal Malai, in Kuranguchavadi.
             </p>
           </div>
-          <CampusPlaces places={places}>
-            <Link href="/campus" className="link-arrow">
-              The campus in full
-            </Link>
-          </CampusPlaces>
-          <p className="places-more mt-8">
+          <CampusPlaces places={places} />
+          <p className="mt-10">
             <Link href="/campus" className="link-arrow">
               The campus in full
             </Link>
@@ -415,45 +373,18 @@ export default function HomePage() {
               <Words text="In parents’ own words" />
             </h2>
             <p className="lead" {...reveal("rise")}>
-              Four parents’ comments, as the school published them, with the themes they share marked in each.
+              Four parents’ comments, as the school published them.
             </p>
           </div>
           <Voices voices={voices} />
         </div>
       </section>
 
-      <section className="section on-white" aria-labelledby="story-title">
-        <div className="wrap story">
-          <div className="story-photos">
-            <Photo image={picture("campus-building-and-play-area")} sizes="(min-width: 64rem) 34vw, 90vw" className="ratio-4x3" />
-            <Photo image={picture("ace-staff-on-stage")} sizes="(min-width: 64rem) 26vw, 66vw" className="ratio-3x2" />
-          </div>
-          <div className="story-text">
-            <h2 id="story-title" className="title-1" {...reveal("words")}>
-              <Words text="From A.R. Matriculation School to ARISE" />
-            </h2>
-            <div className="prose mt-6" {...reveal("rise")}>
-              <p>
-                A. Abdul Azeem and A. Raziya Begum started the school with the aim of educating ordinary families, and the A.R.
-                Educational Trust ran it as A.R. Matriculation School.
-              </p>
-              <p>
-                After more than three and a half decades, it took its present name, ARISE International School of Excellence, in
-                2023.
-              </p>
-            </div>
-            <p className="mt-7">
-              <Link href="/about" className="link-arrow">
-                About the school
-              </Link>
-            </p>
-          </div>
-        </div>
-      </section>
-
       <SchoolMap />
 
-      <AdmissionPath />
+      <AdmissionPath>
+        <AdmissionDoors message={admissionMessage(start)} place="home" />
+      </AdmissionPath>
 
       <JsonLd
         data={{

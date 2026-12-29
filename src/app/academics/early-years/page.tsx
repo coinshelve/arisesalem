@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Photo } from "@/components/Photo";
+import { StageActions } from "@/components/StageActions";
 import { StageNav } from "@/components/StageNav";
 import { SubjectList } from "@/components/SubjectList";
 import { VisitBand } from "@/components/VisitBand";
@@ -39,14 +40,7 @@ export default function EarlyYearsPage() {
               The kindergarten has its own space and its own rule of thumb, &ldquo;Follow the Child&rdquo;: each child is
               guided at the pace they are ready for.
             </p>
-            <div className="actions">
-              <Link href="/admissions/enquiry" className="btn btn-primary">
-                Enquire about kindergarten
-              </Link>
-              <Link href="/admissions/schedule-visit" className="btn btn-line">
-                Schedule a visit
-              </Link>
-            </div>
+            <StageActions />
           </div>
           <Photo
             image={picture("early-years-number-wall")}
@@ -116,7 +110,7 @@ export default function EarlyYearsPage() {
             </div>
             <div>
               <dt className="font-bold">Home time</dt>
-              <dd>Kindergarten dispersal is at 3.15 pm.</dd>
+              <dd>Kindergarten children go home at 3.15 pm.</dd>
             </div>
             <div>
               <dt className="font-bold">Registration</dt>

@@ -1,10 +1,11 @@
 /**
- * Where a checked enquiry, visit request or call-back request goes.
+ * Where a checked enquiry or visit request goes.
  *
  * The website keeps no copy. It can pass a request on in two ways, either or both:
  *
  *  - by email to the school, through Resend (RESEND_API_KEY and ENQUIRY_EMAIL_TO);
- *  - to a webhook, as JSON (ENQUIRY_WEBHOOK_URL): a CRM, an automation tool or a spreadsheet script.
+ *  - to a webhook, as JSON (ENQUIRY_WEBHOOK_URL): the school's Google Sheet, whose script also
+ *    emails the school (docs/google-sheet.md), or a CRM.
  *
  * A parent is told the request has reached the school only when at least one of them accepted
  * it. With neither set, the forms never call the server: they hand the details to WhatsApp or
@@ -15,7 +16,8 @@
 import "server-only";
 import { enquiryMessage, type Enquiry } from "@/lib/enquiry";
 
-const TIMEOUT_MS = 8000;
+/** Google can take several seconds to add a row to a sheet that has been idle. */
+const TIMEOUT_MS = 12000;
 
 const emailAddress = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]{2,}$/;
 
@@ -50,7 +52,6 @@ class Refused extends Error {}
 const oneLine = (value: string) => value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 
 const subjects: Record<Enquiry["kind"], string> = {
-  callback: "Call back request",
   visit: "Campus visit request",
   enquiry: "Admission enquiry",
 };
@@ -73,6 +74,8 @@ async function byEmail(enquiry: Enquiry, now: Date) {
     body: JSON.stringify({
       from: emailFrom(),
       to: emailTo(),
+      // Replying to the email writes to the parent, when they gave an address.
+      ...(enquiry.email && { reply_to: enquiry.email }),
       subject: oneLine(`${subjects[enquiry.kind]}: ${enquiry.grade}, ${enquiry.parentName}`).slice(0, 150),
       text: `${enquiryMessage(enquiry)}\n\nSent from the ARISE website on ${sentAt(now)}, India time.`,
     }),
@@ -81,17 +84,34 @@ async function byEmail(enquiry: Enquiry, now: Date) {
   if (!response.ok) throw new Refused(`the email service answered ${response.status}`);
 }
 
+/** A Google Sheet's script (docs/google-sheet.md) answers at this address. */
+const isGoogleScript = (address: string) => /^https:\/\/script\.google\.com\//.test(address);
+
 async function byWebhook(enquiry: Enquiry, now: Date) {
-  const response = await fetch(process.env.ENQUIRY_WEBHOOK_URL as string, {
+  const address = process.env.ENQUIRY_WEBHOOK_URL as string;
+  const secret = process.env.ENQUIRY_WEBHOOK_SECRET;
+  const google = isGoogleScript(address);
+  const response = await fetch(address, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(process.env.ENQUIRY_WEBHOOK_SECRET && { "X-Enquiry-Secret": process.env.ENQUIRY_WEBHOOK_SECRET }),
+      ...(secret && { "X-Enquiry-Secret": secret }),
     },
-    body: JSON.stringify({ ...enquiry, source: "arisesalem website", submittedAt: now.toISOString() }),
+    body: JSON.stringify({
+      ...enquiry,
+      source: "arisesalem website",
+      submittedAt: now.toISOString(),
+      // A Google script cannot read a request's headers, so there the secret travels in the body.
+      ...(google && secret && { secret }),
+    }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Refused(`the webhook answered ${response.status}`);
+  // Google answers 200 even when a script fails or its address is wrong, so its own word is needed.
+  if (google) {
+    const answer = (await response.json().catch(() => null)) as { saved?: boolean } | null;
+    if (answer?.saved !== true) throw new Refused("the Google Sheet did not confirm the row was saved");
+  }
 }
 
 /**

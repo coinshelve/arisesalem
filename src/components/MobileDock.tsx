@@ -7,9 +7,8 @@ const icon = { viewBox: "0 0 24 24", width: 22, height: 22, "aria-hidden": true,
 
 /**
  * The three ways to reach the admissions office, always within thumb reach on a phone: message it
- * on WhatsApp (the main one), ask for a call back (the short form on the Admissions page), or
- * call. Shown below the desktop navigation's width only; the top bar then keeps just the logo
- * and the menu.
+ * on WhatsApp (the main one), send the two-step enquiry (it opens in place), or call. Shown below
+ * the desktop navigation's width only; the top bar then keeps just the logo and the menu.
  */
 export function MobileDock() {
   return (
@@ -27,14 +26,11 @@ export function MobileDock() {
           </WhatsAppLink>
         </li>
         <li>
-          <Link href="/admissions#call-back">
+          <Link href="/admissions/enquiry">
             <svg {...icon}>
-              <path
-                d="M6.6 3.5h2.7l1.4 4-1.8 1.4a11 11 0 0 0 5.7 5.7l1.4-1.8 4 1.4v2.7a2 2 0 0 1-2.2 2A16 16 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2zM13 4h2v3.6l4.3-4.3 1.4 1.4L16.4 9H20v2h-7z"
-                fill="currentColor"
-              />
+              <path d="M5 3h14v18H5zM8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" strokeWidth="2" fill="none" />
             </svg>
-            <span>Call back</span>
+            <span>Enquire</span>
           </Link>
         </li>
         <li>

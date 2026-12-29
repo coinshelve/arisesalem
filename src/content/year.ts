@@ -2,7 +2,7 @@
  * What a school-year calendar is made of, and how the site picks which one to show.
  *
  * Each school year is one file in src/content/calendars/, listed in calendars/index.ts. The
- * home page shows the year that today's date falls in. A school year runs from 1 June to
+ * School day and calendar page shows the year that today's date falls in. A school year runs from 1 June to
  * 31 May, so on 1 June the next published calendar takes over by itself. When the school has
  * not yet published the calendar for the year now running, the latest one stays on the page
  * and says so. How to add a year: docs/new-school-year.md.

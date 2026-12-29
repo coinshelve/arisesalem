@@ -50,7 +50,8 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, address: false, email: false },
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+// "only light": the logo's colours stay as they are on a phone set to darken websites by itself.
+export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "only light" };
 
 const organisation = {
   "@graph": [

@@ -9,13 +9,17 @@ Every colour on the site comes from the ARISE logo, sampled from `public/brand/a
 There is no cream, beige, grey or any hue the logo does not use. Tints and shades of the five logo
 colours give text, rules and depth.
 
+The page declares that it has light colours only (`color-scheme: only light`, in `globals.css` and
+as a meta tag from `layout.tsx`), so a phone set to dark mode shows the school's colours as they
+are instead of darkening them by itself.
+
 | Token | Hex | From the logo | Used for |
 | --- | --- | --- | --- |
 | `blue` | `#134a8b` | The "ARISE" letters | Links, primary buttons, month names, the cube's Studies cover, assessment tags |
 | `burgundy` | `#590000` | "International School of Excellence", the pencil | Small labels, "Now", parent–teacher meetings |
 | `green` | `#19a601` | The leaves | "First day", admissions dates, the staircase's final step, the cube's Skills side |
 | `leaf` | `#94c002` | The light leaves | Breaks and holidays |
-| `yellow` | `#fec200` | The pencil tip | Main actions, the school year ground, the staircase, the cube's Sports side |
+| `yellow` | `#fec200` | The pencil tip | Main actions, the strip above the header, the admissions banner, the school year ground, the staircase, the cube's Sports side |
 | `white` | `#ffffff` | The ground the logo sits on | The page |
 | `ink` | `#0e1f38` | Logo blue, darkest shade | Body text |
 | `blue-deep` | `#0d3566` | Logo blue, shaded | Dark sections, button hover |
@@ -32,11 +36,13 @@ Sections take one of five grounds, set with a class on the section:
 
 - `on-white`: the default.
 - `on-mist`: the alternate ground for quieter sections, and the home page map.
-- `on-dark`: logo blue, shaded. The school day, the admission staircase, the parents' comments,
-  the visit band.
-- `on-yellow`: the logo yellow. Used once on the home page, for the school year, so it reads as
-  the page's warmest moment.
+- `on-dark`: logo blue, shaded. The admissions opening, the school day, the admission steps, the
+  parents' comments, the visit band.
+- `on-yellow`: the logo yellow. Used once on a page: the school times on the home page, the school
+  year on the calendar page.
 - Photographs.
+
+Two white sections in a row share one gap instead of two.
 
 ## Type
 
@@ -59,10 +65,10 @@ darker side face, drawn with CSS only. No blurred drop shadows, no glass and no 
 | --- | --- |
 | Opening (home) | A cube in the logo colours (Studies on the blue cover, Skills and Sports on its sides, Pre KG to Grade 12 and the CBSE affiliation on the others) that is also a picture book: it opens in the middle and its pages turn, showing twelve school photographs in six spreads, two each for Studies, Skills and Sports. Walls turned from the light are darker and its shadow falls away from the light. See "The opening book" below. |
 | Studies, Skills and Sports (home) | A leaflet in the colour of each side of the cube, folded in a zigzag, with three photographs. It unfolds as it comes into view and lies flat under the mouse. |
-| Admission steps (home) | Six yellow blocks climbing as a staircase to a green final step. On wide screens the ground line draws across and the blocks rise from it in turn when the section comes into view. On phones each step is a small cube. |
-| Class finder | The question and a date-of-birth field on the left, the answer as a solid blue block with depth on the right (it turns over about its left edge when it changes), and below them every class as a staircase from Pre KG to Grade 12, coloured by stage (Early Years yellow, Primary School leaf green, Middle and Secondary blue, Senior Secondary burgundy). Each step gives the age on 31 May and the birth dates it takes; the child's step is lifted, ringed and flagged "Your child". The school year is chosen by chips (this year and the next three), so a parent can look ahead. |
-| School year (home) | Ten white calendar leaves hung from blue bindings on the yellow ground, June to March, every dated day on its leaf beside a block in the colour of its kind: assessments blue, parent–teacher meetings burgundy, holidays green, celebrations yellow, term dates and admissions in blue outline. A key across the top uses the same blocks, and holidays also say "holiday" in words. Five leaves to a row on wide screens, so June to October sits above November to March. As each leaf comes into view, a deep blue page over it lifts away from the binding like a desk calendar. |
-| Parents' comments (home) | Every phrase that speaks to a theme is underlined in yellow from the start. The theme keys are white keycaps with a solid blue edge and a count ("3 of 4"); the chosen key is yellow and pressed in. |
+| Admission steps (home and admissions) | Five blocks, one for each step, with its name and nothing more: four yellow and a green last one. On wide screens they climb as a staircase; the ground line draws across and the blocks rise from it in turn when the section comes into view. On a phone each block is a little wider than the one above it. |
+| Send an enquiry, Schedule a visit (home and admissions) | Two full-width keys, one under the other, with a darker lower edge: yellow first, then white. |
+| School year (`/school-day`) | Ten white calendar leaves hung from blue bindings on the yellow ground, June to March, every dated day on its leaf beside a block in the colour of its kind: assessments blue, parent–teacher meetings burgundy, holidays green, celebrations yellow, term dates and admissions in blue outline. A key across the top uses the same blocks, and holidays also say "holiday" in words. Five leaves to a row on wide screens, so June to October sits above November to March. As each leaf comes into view, a deep blue page over it lifts away from the binding like a desk calendar. |
+| Parents' comments (home) | All four in full, with the phrases that say what the parent values underlined in yellow. |
 | Map (home and contact) | The Google map sits in a white frame on a solid board, with a blue bottom face and a darker side face. |
 
 ## Motion
@@ -83,11 +89,8 @@ The timing tokens are `--fast` (160 ms), `--ui` (280 ms) and `--slow` (640 ms), 
 
 | Animation | Duration | Easing |
 | --- | --- | --- |
-| Hover and key presses (buttons, theme keys, links) | 160 ms | `--ease` |
+| Hover and key presses (buttons, links) | 160 ms | `--ease` |
 | Menu opening and gallery fades | 280 ms | `--ease` |
-| Class finder answer turns over | 520 ms | `--ease-out` |
-| Birth-year map fills in, rows 40 ms apart, each year from January on | 560 ms | `--ease-out` |
-| Class finder pin drops onto the day | 360 ms | `--ease-out` |
 | A calendar leaf's cover lifts, leaves of a row 110 ms apart | 720 ms | `--ease-in-out` |
 | The opening book: cover opens (after 80 ms) | 640 ms | `--ease-in-out` |
 | The opening book: a page turns | 680 ms | `--ease-in-out` |
@@ -99,7 +102,7 @@ The timing tokens are `--fast` (160 ms), `--ui` (280 ms) and `--slow` (640 ms), 
 | Headline words rise, 45 ms apart | 800 ms | `--ease-out` |
 | Photograph opens (clip) and settles (scale) | 800 ms | `--ease-out` |
 | Opening photograph's yellow curtain | 760 ms | `--ease-in-out` |
-| Parents' comments: the yellow underlines draw in with the comments, and redraw for a chosen theme | 700 ms | `--ease-out` |
+| Parents' comments: the yellow underlines draw in with the comments | 700 ms | `--ease-out` |
 
 ### The opening book
 
@@ -146,26 +149,27 @@ MutationObserver picks up elements added later. `reveal()` adds the attribute in
 | --- | --- | --- |
 | Opening book | `components/home/SchoolCube.tsx` | A toggle button (`aria-pressed`) with a description; mouse, touch, swipe and keyboard as described above |
 | Studies, Skills and Sports | `components/home/StrandRows.tsx` | Everything in view from the start; the leaflets are decoration over real photographs and text |
-| Class finder | `components/ClassFinder.tsx`, `lib/classes.ts` | The staircase is an ordered list of fifteen classes; each step's birth dates are in a hidden full sentence and shown in short form. The school year is the year the page was built until it runs, then worked out from today's date in India (from November, the year that starts next June), so it moves on by itself; the year chips let a parent choose a later one. A child too young for the chosen year moves the finder to the year they can start. A date of birth is placed on the device and answered in a polite live region; nothing is sent |
-| Header on phones | `components/Header.tsx`, `components/MobileMenu.tsx` | Logo and one square icon button (three leaves of a book) named "Menu" for screen readers; the full menu opens as a sheet with a Close icon |
-| Action bar on phones | `components/MobileDock.tsx` | Fixed at the foot below the desktop navigation width, in the order a parent is most likely to want: WhatsApp (yellow, the widest; nofollow, new tab), Call back (the short form on the Admissions page) and Call. The page ends clear of it, and on a screen under 320 px tall it is left out and the header moves away with the page |
-| Admissions opening | `components/admissions/AdmissionsHero.tsx` | On the dark ground. The school line, one statement ("Admissions for June 2027 are open."), the calendar leaf, a sentence about the school, then one main action (WhatsApp, a yellow key with a darker edge) and one alternative (Request a call back). On a phone the leaf and the two actions come straight after the heading, so the first screen holds what is open, by when and what to do; from 64rem the photograph stands beside the words with the leaf hung on its lower corner |
-| Calendar leaf | `components/admissions/TimeLeaf.tsx` | The desk-calendar leaf of the school year, used for the one day that matters next: a last date with the days left, or the month school starts with the weeks to it. Counted again in the browser from today's date in India, and it takes itself off once the day has passed |
+| Header | `components/Header.tsx`, `components/NavLinks.tsx`, `content/navigation.ts` | The menu parents know from the previous site, in the same order and words: a yellow strip (affiliation number, social profiles, the two logins) over a white bar (Home, About Us, Pre KG - KG2, Grade 1 - 5, Grade 6 - 10, Grade 11 - 12, Public Disclosure, Contact) with Admissions as a yellow key. The bar stays at the top; the strip moves away with the page |
+| Header on phones | `components/Header.tsx`, `components/MobileMenu.tsx` | Below 74rem: the strip keeps the affiliation number and one "Login" link, and the bar has the logo and one square icon button named "Menu" for screen readers. The full menu opens as a sheet with a Close icon |
+| Action bar on phones | `components/MobileDock.tsx` | Fixed at the foot below the desktop navigation width, in the order a parent is most likely to want: WhatsApp (yellow, the widest; nofollow, new tab), Enquire (opens the form in place) and Call. The page ends clear of it, and on a screen under 320 px tall it is left out and the header moves away with the page |
+| Admissions opening | `components/admissions/AdmissionsHero.tsx`, `AdmissionsBanner.tsx`, `AdmissionDoors.tsx` | The yellow banner is the page's heading ("Admissions Open 2027-28 · Pre-KG to Grade 12 · CBSE"). Under it, two figures, each beside a photograph of what it counts; then the two full-width keys, and one line with WhatsApp and the phone number. On a phone all of it is on the first screen. Home shows the same banner and figures |
+| Last date | `components/admissions/TimeLeaf.tsx` | Drawn only when the school has set a last date: a leaf with the date and the days left. Counted again in the browser from today's date in India, and it takes itself off once the day has passed |
 | Seats and dates | `components/admissions/CampaignBoard.tsx` | One solid block for each class the office has counted, in the colour of its state (green open, yellow few, blue waiting list, burgundy full) and with the state in words, so colour is never the only signal. Each block is a link that starts a WhatsApp message about that class. An open day (with a small leaf for its date) and a fee offer sit below as cards. A part the school has not set is not drawn; with none set, neither is the section |
-| Call-back form | `components/admissions/CallBackForm.tsx` | Three boxes and a time of day, on one step. Each box is checked as it is left, and an error summary takes the focus. It sends through `/api/enquiry` when the site can deliver; otherwise it places the request in a WhatsApp message and says that nothing has been sent |
 | WhatsApp links | `components/WhatsAppLink.tsx`, `lib/messages.ts` | An ordinary link with a first message already written, which the parent can change. A visit that came from an advertisement has that advertisement's name added as a last line |
 | Admin panel | `app/admin/` | The school's own page (`docs/admin-panel.md`), in the site's form styles, with its Save bar kept at the foot of the screen. Not linked from the public site, and the public action bar is left off it |
-| Home opening | `app/page.tsx`, `components/home/SchoolCube.tsx` | A small stack of the three strand colours with the school line, "Learning in" as a plain lead, then "three" in blue underlined in thirds of blue, green and yellow, and "dimensions." The book beside it is sized to its half of the screen (about 300 px on a wide screen, 170 px on a phone) so, open, it stays inside |
-| School day | `components/DayStory.tsx`, `components/DayBar.tsx` | The day drawn to scale; the clock follows the scroll |
+| Home opening | `app/page.tsx`, `components/home/SchoolCube.tsx` | A small stack of the three strand colours with the school line, "Learning in" as a plain lead, then "Three" in blue underlined in thirds of blue, green and yellow, and "Dimensions." The book stands beside the words from 744 px wide (the smallest iPad) and under them on a phone. It is sized to its place (its side is about 300 px on a wide screen, 160 px beside the words on a small iPad, 170 px on a phone) so, open, it stays inside. On a tablet the heading, both buttons, the book, the admissions banner and the two figures share the first screen; on a phone held sideways the same layout sits closer together |
+| School day | `components/DayStory.tsx`, `components/DayBar.tsx` | On `/school-day`, under the four times parents look up most. The day drawn to scale; the clock follows the scroll |
 | School year | `components/YearCalendar.tsx` | Rendered on the server with no script. An ordered list of ten months, each a heading with its days; each day's date is a `time` element, and a span reads "7 to 11". The key is a plain list |
-| Documents checklist | `components/DocumentChecklist.tsx` | Ticks stay in the browser only |
-| Parents' comments | `components/home/Voices.tsx` | All themed phrases are marked from the start. Theme keys are toggle buttons (`aria-pressed`) that also preview under the mouse; a polite live region names the comments that mention the chosen theme. The marked words come from `src/content/voices.ts`, so the comments themselves are never edited |
-| Campus places | `components/home/CampusPlaces.tsx` | On wide screens with a mouse, a list beside one photograph that changes as a place is pointed at; on touch screens and narrow screens every place and photograph is shown |
-| Affiliation and results | `components/home/Evidence.tsx` | The affiliation number, the board results as a table, and links to the filed PDFs |
+| Parents' comments | `components/home/Voices.tsx` | Rendered on the server with no script. The marked words come from `src/content/voices.ts`, so the comments themselves are never edited |
+| Stages | `components/home/StageRow.tsx` | Four side by side with everything about each on show. Their photographs stand on one line and get taller from the first stage to the last, as the children do. Rows are shared (subgrid), so names, facts and ages line up |
+| Campus places | `components/home/CampusPlaces.tsx` | Five places, each with its photograph and what it is for, all on show: the first large, the rest beside it |
+| Class page buttons | `components/StageActions.tsx` | The same two requests, in the same words, at the top of every class page |
+| Affiliation and results | `components/Evidence.tsx` | On the About page. The affiliation number, the board results as a table, and links to the filed PDFs |
 | Map | `components/home/SchoolMap.tsx`, `app/contact/page.tsx` | Address, office hours, admissions number and directions beside the school's Google Maps place (satellite view). The frame (`components/MapFrame.tsx`) has a title and keeps its size; the map loads only once the frame is on the screen, so Google is contacted only then |
-| Forms | `components/EnquiryForm.tsx` | One guided form: class (blocks coloured by stage, or a date of birth that picks the class by the handbook rule and goes nowhere), visit day (next open days as blocks), details, then a check-and-send step with a plain-text preview of the message. Each field is checked as it is left; an error summary lists what to fix and moves to the step it is on. Honest hand-over when nothing is sent |
-| Enquiry pop-up | `components/EnquiryDialog.tsx` | A native `<dialog>` mounted once in the layout. One capture-phase listener opens it for any link to `/admissions/enquiry` or `/admissions/schedule-visit` (keeping `?grade=`), so no link is changed and without JavaScript each is a normal link to its page. Close button, Escape, the dimmed page and the Back button (one history entry) all close it; focus returns to the link; the page behind is inert and locked. A sheet from the bottom on phones. The form loads when a link is first pointed at or focused. What was typed survives an accidental close |
+| Form | `components/EnquiryForm.tsx` | One form for an enquiry or a visit, in two steps: the details (lists for the general questions, boxes for the name, phone number, optional email and notes), then a slip to read over before sending. Each box is checked as it is left; an error summary lists what to put right. When the school has been sent the details the parent is thanked and offered the same message on WhatsApp; when the site has nowhere to send them, it says that one thing is left to do |
+| Enquiry pop-up | `components/EnquiryDialog.tsx` | A native `<dialog>` mounted once in the layout. One capture-phase listener opens it for any link to `/admissions/enquiry` or `/admissions/schedule-visit` (keeping `?grade=`), so no link is changed and without JavaScript each is a normal link to its page. Close button, Escape, the dimmed page and the Back button (one history entry) all close it; focus returns to the link; the page behind is inert and locked. A sheet from the bottom on phones. The form loads when a link is first pointed at or focused. The name and number stay for a second request. **On phones and tablets** the button follows the last box, so nothing covers a box; with a mouse it stays at the foot of the pop-up. **With a phone's keyboard up**, the box being filled in and its label are brought into view with the next one below (held sideways, the box alone), 350 ms after the screen settles, and the page behind waits out of sight so that nothing shows between the form and the keyboard |
 | Gallery viewer | `components/Lightbox.tsx` | Keyboard and swipe; returns focus |
+| Focus after a pop-up | `lib/focus.ts` | Closing a pop-up, the menu or the viewer gives focus back to what opened it. The frame around that link is drawn only for someone using a keyboard: after a tap or a mouse click Safari would otherwise draw one that looks like a mistake |
 | Photographs | `components/Photo.tsx` | AVIF and WebP `<picture>`, sized per screen, lazy below the first screen |
 | Social profiles | `components/SocialLinks.tsx` | The platforms' own marks in one colour (ink, blue on hover), 44px targets, a hidden name for each |
 | Links | `lib/links.ts`, `components/SiteLink.tsx` | `external` (new tab, `nofollow noopener`) for other sites; `newTab` for this site's PDFs |
@@ -174,10 +178,11 @@ MutationObserver picks up elements added later. `reveal()` adds the attribute in
 
 - The logo is shown exactly as supplied, on white, never recoloured or redrawn.
 - Real ARISE photographs only, used with permission. No captions under photographs.
-- No em dashes, slogans, motivational lines, invented statistics, counters or badges.
+- No em dashes, slogans, motivational lines, invented statistics, counters or badges. The two figures
+  under the admissions banner were asked for by the school (`docs/content-register.md`).
 - Urgency is only ever a fact. The one count on the site is the days left to a date the school
-  has set in the admin panel (or the weeks to the first day of school): worked out from the
-  calendar, never animated, and gone when the day has passed. Seats left are shown only as the
+  has set in the admin panel: worked out from the calendar, never animated, and gone when the day
+  has passed. Seats left are shown only as the
   office counted them, with the day of the count, and come off after a month without one.
 - No carousels that move on their own, no testimonial boxes, no emoji, no icons for decoration.
   The one set of icons is the social platforms' own marks, where a recognisable mark is the link.

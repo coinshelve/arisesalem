@@ -10,9 +10,13 @@
  * with a destination and a password set (README, "Testing", lists the variables), then run:
  * CONFIGURED_URL=http://localhost:3101 npm run test:site -- --configured
  * (--delivery-only is the older name for the same run.)
+ *
+ * To finish sooner, run the parts side by side, each with its own report in test-output/:
+ * npm run test:site -- --part=pages, --part=forms and --part=journeys (together, the whole run).
  */
 import { createServer } from "node:http";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import vm from "node:vm";
 import AxeBuilder from "@axe-core/playwright";
 import { launch } from "./browser.mjs";
 
@@ -20,6 +24,7 @@ const base = (process.env.BASE_URL ?? "http://localhost:3100").replace(/\/$/, ""
 const siteUrl = (process.env.SITE_URL ?? "https://arisesalem.com").replace(/\/$/, "");
 const configured = (process.env.CONFIGURED_URL ?? "http://localhost:3101").replace(/\/$/, "");
 const deliveryOnly = process.argv.includes("--delivery-only") || process.argv.includes("--configured");
+const part = process.argv.find((argument) => argument.startsWith("--part="))?.slice(7) ?? "";
 const results = [];
 const notes = [];
 
@@ -82,18 +87,7 @@ const validEnquiry = {
   phone: "98765 43210",
   email: "",
   grade: "LKG",
-  contactMethod: "Phone call",
   message: "",
-  consent: true,
-  elapsed: 6000,
-};
-
-const validCallback = {
-  kind: "callback",
-  parentName: "Test Parent",
-  phone: "98765 43210",
-  grade: "LKG",
-  callTime: "Morning",
   consent: true,
   elapsed: 6000,
 };
@@ -109,6 +103,12 @@ const inSeason = () => {
   const month = Number(todayInIndia().split("-")[1]);
   return month >= 11 || month <= 5;
 };
+/** The words of the banner: "Admissions Open 2027-28 · Pre-KG to Grade 12 · CBSE". */
+const bannerText = (open = true) => {
+  const start = admissionStart();
+  return `Admissions ${open ? "Open " : ""}${start}-${String(start + 1).slice(2)} · Pre-KG to Grade 12 · CBSE`;
+};
+const thanks = "Thanks, we'll call you within 1 hour during school hours.";
 const plain = (text) => (text ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 async function api(url, body, headers = {}) {
@@ -121,28 +121,24 @@ async function api(url, body, headers = {}) {
 }
 
 /**
- * Walks the guided form from its first step. `through` says where to stop: "details" leaves the
- * reader on the details step with everything filled in, otherwise it ends on the last step with
- * the agreement ticked, ready to send. A visit asks for a day first, so it picks the first open day.
+ * Fills in the form's one page of details. `through: "details"` stops there; otherwise it goes on
+ * to the second step, where everything is read over before it is sent.
  */
-async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG", visit = false, contact, through } = {}) {
-  const next = async () => {
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.waitForTimeout(120);
-  };
-  await page.getByRole("radio", { name: grade, exact: true }).check();
-  await next();
-  if (visit) {
-    await page.locator(".chip-day").first().click();
-    await next();
-  }
-  await page.getByLabel("Parent or guardian name").fill(name);
+async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG", visit = false, email = "", notes: words = "", through } = {}) {
+  await page.waitForFunction(() => document.querySelector("form.flow .flow-main")?.disabled === false);
+  await page.locator("#enquiry-grade").selectOption(grade);
+  if (visit) await page.locator("#enquiry-visitDate").selectOption({ index: 1 });
+  await page.getByLabel("Parent's name").fill(name);
   await page.getByLabel("Phone number").fill(phone);
-  if (contact) await page.getByRole("radio", { name: contact, exact: true }).check();
+  if (email) await page.locator("#enquiry-email").fill(email);
+  if (words) await page.locator("#enquiry-message").fill(words);
   if (through === "details") return;
-  await next();
-  await page.getByRole("checkbox").check();
+  await next(page);
+  await page.locator(".slip").waitFor({ timeout: 5000 });
 }
+const next = (page) => page.getByRole("button", { name: "Next: check and send" }).click();
+const slip = (page) =>
+  page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".slip div")].map((row) => [row.querySelector("dt").textContent, row.querySelector("dd").textContent])));
 
 /* ------------------------------------------------------------------ delivery */
 /**
@@ -184,13 +180,13 @@ async function delivery(url) {
   const sendEnquiry = async (name) => {
     const { context, page } = await open(visitor());
     await page.goto(`${url}/admissions/enquiry`, { waitUntil: "load" });
-    await page.waitForTimeout(3300); // the form refuses submissions faster than a person
+    // Sent straight away, sooner than the server accepts from a person: the form waits out the rest.
     await fillEnquiry(page, { name });
-    await page.getByRole("button", { name: "Send enquiry" }).click();
-    const reachedText = page.getByText("Your enquiry has reached the school");
-    const refusedText = page.getByText("Your details were not sent");
-    await Promise.race([reachedText.waitFor({ timeout: 15000 }), refusedText.waitFor({ timeout: 15000 })]);
-    const result = { reached: (await reachedText.count()) > 0, refused: (await refusedText.count()) > 0 };
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    const outcome = page.locator("[data-result]");
+    await outcome.waitFor({ timeout: 15000 });
+    const words = plain(await outcome.innerText());
+    const result = { reached: words.includes(thanks), refused: words.includes("Your details were not sent") };
     await context.close();
     return result;
   };
@@ -236,7 +232,7 @@ async function delivery(url) {
     );
   });
 
-  await scenario("delivery", "a call-back request reaches the school, with the advertisement it came from", async () => {
+  await scenario("delivery", "a visit request from a phone reaches the school, and can go on WhatsApp as well", async () => {
     const { context, page, problems } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...visitor() });
     await page.goto(`${url}/admissions?utm_source=meta&utm_medium=paid&utm_campaign=june-lkg`, { waitUntil: "load" });
     await page.evaluate(() => {
@@ -244,41 +240,41 @@ async function delivery(url) {
       window.__steps = [];
       window.addEventListener("arise:step", (event) => window.__steps.push(event.detail.step));
     });
-    const form = page.locator("form.callback-form");
-    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
-    await form.getByLabel("Your name").fill("Callback Parent");
-    await form.getByLabel("Phone number").fill("98765 43210");
-    await form.getByLabel("Class your child would join").selectOption("LKG");
-    await form.getByRole("radio", { name: "Morning", exact: true }).check();
-    // Sent straight away, sooner than the server accepts from a person: the form waits out the rest.
-    await form.getByRole("button", { name: "Request a call back" }).click();
-    await page.getByText("Your request has reached the school").waitFor({ timeout: 15000 });
-    const shown = plain(await page.locator(".callback-done").innerText());
+    await page.locator(".adm-hero").getByRole("link", { name: "Schedule a visit" }).click();
+    await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor();
+    await fillEnquiry(page, { name: "Visiting Parent", visit: true, email: "parent@example.test", notes: "Is there a van to Fairlands?" });
+    const day = (await slip(page))["Preferred day"];
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    const done = page.locator('[data-result="received"]');
+    await done.waitFor({ timeout: 15000 });
+    const shown = plain(await done.innerText());
+    const forward = decodeURIComponent((await done.getByRole("link", { name: /Send it on WhatsApp too/ }).getAttribute("href")).split("?text=")[1]);
     const noted = await page.evaluate(() => ({ steps: window.__steps, layer: window.dataLayer.map((entry) => entry.event) }));
-    const hook = mail.last("hook", "Callback Parent");
-    const email = mail.last("email", "Callback Parent");
+    const hook = mail.last("hook", "Visiting Parent");
+    const email = mail.last("email", "Visiting Parent");
+    const filled = ["Grade: LKG", `Preferred day: ${day}`, "Name: Visiting Parent", "Phone: 98765 43210", "Email: parent@example.test", "Notes: Is there a van to Fairlands?"];
     check(
       "delivery",
-      "a call-back request reaches the school",
-      shown.includes("will call 98765 43210") &&
-        hook?.body.kind === "callback" &&
-        hook.body.grade === "LKG" &&
-        hook.body.callTime === "Morning" &&
-        email?.body.subject === "Call back request: LKG, Callback Parent" &&
-        email.body.text.includes("Best time to call: Morning") &&
-        problems.length === 0,
-      `${shown} | ${JSON.stringify(hook?.body ?? {})} | ${problems.join("; ")}`,
+      "the school is emailed everything the parent filled in",
+      email?.body.subject === "Campus visit request: LKG, Visiting Parent" && email.body.reply_to === "parent@example.test" && filled.every((line) => email.body.text.includes(line)),
+      JSON.stringify(email?.body ?? {}),
+    );
+    check(
+      "delivery",
+      "the parent is thanked in the school's words, and can send the same message on WhatsApp too",
+      shown.includes(thanks) && filled.every((line) => forward.includes(line)) && page.url().includes("/admissions?") && problems.length === 0,
+      `${shown} | ${forward} | ${problems.join("; ")}`,
     );
     check(
       "delivery",
       "the request names the advertisement the parent arrived from",
-      hook?.body.ref === "meta / paid / june-lkg" && email?.body.text.includes("Ref: meta / paid / june-lkg"),
+      hook?.body.kind === "visit" && hook.body.ref === "meta / paid / june-lkg" && email?.body.text.includes("Ref: meta / paid / june-lkg"),
       String(hook?.body.ref),
     );
     check(
       "delivery",
       "a sent request is announced for analytics tags to read",
-      noted.steps.includes("callback_sent") && noted.layer.includes("callback_sent"),
+      noted.steps.includes("enquiry_sent") && noted.layer.includes("enquiry_sent"),
       JSON.stringify(noted),
     );
     await context.close();
@@ -303,7 +299,9 @@ async function pages() {
   const axeViolations = new Map();
   const mediaFiles = new Set();
 
-  for (const path of paths) {
+  // Six pages at a time, each in a browser window of its own. Most of a page's time is waiting for it.
+  const queue = [...paths];
+  const readPage = async (path) => {
     progress(`page ${path}`);
     const { context, page, problems } = await open();
     const response = await visit(page, path);
@@ -425,13 +423,21 @@ async function pages() {
     const axeMobile = await new AxeBuilder({ page: mobile.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     check("accessibility", `${path} axe (360px)`, axeMobile.violations.length === 0, axeMobile.violations.map((v) => v.id).join(", "));
     await mobile.context.close();
-  }
+  };
+  const reader = async () => {
+    for (let path = queue.shift(); path; path = queue.shift()) await readPage(path);
+  };
+  await Promise.all(Array.from({ length: 6 }, reader));
 
   const missingMedia = [];
-  for (const src of mediaFiles) {
-    const response = await fetch(base + src, { method: "HEAD" }).catch(() => null);
-    if (!response?.ok) missingMedia.push(src);
-  }
+  const files = [...mediaFiles];
+  const fetcher = async () => {
+    for (let src = files.shift(); src; src = files.shift()) {
+      const response = await fetch(base + src, { method: "HEAD" }).catch(() => null);
+      if (!response?.ok) missingMedia.push(src);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, fetcher));
   check("images", `every photograph file exists (${mediaFiles.size} files)`, mediaFiles.size > 0 && missingMedia.length === 0, missingMedia.slice(0, 3).join(", "));
 
   for (const [id, entry] of axeViolations) {
@@ -439,23 +445,28 @@ async function pages() {
   }
 
   // Links
-  for (const [href, from] of links) {
-    if (/^(tel:|mailto:|https:\/\/wa\.me)/.test(href)) continue;
+  const followLink = async ([href, from]) => {
+    if (/^(tel:|mailto:|https:\/\/wa\.me)/.test(href)) return;
     if (/^https?:/.test(href)) {
-      if (!href.startsWith("https://arisesalem.com/")) continue;
+      if (!href.startsWith("https://arisesalem.com/")) return;
       const response = await fetch(href, { method: "HEAD" }).catch(() => null);
       check("links", `${href} (held on the previous site)`, response?.ok, response ? String(response.status) : "unreachable");
-      continue;
+      return;
     }
     const url = new URL(href, `${base}${from}`);
     const anchor = decodeURIComponent(url.hash.slice(1));
     if (ids.has(url.pathname)) {
       if (anchor) check("links", `${href} anchor exists`, ids.get(url.pathname).has(anchor), `used on ${from}`);
-      continue;
+      return;
     }
     const response = await fetch(url, { method: "HEAD" });
     check("links", `${href} responds`, response.ok, `${response.status}, used on ${from}`);
-  }
+  };
+  const toFollow = [...links];
+  const follower = async () => {
+    for (let link = toFollow.shift(); link; link = toFollow.shift()) await followLink(link);
+  };
+  await Promise.all(Array.from({ length: 6 }, follower));
   check("links", "internal links were collected", links.size > 40, `${links.size}`);
   const toAdmin = [...links.keys()].filter((href) => href.startsWith("/admin"));
   check("links", "no public page links to the admin panel", toAdmin.length === 0, toAdmin.join(", "));
@@ -501,43 +512,160 @@ async function server() {
   await expect("refuses instant submissions", await api(base, { ...validEnquiry, elapsed: 200 }, ip(4)), 400, "rejected");
   await expect("checks the fields again", await api(base, { ...validEnquiry, phone: "12", consent: false }, ip(5)), 422, "invalid");
   await expect("does not claim receipt without a destination", await api(base, validEnquiry, ip(6)), 503, "not-configured");
-  await expect("checks a call-back request in the same way", await api(base, { ...validCallback, grade: "Grade 13" }, ip(8)), 422, "invalid");
-  await expect("takes a call-back request from a parent who is not sure of the class", await api(base, { ...validCallback, grade: "Not sure yet" }, ip(9)), 503, "not-configured");
+  await expect("refuses a grade the school does not have", await api(base, { ...validEnquiry, grade: "Grade 13" }, ip(8)), 422, "invalid");
+  await expect("takes a parent who is not sure of the grade", await api(base, { ...validEnquiry, grade: "Not sure yet" }, ip(9)), 503, "not-configured");
+  await expect("refuses a visit on a Sunday", await api(base, { ...validEnquiry, kind: "visit", visitDate: nextSunday() }, ip(10)), 422, "invalid");
+  await expect("refuses a visit on a day that has passed", await api(base, { ...validEnquiry, kind: "visit", visitDate: "2020-01-06" }, ip(11)), 422, "invalid");
+  await expect("takes a visit on any day", await api(base, { ...validEnquiry, kind: "visit", visitDate: "Any day" }, ip(12)), 503, "not-configured");
   let last;
   for (let n = 0; n < 6; n += 1) last = await api(base, validEnquiry, ip(7));
   await expect("limits repeated requests", last, 429, "too-many");
+
+  await scenario("Google Sheet", "the sheet's script saves a row and emails the school", async () => {
+    const enquiry = { ...validEnquiry, kind: "visit", visitDate: "Any day", parentName: "=HYPERLINK(1)", phone: "+91 98765 43210", email: "a@b.test", secret: "s" };
+    const set = { SECRET: "s", EMAIL_TO: "office@example.test" };
+    const good = await sheet(set, enquiry);
+    const [heads, row] = good.rows;
+    check(
+      "Google Sheet",
+      "a request becomes one row, with no text read as a formula",
+      good.saved && good.rows.length === 2 && heads.length === row.length && row[1] === "Campus visit" && row[4] === "'=HYPERLINK(1)" && row[5] === "'+91 98765 43210",
+      JSON.stringify(good.rows),
+    );
+    check(
+      "Google Sheet",
+      "the school is emailed everything the parent filled in",
+      good.mails.length === 1 && good.mails[0].to === "office@example.test" && good.mails[0].replyTo === "a@b.test" && ["Grade: LKG", "Phone: +91 98765 43210"].every((line) => good.mails[0].body.includes(line)),
+      JSON.stringify(good.mails),
+    );
+    const others = [await sheet({ SECRET: "other" }, enquiry), await sheet({}, enquiry), await sheet(set, "not JSON")];
+    check("Google Sheet", "a request without the secret is turned away", others.every((result) => !result.saved && result.rows.length === 0 && result.mails.length === 0));
+    const quiet = await sheet(set, enquiry, true);
+    check("Google Sheet", "an email that fails does not lose the row", quiet.saved && quiet.rows.length === 2);
+  });
+}
+
+const nextSunday = () => {
+  const day = new Date();
+  day.setUTCDate(day.getUTCDate() + ((7 - day.getUTCDay()) % 7 || 7));
+  return day.toISOString().slice(0, 10);
+};
+
+/** Runs docs/google-sheet.gs with stand-ins for Google's own services. It has not been near a real sheet here. */
+async function sheet(settings, body, mailFails = false) {
+  const rows = [];
+  const mails = [];
+  let tab = null;
+  const services = {
+    console: { error() {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (name) => settings[name] ?? null }) },
+    Utilities: { formatDate: () => "2027-01-04 10:15" },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: {
+      flush() {},
+      getActiveSpreadsheet: () => ({
+        getSheetByName: () => tab,
+        insertSheet: () => (tab = { appendRow: (row) => rows.push([...row]), setFrozenRows() {} }),
+      }),
+    },
+    MailApp: {
+      sendEmail: (mail) => {
+        if (mailFails) throw new Error("over the day's limit");
+        mails.push(mail);
+      },
+    },
+    ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text) => ({ setMimeType: () => text }) },
+  };
+  vm.createContext(services);
+  vm.runInContext(await readFile(new URL("../docs/google-sheet.gs", import.meta.url), "utf8"), services);
+  const answer = services.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body) } });
+  return { saved: JSON.parse(answer).saved, rows, mails };
 }
 
 /* --------------------------------------------------------------------- forms */
 async function forms() {
+  await scenario("forms", "each form is two steps, asking only what the school needs", async () => {
+    const seen = {};
+    for (const [path, name] of [["/admissions/enquiry", "enquiry"], ["/admissions/schedule-visit", "visit"]]) {
+      const { context, page } = await open();
+      await visit(page, path);
+      seen[name] = await page.evaluate(() => ({
+        steps: [...document.querySelectorAll(".flow-steps li")].map((li) => li.textContent.trim()).join(),
+        lists: [...document.querySelectorAll("form.flow select")].map((n) => n.labels[0].textContent).join(),
+        boxes: [...document.querySelectorAll("form.flow .field input, form.flow .field textarea")].map((n) => `${n.labels[0].textContent}${n.required ? "*" : ""}`).join(),
+        ticks: document.querySelectorAll("form.flow [type=checkbox], form.flow [type=radio]").length,
+      }));
+      await context.close();
+    }
+    const boxes = "Parent's name*,Phone number*,Email (optional),Notes (optional)";
+    const steps = "1 Your details,2 Check and send";
+    check(
+      "forms",
+      "each form is two steps, asking only what the school needs",
+      JSON.stringify(seen) ===
+        JSON.stringify({
+          enquiry: { steps, lists: "I would like to,Grade", boxes, ticks: 0 },
+          visit: { steps, lists: "I would like to,Grade,Preferred day", boxes, ticks: 0 },
+        }),
+      JSON.stringify(seen),
+    );
+  });
+
   await scenario("forms", "empty submission explains each problem", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/enquiry");
-    // Step one needs a class.
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
-    check("forms", "the first step says which class is missing", (await page.locator("#enquiry-grade-error").count()) === 1);
-    check("forms", "focus moves to the error summary", await page.evaluate(() => document.activeElement?.className.includes("notice-error")));
-    await page.locator(".notice-error a").first().click();
-    check("forms", "error links move focus to the field", await page.evaluate(() => document.activeElement?.id === "enquiry-grade"));
-    // Step two needs a name and a number.
-    await page.getByRole("radio", { name: "LKG", exact: true }).check();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByLabel("Parent or guardian name").waitFor();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByText("Please check 2 details.").waitFor({ timeout: 5000 });
+    await next(page);
+    await page.getByText("Please check 3 details.").waitFor({ timeout: 5000 });
     const invalid = await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map((n) => n.getAttribute("name")));
-    check("forms", "empty submission explains each problem", invalid.join() === "parentName,phone", invalid.join(", "));
+    check("forms", "empty submission explains each problem", invalid.join() === "grade,parentName,phone", invalid.join(", "));
+    check("forms", "focus moves to the error summary", await page.evaluate(() => document.activeElement?.className.includes("notice-error")));
     await page.getByRole("link", { name: "Enter your name." }).click();
     check("forms", "error links move focus to the field", await page.evaluate(() => document.activeElement?.getAttribute("name") === "parentName"));
     // A wrong phone number is flagged as soon as the reader leaves the field.
     await page.getByLabel("Phone number").fill("12");
-    await page.getByLabel("Parent or guardian name").focus();
+    await page.getByLabel("Parent's name").focus();
     check("forms", "a field is checked when the reader leaves it", (await page.getByLabel("Phone number").getAttribute("aria-invalid")) === "true");
+    await page.getByLabel("Phone number").fill("98765 43210");
+    check("forms", "a message goes as soon as its answer is right", (await page.getByLabel("Phone number").getAttribute("aria-invalid")) === null);
     await context.close();
   });
 
-  await scenario("forms", "without a destination the form says nothing was sent", async () => {
+  await scenario("forms", "email may be left empty, but not wrong", async () => {
+    const { context, page } = await open();
+    await visit(page, "/admissions/enquiry");
+    await fillEnquiry(page, { through: "details", email: "parent@" });
+    await next(page);
+    await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
+    const wrong = await page.locator("#enquiry-email").getAttribute("aria-invalid");
+    await page.locator("#enquiry-email").fill("");
+    await next(page);
+    await page.locator(".slip").waitFor({ timeout: 5000 });
+    check("forms", "email may be left empty, but not wrong", wrong === "true" && !("Email" in (await slip(page))));
+    await context.close();
+  });
+
+  await scenario("forms", "everything can be read over and changed before it is sent", async () => {
+    const { context, page } = await open();
+    await visit(page, "/admissions/schedule-visit");
+    await fillEnquiry(page, { visit: true, grade: "Grade 4", notes: "Two children" });
+    const first = await slip(page);
+    const heard = await page.evaluate(() => document.activeElement?.textContent);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const kept = [await page.locator("#enquiry-grade").inputValue(), await page.getByLabel("Parent's name").inputValue(), await page.locator("#enquiry-message").inputValue()];
+    await page.locator("#enquiry-grade").selectOption("Not sure yet");
+    await next(page);
+    await page.locator(".slip").waitFor({ timeout: 5000 });
+    const second = await slip(page);
+    check(
+      "forms",
+      "everything can be read over and changed before it is sent",
+      first.Request === "Campus visit" && first.Grade === "Grade 4" && /^\w+day, /.test(first["Preferred day"]) && first.Notes === "Two children" && heard === "Check and send" && kept.join() === "Grade 4,Test Parent,Two children" && second.Grade === "Not sure yet",
+      JSON.stringify({ first, heard, kept, second }),
+    );
+    await context.close();
+  });
+
+  await scenario("forms", "without a destination the form hands over to WhatsApp", async () => {
     const { context, page } = await open();
     let apiCalls = 0;
     page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
@@ -547,48 +675,36 @@ async function forms() {
       window.open = (url) => (window.__opened.push(String(url)), null);
     });
     await fillEnquiry(page);
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
-    await page.getByText("Not sent yet").waitFor({ timeout: 5000 });
+    const buttons = await page.locator(".flow-actions button").allInnerTexts();
+    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
     const opened = await page.evaluate(() => window.__opened[0] ?? "");
     const text = decodeURIComponent(opened.split("?text=")[1] ?? "");
-    check("forms", "without a destination the form says nothing was sent", apiCalls === 0 && (await page.getByText("has reached the school").count()) === 0);
-    check("forms", "WhatsApp message carries the details", opened.startsWith("https://wa.me/919150097980?text=") && text.includes("Name: Test Parent") && text.includes("Grade: LKG"), opened.slice(0, 60));
+    check("forms", "without a destination the form does not say it was sent", apiCalls === 0 && (await page.getByText("Thanks,").count()) === 0);
+    check("forms", "WhatsApp comes first and email second", buttons.map(plain).join() === "Send on WhatsApp,Send by email,Edit", buttons.join());
+    check("forms", "WhatsApp message carries the details", opened.startsWith("https://wa.me/919150097980?text=") && text.includes("Name: Test Parent") && text.includes("Grade: LKG") && !text.includes("Ref:"), text);
     await context.close();
   });
 
-  await scenario("forms", "a link from the class finder chooses the class on the form page", async () => {
+  await scenario("forms", "a link can name the grade", async () => {
     const { context, page, problems } = await open();
     await visit(page, "/admissions/enquiry?grade=UKG");
-    check("forms", "a link from the class finder chooses the class on the form page", (await page.getByRole("radio", { name: "UKG", exact: true }).isChecked()) && problems.length === 0, problems.join("; "));
+    check("forms", "a link can name the grade", (await page.locator("#enquiry-grade").inputValue()) === "UKG" && problems.length === 0, problems.join("; "));
     await context.close();
   });
 
-  await scenario("forms", "email contact needs an email address", async () => {
-    const { context, page } = await open();
-    await visit(page, "/admissions/enquiry");
-    await fillEnquiry(page, { through: "details", contact: "Email" });
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
-    check("forms", "email contact needs an email address", (await page.locator("#enquiry-email").getAttribute("aria-invalid")) === "true");
-    await context.close();
-  });
-
-  await scenario("forms", "visit day cannot be a Sunday or in the past", async () => {
+  await scenario("forms", "the days offered for a visit are Monday to Saturday, from tomorrow", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/schedule-visit");
-    await page.getByRole("radio", { name: "LKG", exact: true }).check();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByLabel("Day you would like to visit").waitFor();
-    const sunday = new Date();
-    sunday.setUTCDate(sunday.getUTCDate() + ((7 - sunday.getUTCDay()) % 7 || 7));
-    await page.getByLabel("Day you would like to visit").fill(sunday.toISOString().slice(0, 10));
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    const sundayError = await page.locator("#enquiry-visitDate-error").textContent();
-    await page.getByLabel("Day you would like to visit").fill("2020-01-06");
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.waitForTimeout(200);
-    const pastError = await page.locator("#enquiry-visitDate-error").textContent();
-    check("forms", "visit day cannot be a Sunday or in the past", sundayError.includes("Sundays") && pastError.includes("later day"), `${sundayError} / ${pastError}`);
+    await page.waitForFunction(() => document.querySelectorAll("#enquiry-visitDate option").length > 1);
+    const days = await page.locator("#enquiry-visitDate option").evaluateAll((nodes) => nodes.map((n) => n.value));
+    const dated = days.slice(1);
+    check(
+      "forms",
+      "the days offered for a visit are Monday to Saturday, from tomorrow",
+      days[0] === "Any day" && dated.length === 12 && dated.every((day) => day > todayInIndia() && new Date(`${day}T00:00:00Z`).getUTCDay() !== 0),
+      days.join(),
+    );
     await context.close();
   });
 }
@@ -613,7 +729,7 @@ async function popup() {
       title: document.querySelector("dialog.enquiry-dialog h2")?.textContent,
       focus: document.activeElement?.closest("dialog") !== null,
     }));
-    check("pop-up", "the form opens on the same page, as a modal, with the page behind it locked", state.url === "/" && state.modal && state.locked === "hidden" && state.title === "Schedule a campus visit", JSON.stringify(state));
+    check("pop-up", "the form opens on the same page, as a modal, with the page behind it locked", state.url === "/" && state.modal && state.locked === "hidden" && state.title === "Schedule a visit", JSON.stringify(state));
     check("pop-up", "focus moves into the pop-up", state.focus);
     check("pop-up", "the close button is in view", await page.locator(".enquiry-close").isVisible());
     await page.keyboard.press("Escape");
@@ -626,6 +742,113 @@ async function popup() {
     }));
     check("pop-up", "Escape closes it, frees the page and returns focus to the link", !closed.open && closed.url === "/" && closed.locked === "" && closed.back === "/admissions/schedule-visit", JSON.stringify(closed));
     await context.close();
+  });
+
+  await scenario("pop-up", "opened from the keyboard, the link is framed again when it closes", async () => {
+    const { context, page } = await open();
+    await visit(page, "/");
+    await opener(page).focus();
+    await page.keyboard.press("Enter");
+    await page.locator(`${dialogOpen} .flow-title`).waitFor({ timeout: 5000 });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog.enquiry-dialog")?.open);
+    const back = await page.evaluate(() => [document.activeElement?.getAttribute("href"), document.activeElement?.matches(":focus-visible"), getComputedStyle(document.activeElement).outlineStyle]);
+    check("pop-up", "opened from the keyboard, the link is framed again when it closes", back.join() === "/admissions/schedule-visit,true,solid", back.join());
+    await context.close();
+  });
+
+  await scenario("pop-up", "no box hides behind the buttons when moving with the Tab key", async () => {
+    // A low window, so the form has to move beneath the buttons that stay at its lower edge
+    const { context, page } = await open({ viewport: { width: 1100, height: 520 } });
+    await visit(page, "/");
+    await opener(page).click();
+    await page.locator(dialogOpen).waitFor();
+    const bar = await page.locator(".enquiry-dialog .flow-actions").evaluate((n) => getComputedStyle(n).position);
+    const hidden = [];
+    const boxes = new Set();
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press("Tab");
+      const seen = await page.evaluate(() => {
+        const box = document.activeElement;
+        if (!box?.matches(".enquiry-scroll .input")) return null;
+        const edge = (selector) => box.closest(".enquiry-card").querySelector(selector).getBoundingClientRect();
+        const place = box.getBoundingClientRect();
+        return { id: box.id, whole: place.top >= edge(".enquiry-scroll").top - 1 && place.bottom <= edge(".flow-actions").top + 1 };
+      });
+      if (!seen) continue;
+      boxes.add(seen.id);
+      if (!seen.whole) hidden.push(seen.id);
+    }
+    check("pop-up", "no box hides behind the buttons when moving with the Tab key", bar === "sticky" && boxes.size === 7 && hidden.length === 0, `${bar}, ${boxes.size} boxes, hidden: ${hidden.join()}`);
+    await context.close();
+  });
+
+  await scenario("pop-up", "on a phone the box being filled in stays in view above the keyboard", async () => {
+    const { context, page } = await open({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
+    await visit(page, "/");
+    await opener(page).tap();
+    await page.locator(dialogOpen).waitFor();
+    // The test browser has no keyboard of its own. A phone's covers the lower part of the screen and
+    // pushes the page up, by less than it covers (150 of 330 is what Safari did) or by all of it.
+    await page.evaluate(() => {
+      const keyboard = 330;
+      window.__pushed = 150;
+      const report = { height: () => window.innerHeight - keyboard, offsetTop: () => window.__pushed, pageTop: () => window.scrollY + window.__pushed };
+      for (const [name, get] of Object.entries(report)) Object.defineProperty(window.visualViewport, name, { configurable: true, get });
+    });
+    const lost = [];
+    const behind = [];
+    for (const [name, pushed] of [["parentName", 150], ["phone", 150], ["email", 150], ["message", 330], ["phone", 330], ["parentName", 330]]) {
+      await page.evaluate((by) => void (window.__pushed = by), pushed);
+      await page.locator(`#enquiry-${name}`).focus();
+      await page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
+      await page.waitForTimeout(450);
+      const place = await page.evaluate(() => {
+        const field = document.activeElement.closest(".field").getBoundingClientRect();
+        const view = window.visualViewport;
+        return { whole: field.top >= view.offsetTop && field.bottom <= view.offsetTop + view.height, behind: getComputedStyle(document.querySelector("main")).visibility };
+      });
+      if (!place.whole) lost.push(`${name} (${pushed})`);
+      behind.push(place.behind);
+    }
+    await page.evaluate(() => document.activeElement.blur());
+    const after = await page.evaluate(() => [getComputedStyle(document.querySelector("main")).visibility, getComputedStyle(document.querySelector(".enquiry-dialog .flow-actions")).position]);
+    check("pop-up", "on a phone the box being filled in stays in view above the keyboard", lost.length === 0, `out of view: ${lost.join()}`);
+    check("pop-up", "the page steps aside only while a parent types", behind.every((v) => v === "hidden") && after[0] === "visible", `${behind.join()} then ${after[0]}`);
+    check("pop-up", "on a phone the buttons follow the last box and cover none", after[1] === "static", after[1]);
+    await context.close();
+
+    // On its side the keyboard leaves about 67 px: less than a box with its label, enough for the box.
+    const side = await open({ viewport: { width: 750, height: 292 }, hasTouch: true, isMobile: true });
+    await visit(side.page, "/admissions");
+    await side.page.locator(".adm-hero").getByRole("link", { name: "Schedule a visit" }).tap();
+    await side.page.locator(dialogOpen).waitFor();
+    await side.page.evaluate(() => {
+      const report = { height: () => 67, offsetTop: () => 225, pageTop: () => window.scrollY + 225 };
+      for (const [name, get] of Object.entries(report)) Object.defineProperty(window.visualViewport, name, { configurable: true, get });
+    });
+    const cut = [];
+    for (const name of ["parentName", "phone", "email", "message", "parentName"]) {
+      await side.page.locator(`#enquiry-${name}`).focus();
+      await side.page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
+      await side.page.waitForTimeout(450);
+      const place = await side.page.evaluate(() => {
+        const box = document.activeElement.getBoundingClientRect();
+        return { whole: box.top >= 225 && box.bottom <= 292, top: Math.round(box.top - 225), bottom: Math.round(292 - box.bottom), behind: getComputedStyle(document.querySelector("main")).visibility };
+      });
+      if (!place.whole || place.behind !== "hidden") cut.push(`${name} ${JSON.stringify(place)}`);
+    }
+    check("pop-up", "on a phone held sideways the box itself is whole above the keyboard", cut.length === 0, cut.join("; "));
+    await side.context.close();
+
+    const tablet = await open({ viewport: { width: 744, height: 1050 }, hasTouch: true, isMobile: true });
+    await visit(tablet.page, "/");
+    await opener(tablet.page).tap();
+    await tablet.page.locator(dialogOpen).waitFor();
+    await tablet.page.locator("#enquiry-message").tap();
+    const seen = await tablet.page.evaluate(() => [document.activeElement?.id, getComputedStyle(document.querySelector("main")).visibility].join());
+    check("pop-up", "on a tablet the page stays in view behind the form", seen === "enquiry-message,visible", seen);
+    await tablet.context.close();
   });
 
   await scenario("pop-up", "the close button, the dimmed page and the Back button close it", async () => {
@@ -674,38 +897,65 @@ async function popup() {
     await visit(page, "/");
     await opener(page).click();
     await page.locator(dialogOpen).waitFor();
-    await page.getByRole("radio", { name: "Grade 7", exact: true }).check();
-    await page.getByRole("radio", { name: "Ask about admission" }).check();
+    await page.locator("#enquiry-grade").selectOption("Grade 7");
+    const visitDay = await page.locator("#enquiry-visitDate").count();
+    await page.getByLabel("I would like to").selectOption("enquiry");
     const title = await page.locator("dialog.enquiry-dialog h2").textContent();
-    const kept = await page.getByRole("radio", { name: "Grade 7", exact: true }).isChecked();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    const steps = await page.locator(".flow-steps li").count();
-    check("pop-up", "switching to an enquiry keeps the class and drops the visit-day step", title === "Admission enquiry" && kept && steps === 3, `${title} ${kept} ${steps}`);
+    const kept = await page.locator("#enquiry-grade").inputValue();
+    check("pop-up", "switching to an enquiry keeps the grade and drops the visit day", title === "Send an enquiry" && kept === "Grade 7" && visitDay === 1 && (await page.locator("#enquiry-visitDate").count()) === 0, `${title} ${kept}`);
     await context.close();
   });
 
-  await scenario("pop-up", "a date of birth chooses the class", async () => {
+  await scenario("pop-up", "a name and a number are never asked for twice", async () => {
     const { context, page } = await open();
-    await visit(page, "/");
-    await opener(page).click();
+    await visit(page, "/admissions");
+    const door = (name) => page.locator(".adm-hero").getByRole("link", { name });
+    const close = async () => {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("dialog.enquiry-dialog")?.open);
+    };
+    const held = () =>
+      page.evaluate(() => ({
+        title: document.querySelector("dialog.enquiry-dialog h2")?.textContent,
+        name: document.querySelector("#enquiry-parentName")?.value,
+        phone: document.querySelector("#enquiry-phone")?.value,
+        grade: document.querySelector("#enquiry-grade")?.value,
+        day: document.querySelectorAll("#enquiry-visitDate").length,
+      }));
+    await door("Send an enquiry").click();
     await page.locator(dialogOpen).waitFor();
-    const now = new Date();
-    const start = now.getUTCMonth() >= 10 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-    await page.locator("#flow-birth").fill(`${start - 9}-03-15`);
-    const note = await page.locator("#flow-birth-note").innerText();
-    check("pop-up", "a date of birth chooses the class by the handbook's age rule", (await page.getByRole("radio", { name: "Grade 4", exact: true }).isChecked()) && note.includes("Grade 4"), note);
-    await context.close();
-  });
-
-  await scenario("pop-up", "the class finder's link opens it with the class chosen", async () => {
-    const { context, page } = await open();
-    await visit(page, "/");
-    const now = new Date();
-    const start = now.getUTCMonth() >= 10 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-    await page.locator(".finder input[type=date]").fill(`${start - 3}-08-02`);
-    await page.locator(".finder-answer a").click();
+    await fillEnquiry(page, { grade: "Grade 2", through: "details" });
+    await close();
+    await door("Schedule a visit").click();
     await page.locator(dialogOpen).waitFor();
-    check("pop-up", "the class finder's link opens it with Pre KG chosen", (await page.getByRole("radio", { name: "Pre KG", exact: true }).isChecked()) && (await page.evaluate(() => location.pathname)) === "/");
+    const other = await held();
+    // Closed by accident on the second step: the same button brings that step back.
+    await next(page);
+    await page.locator(".slip").waitFor({ timeout: 5000 });
+    await close();
+    await door("Schedule a visit").click();
+    await page.locator(dialogOpen).waitFor();
+    const again = await slip(page);
+    // Sent, and then the other form: the next request starts with the name and the number in place.
+    await page.evaluate(() => void (window.open = () => null));
+    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
+    await close();
+    await door("Send an enquiry").click();
+    await page.locator(dialogOpen).waitFor();
+    const afterwards = await held();
+    const heard = await page.evaluate(() => document.activeElement?.textContent);
+    const person = { name: "Test Parent", phone: "98765 43210", grade: "Grade 2" };
+    check(
+      "pop-up",
+      "a name and a number are never asked for twice",
+      JSON.stringify(other) === JSON.stringify({ title: "Schedule a visit", ...person, day: 1 }) &&
+        again.Name === "Test Parent" &&
+        again.Request === "Campus visit" &&
+        JSON.stringify(afterwards) === JSON.stringify({ title: "Send an enquiry", ...person, day: 0 }) &&
+        heard === "Send an enquiry",
+      JSON.stringify({ other, again, afterwards, heard }),
+    );
     await context.close();
   });
 
@@ -721,10 +971,10 @@ async function popup() {
     await page.getByRole("link", { name: /Schedule a visit/i }).first().click();
     await page.locator(dialogOpen).waitFor();
     await fillEnquiry(page, { visit: true });
-    await page.getByRole("button", { name: "Continue on WhatsApp" }).click();
-    await page.getByText("Not sent yet").waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
     const opened = await page.evaluate(() => window.__opened[0] ?? "");
-    check("pop-up", "it hands over to WhatsApp and says nothing has been sent", apiCalls === 0 && opened.includes("Preferred+day") === false && decodeURIComponent(opened).includes("Preferred day:") && (await page.getByText("has reached the school").count()) === 0, opened.slice(0, 80));
+    check("pop-up", "it hands over to WhatsApp and says nothing has been sent", apiCalls === 0 && decodeURIComponent(opened).includes("Preferred day:") && (await page.getByText("Thanks,").count()) === 0, opened.slice(0, 80));
     await context.close();
   });
 
@@ -748,8 +998,7 @@ async function popup() {
     await visit(wide.page, "/");
     await wide.page.locator("main").getByRole("link", { name: "Schedule a visit" }).first().click();
     await wide.page.locator(dialogOpen).waitFor();
-    await wide.page.getByRole("radio", { name: "Grade 4", exact: true }).check();
-    await wide.page.getByRole("button", { name: "Continue", exact: true }).click();
+    await fillEnquiry(wide.page, { visit: true });
     const axeWide = await new AxeBuilder({ page: wide.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     check("pop-up", "no accessibility violations with the pop-up open (desktop)", axeWide.violations.length === 0, axeWide.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
     await wide.context.close();
@@ -764,6 +1013,8 @@ async function interaction() {
     const button = page.getByRole("button", { name: "Menu", exact: true });
     await button.click();
     const opened = await page.evaluate(() => Boolean(document.querySelector("dialog.menu[open]")));
+    const start = await page.evaluate(() => [document.activeElement?.className, getComputedStyle(document.activeElement).outlineStyle].join());
+    check("keyboard", "the menu itself takes focus, with nothing in it framed", start === "menu,none", start);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
     const state = await page.evaluate(() => ({
@@ -816,7 +1067,7 @@ async function interaction() {
 
   await scenario("content", "the school year shows every month at once, each day dated", async () => {
     const { context, page } = await open();
-    await visit(page, "/");
+    await visit(page, "/school-day");
     const state = await page.evaluate(() => {
       const leaves = [...document.querySelectorAll(".year-leaf")];
       const days = [...document.querySelectorAll(".year-day")];
@@ -870,7 +1121,7 @@ async function interaction() {
     ];
     // The page: the year in the sentence, the key and the PDF link agree, and the notice shows exactly when it should.
     const { context, page } = await open();
-    await visit(page, "/");
+    await visit(page, "/school-day");
     const shown = await page.evaluate(() => {
       const lead = document.querySelector("#year-title")?.closest(".head-split")?.querySelector(".lead")?.textContent ?? "";
       const link = [...document.querySelectorAll(".calendar-links a")].map((a) => a.textContent ?? "");
@@ -896,127 +1147,39 @@ async function interaction() {
     await context.close();
   });
 
-  await scenario("content", "the class finder lists every class and places a date of birth", async () => {
+  await scenario("content", "the menu is the one parents know, on a yellow strip and a white bar", async () => {
     const { context, page } = await open();
-    await visit(page, "/");
-    // The finder works out the coming school year as the page does: from November, the year that starts next June.
-    const [year, month] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" })
-      .format(new Date())
-      .split("-")
-      .map(Number);
-    const start = month >= 11 ? year + 1 : year;
-    const finder = page.locator(".finder").first();
-    const input = finder.getByLabel("Date of birth");
-    await finder.scrollIntoViewIfNeeded();
-    // The date field is switched on once the page has started up.
-    await page.waitForFunction(() => document.querySelector(".finder input")?.disabled === false);
-    const ladder = await finder.evaluate((element) => ({
-      caption: element.querySelector(".ladder-caption")?.textContent ?? "",
-      steps: [...element.querySelectorAll(".ladder li")].map((li) => li.textContent),
-      years: [...element.querySelectorAll(".finder-years input")].map((i) => `${i.value}${i.checked ? "*" : ""}`),
+    await visit(page, "/academics/primary");
+    const menu = await page.evaluate(() => ({
+      items: [...document.querySelectorAll("header .masthead-nav a")].map((a) => a.textContent.trim()).join("|"),
+      now: document.querySelector("header .masthead-nav [aria-current]")?.textContent,
+      strip: document.querySelector(".utility").innerText.replace(/\s+/g, " "),
+      ground: getComputedStyle(document.querySelector(".utility")).backgroundColor,
+      profiles: document.querySelectorAll(".utility-social a").length,
+      row: new Set([...document.querySelectorAll("header .masthead-nav a")].map((a) => Math.round(a.getBoundingClientRect().top))).size,
     }));
     check(
       "content",
-      "the class finder shows every class and the birth dates it takes",
-      ladder.caption.includes(`June ${start}`) &&
-        ladder.steps.length === 15 &&
-        ladder.steps[0].startsWith("Pre KGAge 3") &&
-        ladder.steps[0].includes(`Born from 1 June ${start - 4} to 31 May ${start - 3}`) &&
-        ladder.steps[14].startsWith("Grade 12Age 17") &&
-        ladder.steps[14].includes(`Born from 1 June ${start - 18} to 31 May ${start - 17}`) &&
-        ladder.years.join() === `${start}*,${start + 1},${start + 2},${start + 3}`,
-      JSON.stringify(ladder),
+      "the menu is the one parents know, on a yellow strip and a white bar",
+      menu.items === "Home|About Us|Pre KG - KG2|Grade 1 - 5|Grade 6 - 10|Grade 11 - 12|Public Disclosure|Contact" &&
+        menu.now === "Grade 1 - 5" &&
+        ["CBSE Affiliation No: 1931587", "Parent login", "Student login"].every((words) => menu.strip.includes(words)) &&
+        menu.ground === "rgb(254, 194, 0)" &&
+        menu.profiles === 4 &&
+        menu.row === 1,
+      JSON.stringify(menu),
     );
-
-    // A child born in August three years before the start is too young this time: Pre KG a year later,
-    // and the finder moves on to that year.
-    await input.fill(`${start - 3}-08-02`);
-    const young = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
-    const youngStep = await finder.locator(".ladder li[data-match] .step-class").allInnerTexts();
-    const youngYear = await finder.locator(".finder-years input:checked").getAttribute("value");
-    const youngLink = await finder.locator(".finder-answer a").getAttribute("href");
-    check(
-      "content",
-      "a child too young to start is told when Pre KG begins",
-      young.includes(`Pre KG from June ${start + 1}`) && youngStep.join() === "Pre KG" && youngYear === String(start + 1) && youngLink === "/admissions/enquiry?grade=Pre%20KG",
-      `${young} | ${youngStep} | ${youngYear} | ${youngLink}`,
-    );
-
-    await finder.getByRole("radio", { name: String(start), exact: true }).check();
-    await input.fill(`${start - 9}-03-15`);
-    const grade = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
-    const gradeStep = await finder.locator(".ladder li[data-match] .step-class").allInnerTexts();
-    check(
-      "content",
-      "a date of birth is placed in its class",
-      grade.includes(`Grade 4 from June ${start}`) && gradeStep.join() === "Grade 4" && (await finder.locator(".step-flag").count()) === 1,
-      `${grade} | ${gradeStep}`,
-    );
-
-    // Choosing the next year by hand moves the same child up a class.
-    await finder.getByRole("radio", { name: String(start + 1), exact: true }).check();
-    const later = (await finder.locator(".finder-answer").innerText()).replace(/\s+/g, " ");
-    check("content", "choosing a later year moves the child to the class for that year", later.includes(`Grade 5 from June ${start + 1}`), later);
     await context.close();
   });
 
-  await scenario("keyboard", "parents' comments: every theme is marked, and one can be singled out", async () => {
+  await scenario("content", "parents' comments are all on show", async () => {
     const { context, page } = await open();
     await visit(page, "/");
-    await page.locator(".voices[data-enhanced]").waitFor();
-    const before = await page.evaluate(() => ({
-      focus: document.querySelector(".voices")?.getAttribute("data-focus") ?? null,
-      lines: [...document.querySelectorAll(".voice-phrase")].every((p) => getComputedStyle(p).backgroundSize.startsWith("100%")),
-      counts: [...document.querySelectorAll(".voice-key-count")].map((n) => n.textContent?.replace(" comments", "")),
+    const voices = await page.evaluate(() => ({
+      shown: [...document.querySelectorAll(".voice")].filter((n) => n.getBoundingClientRect().height > 0).length,
+      marked: [...document.querySelectorAll(".voice-phrase")].every((p) => getComputedStyle(p).backgroundSize.startsWith("100%")),
     }));
-    const key = page.locator(".voice-keys button").nth(1);
-    await key.focus();
-    await page.keyboard.press("Enter");
-    // The colour change takes a frame or two to begin, longer on a busy machine: wait for it rather than count frames.
-    await page
-      .waitForFunction(
-        () => {
-          const focus = document.querySelector(".voices")?.getAttribute("data-focus");
-          const phrase = [...document.querySelectorAll(".voice-phrase")].find((p) => p.dataset.theme === focus);
-          return phrase && getComputedStyle(phrase).color === "rgb(254, 194, 0)";
-        },
-        null,
-        { timeout: 2000 },
-      )
-      .catch(() => {});
-    const after = await page.evaluate(async () => {
-      const voices = document.querySelector(".voices");
-      const focus = voices?.getAttribute("data-focus");
-      const yellow = (node) => node && getComputedStyle(node).color === "rgb(254, 194, 0)";
-      const phrases = [...document.querySelectorAll(".voice-phrase")];
-      const names = [...document.querySelectorAll(".voice[data-match] .voice-name")].map((n) => n.textContent?.replace(", parent", "") ?? "");
-      const who = document.querySelector(".voice-who")?.textContent ?? "";
-      return {
-        focus,
-        pressed: [...document.querySelectorAll(".voice-keys button")].map((b) => b.getAttribute("aria-pressed")),
-        marked: phrases.filter((p) => p.dataset.theme === focus).every(yellow) && phrases.some((p) => p.dataset.theme === focus),
-        others: phrases.filter((p) => p.dataset.theme !== focus).some(yellow),
-        names,
-        who,
-      };
-    });
-    await page.keyboard.press("Enter");
-    const cleared = await page.evaluate(() => document.querySelector(".voices")?.getAttribute("data-focus") ?? null);
-    check(
-      "keyboard",
-      "parents' comments: every theme is marked, and one can be singled out",
-      before.focus === null &&
-        before.lines &&
-        before.counts.every((count) => / of 4$/.test(count ?? "")) &&
-        after.focus === "attention" &&
-        after.pressed.join() === "false,true,false,false,false" &&
-        after.marked &&
-        !after.others &&
-        after.names.length > 0 &&
-        after.names.every((name) => after.who.includes(name)) &&
-        cleared === null,
-      JSON.stringify({ before, after, cleared }),
-    );
+    check("content", "parents' comments are all on show", voices.shown === 4 && voices.marked, JSON.stringify(voices));
     await context.close();
   });
 
@@ -1067,20 +1230,21 @@ async function interaction() {
     const { context, page } = await open({ javaScriptEnabled: false, reducedMotion: "no-preference" });
     await page.goto(`${base}/`, { waitUntil: "load" });
     const strands = await page.locator(".strand .leaflet").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
-    const places = await page.locator(".place-panel").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
-    const months = await page.locator(".year-leaf").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
-    const classes = await page.locator(".ladder li").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
+    const places = await page.locator(".place").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     const comments = await page.locator(".voice").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
     check(
       "no JavaScript",
       "content is present without JavaScript",
-      (await page.locator("h1").isVisible()) && strands === 3 && places >= 3 && months === 10 && classes === 15 && comments === 4,
-      `strands ${strands}, places ${places}, months ${months}, class steps ${classes}, comments ${comments}`,
+      (await page.locator("h1").isVisible()) && strands === 3 && places === 5 && comments === 4,
+      `strands ${strands}, places ${places}, comments ${comments}`,
     );
+    await page.goto(`${base}/school-day`, { waitUntil: "load" });
+    const months = await page.locator(".year-leaf").evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height > 0).length);
+    check("no JavaScript", "the calendar shows every month without JavaScript", months === 10, `${months}`);
     await page.goto(`${base}/gallery/sports`, { waitUntil: "load" });
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));
     await page.goto(`${base}/admissions/enquiry`, { waitUntil: "load" });
-    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Continue", exact: true }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
+    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Next: check and send" }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
     await page.goto(`${base}/admissions`, { waitUntil: "load" });
     const opening = await page.evaluate(() => {
       const seen = (selector) => {
@@ -1090,34 +1254,42 @@ async function interaction() {
         return box.width > 0 && box.height > 0 && getComputedStyle(node).opacity === "1" && getComputedStyle(node).visibility === "visible";
       };
       return {
-        heading: seen(".adm-hero h1 .w > span"),
-        whatsapp: document.querySelector(".adm-actions a")?.getAttribute("href")?.startsWith("https://wa.me/919150097980?text=") && seen(".adm-actions a"),
-        formOff: document.querySelector("form.callback-form button[type=submit]")?.disabled === true,
-        formSays: document.querySelector("form.callback-form")?.innerText.includes("91500 97980"),
+        heading: seen(".adm-hero h1"),
+        doors: [...document.querySelectorAll(".adm-hero .door")].map((a) => a.getAttribute("href")).join(),
+        whatsapp: document.querySelector(".doors-direct a")?.getAttribute("href")?.startsWith("https://wa.me/919150097980?text=") && seen(".doors-direct a"),
       };
     });
     check(
       "no JavaScript",
-      "the Admissions page still opens with its heading and the WhatsApp link, and its form points to the phone",
-      opening.heading && opening.whatsapp && opening.formOff && opening.formSays,
+      "the Admissions page still opens with its banner, both forms and the WhatsApp link",
+      opening.heading && opening.whatsapp && opening.doors === "/admissions/enquiry,/admissions/schedule-visit",
       JSON.stringify(opening),
     );
     await context.close();
   });
 
   await scenario("privacy", "no third-party request on page load", async () => {
-    const { context, page } = await open();
+    // One visitor with several pages open at once.
+    const { context } = await open();
     const outside = new Set();
-    page.on("request", (request) => {
-      const host = new URL(request.url()).host;
-      if (host && host !== new URL(base).host) outside.add(host);
-    });
-    for (const path of ["/", "/contact", "/campus", "/resources/mandatory-public-disclosure", "/admissions", "/admissions/enquiry"]) await visit(page, path);
+    const listen = (page) =>
+      page.on("request", (request) => {
+        const host = new URL(request.url()).host;
+        if (host && host !== new URL(base).host) outside.add(host);
+      });
+    await Promise.all(
+      ["/", "/contact", "/campus", "/resources/mandatory-public-disclosure", "/admissions", "/admissions/enquiry"].map(async (path) => {
+        const page = await context.newPage();
+        listen(page);
+        await visit(page, path);
+      }),
+    );
     check("privacy", "no third-party request on page load", outside.size === 0, [...outside].join(", "));
     check("privacy", "no cookies are set", (await context.cookies()).length === 0);
     // The maps on the home and contact pages load once they are on the screen, not before.
     const maps = {};
-    for (const path of ["/", "/contact"]) {
+    const lookAtMap = async (path) => {
+      const page = await context.newPage();
       await visit(page, path);
       const before = await page.locator(".map-frame iframe").count();
       await page.locator(".map-frame").scrollIntoViewIfNeeded();
@@ -1130,7 +1302,8 @@ async function interaction() {
           google: element.src.startsWith("https://www.google.com/maps/embed"),
         }))),
       };
-    }
+    };
+    await Promise.all(["/", "/contact"].map(lookAtMap));
     check(
       "privacy",
       "maps load only once they are on the screen",
@@ -1146,17 +1319,6 @@ async function interaction() {
  * The Admissions page is where advertisements lead. These checks hold whatever the school has
  * set in the admin panel; the dated parts themselves are checked in the configured run (adminPanel).
  */
-/** In the page: whether an element is on the screen and not under the sticky header or anything else. */
-const inView = (selector) => {
-  const box = document.querySelector(selector).getBoundingClientRect();
-  const top = document.elementFromPoint(box.left + Math.min(box.width, 120) / 2, box.top + Math.min(box.height, 40) / 2);
-  return {
-    hash: location.hash,
-    top: Math.round(box.top),
-    seen: box.top >= 0 && box.top < innerHeight && Boolean(top?.closest(selector)),
-  };
-};
-
 async function admissions() {
   await scenario("campaign rules", "what is stored is cleaned, dates must still be to come, and nothing outlives its day", async () => {
     const c = await import("../src/lib/campaign.ts");
@@ -1289,101 +1451,106 @@ async function admissions() {
     check("campaign rules", "the example values for a preview copy pass the same rules", samples.every((count) => count === 0), samples.join());
   });
 
-  await scenario("admissions", "the opening leads with WhatsApp, then a call back, then the phone", async () => {
+  await scenario("admissions", "the page opens with the banner, the figures and the two forms", async () => {
     const { context, page, problems } = await open();
     await visit(page, "/admissions");
     const start = admissionStart();
     const opening = await page.evaluate(() => {
       const hero = document.querySelector(".adm-hero");
+      const inner = hero.querySelector(".adm-hero-body");
+      const style = getComputedStyle(inner);
+      const room = inner.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       return {
-        heading: hero?.querySelector("h1")?.innerText ?? "",
-        actions: [...(hero?.querySelectorAll(".adm-actions a") ?? [])].map((a) => ({ text: a.innerText, href: a.getAttribute("href") })),
-        phone: hero?.querySelector('a[href^="tel:"]')?.getAttribute("href") ?? "",
-        form: document.querySelectorAll("#call-back form.callback-form").length,
+        heading: hero.querySelector("h1").innerText,
+        banner: getComputedStyle(hero.querySelector(".adm-banner")).backgroundColor,
+        stats: [...hero.querySelectorAll(".stat")].map((n) => n.innerText.replace(/\s+/g, " ")).join("|"),
+        doors: [...hero.querySelectorAll(".door")].map((a) => {
+          const box = a.getBoundingClientRect();
+          return { text: a.innerText.trim(), href: a.getAttribute("href"), full: Math.abs(box.width - room) < 1, top: Math.round(box.top) };
+        }),
+        whatsapp: hero.querySelector(".doors-direct a").getAttribute("href"),
+        phone: hero.querySelector('a[href^="tel:"]')?.getAttribute("href") ?? "",
         sample: document.querySelectorAll(".adm-sample").length,
       };
     });
-    const [first, second] = opening.actions;
-    const message = decodeURIComponent(first?.href.split("?text=")[1] ?? "");
+    const [enquire, visitDoor] = opening.doors;
+    check("admissions", "the banner says what is open, for whom and on which board", plain(opening.heading) === bannerText() && opening.banner === "rgb(254, 194, 0)", plain(opening.heading));
+    check("admissions", "the school's two figures are right under it", opening.stats === "100% Class 10 results|15+ Sports with trainers", opening.stats);
     check(
       "admissions",
-      "the opening leads with WhatsApp, then a call back, then the phone",
-      plain(opening.heading).startsWith("Admissions") &&
-        opening.actions.length === 2 &&
-        plain(first.text).startsWith("WhatsApp the admissions office") &&
-        first.href.startsWith("https://wa.me/919150097980?text=") &&
-        message === `Hello, I would like to know about admission to ARISE for ${start}-${String(start + 1).slice(2)}.` &&
-        plain(second.text) === "Request a call back" &&
-        second.href === "#call-back" &&
-        opening.phone === "tel:+919150097980" &&
-        opening.form === 1 &&
-        problems.length === 0,
-      `${JSON.stringify(opening)} ${problems.join("; ")}`,
+      "the two forms are full width, one under the other",
+      opening.doors.length === 2 && enquire.text === "Send an enquiry" && enquire.href === "/admissions/enquiry" && visitDoor.text === "Schedule a visit" && visitDoor.href === "/admissions/schedule-visit" && enquire.full && visitDoor.full && visitDoor.top > enquire.top,
+      JSON.stringify(opening.doors),
+    );
+    check(
+      "admissions",
+      "WhatsApp and the phone number are beside them",
+      decodeURIComponent(opening.whatsapp.split("?text=")[1] ?? "") === `Hello, I would like to know about admission to ARISE for ${start}-${String(start + 1).slice(2)}.` && opening.phone === "tel:+919150097980" && problems.length === 0,
+      `${opening.whatsapp} ${problems.join("; ")}`,
     );
     check("admissions", "example values never show on a copy that is not a preview", opening.sample === 0);
-    await page.locator(".adm-actions a").nth(1).click();
-    await page.waitForTimeout(400);
-    const landed = await page.evaluate(inView, "#callback-title");
-    check("admissions", "the call-back link brings the form into view", landed.hash === "#call-back" && landed.seen, JSON.stringify(landed));
-    await context.close();
-  });
 
-  await scenario("admissions", "the call-back form says what is missing", async () => {
-    const { context, page } = await open();
-    await visit(page, "/admissions");
-    const form = page.locator("form.callback-form");
-    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
-    await form.locator("button[type=submit]").click();
-    await form.getByText("Please check 3 details.").waitFor({ timeout: 5000 });
-    const empty = await page.evaluate(() => ({
-      invalid: [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].map((node) => node.getAttribute("name")).join(),
-      focus: document.activeElement?.className.includes("notice-error"),
-      described: [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].every((node) => document.getElementById(node.getAttribute("aria-describedby"))?.textContent),
+    const rest = await page.evaluate(() => ({
+      steps: [...document.querySelectorAll(".path-step")].map((li) => li.querySelector("h3").textContent + (li.querySelector("p") ? " +text" : "")).join("|"),
+      text: document.querySelector("main").innerText,
     }));
-    check("admissions", "an empty call-back form names each missing detail and reads the list first", empty.invalid === "parentName,phone,grade" && empty.focus && empty.described, JSON.stringify(empty));
-    await form.getByRole("link", { name: "Enter your name." }).click();
-    check("admissions", "each message in the list moves to its box", await page.evaluate(() => document.activeElement?.id === "callback-parentName"));
-    await form.getByLabel("Your name").fill("Test Parent");
-    await form.getByLabel("Phone number").fill("12");
-    await form.getByLabel("Class your child would join").selectOption("Not sure yet");
-    const fixed = await page.evaluate(() => [...document.querySelectorAll('form.callback-form [aria-invalid="true"]')].map((node) => node.getAttribute("name")).join());
-    check("admissions", "a message goes as soon as its box is right, and a parent who is unsure of the class can still ask", fixed === "phone", fixed);
+    check(
+      "admissions",
+      "how admission works is five headings and nothing more",
+      rest.steps === "Enquire|We will call you|Book your appointment for a campus visit|Understand the vision of ARISE|Registration",
+      rest.steps,
+    );
+    const removed = rest.text.match(/which class would|documents to bring|date of birth|\bfees?\b|birth certificate/i);
+    check("admissions", "the class finder, the documents and the fees are gone", !removed, removed?.[0] ?? "");
     await context.close();
   });
 
-  await scenario("admissions", "without a destination the call-back form hands over to WhatsApp", async () => {
-    const { context, page } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    let apiCalls = 0;
-    page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
+  await scenario("content", "on a tablet the opening and the admissions banner share the first screen", async () => {
+    const { context, page } = await open({ viewport: { width: 744, height: 1050 }, hasTouch: true, isMobile: true });
+    await visit(page, "/");
+    const wrong = [];
+    for (const [width, height] of [[744, 1050], [768, 954], [820, 1110], [834, 1124], [1023, 1290]]) {
+      await page.setViewportSize({ width, height });
+      const seen = await page.evaluate(() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const actions = [...document.querySelectorAll(".hero .actions a")].map((a) => Math.round(a.getBoundingClientRect().top));
+        return { beside: box(".hero .cube").left >= box(".hero-copy").right - 1, row: new Set(actions).size === 1, figures: [...document.querySelectorAll(".home-admissions .stat-label")].every((n) => n.getBoundingClientRect().bottom <= box(".dock").top) };
+      });
+      if (!seen.beside || !seen.row || !seen.figures) wrong.push(`${width}: ${JSON.stringify(seen)}`);
+    }
+    check("content", "on a tablet the opening and the admissions banner share the first screen", wrong.length === 0, wrong.join("; "));
+    await context.close();
+  });
+
+  await scenario("admissions", "the banner's first line has room to spare on every phone", async () => {
+    // Safari sets these letters slightly wider than this browser, so a line that only just fits here would break there.
+    const { context, page } = await open({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
     await visit(page, "/admissions");
-    await page.evaluate(() => {
-      window.__opened = [];
-      window.open = (url) => (window.__opened.push(String(url)), null);
-    });
-    const form = page.locator("form.callback-form");
-    await page.waitForFunction(() => document.querySelector("form.callback-form button[type=submit]")?.disabled === false);
-    await form.getByLabel("Your name").fill("Test Parent");
-    await form.getByLabel("Phone number").fill("98765 43210");
-    await form.getByLabel("Class your child would join").selectOption("LKG");
-    await form.getByRole("radio", { name: "Afternoon", exact: true }).check();
-    await form.getByRole("button", { name: "Continue on WhatsApp" }).click();
-    await form.getByText("Not sent yet").waitFor({ timeout: 5000 });
-    const opened = await page.evaluate(() => window.__opened[0] ?? "");
-    const text = decodeURIComponent(opened.split("?text=")[1] ?? "");
-    check(
-      "admissions",
-      "without a destination the call-back form says nothing was sent",
-      apiCalls === 0 && (await page.getByText("has reached the school").count()) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute("data-result"))) === "handoff",
-    );
-    check(
-      "admissions",
-      "the WhatsApp message carries the request",
-      opened.startsWith("https://wa.me/919150097980?text=") &&
-        text.startsWith("Hello, please call me back about admission to ARISE.") &&
-        ["Name: Test Parent", "Phone: 98765 43210", "Grade: LKG", "Best time to call: Afternoon"].every((line) => text.includes(line)) &&
-        !text.includes("Ref:"),
-      text,
-    );
+    const tight = [];
+    for (const width of [320, 344, 360, 375, 390, 402, 412, 430, 440]) {
+      await page.setViewportSize({ width, height: 780 });
+      const line = await page.locator(".adm-banner-main").evaluate((n) => {
+        const style = getComputedStyle(n.parentElement);
+        const words = document.createRange();
+        words.selectNodeContents(n);
+        return { lines: new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size, used: words.getBoundingClientRect().width / (n.parentElement.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) };
+      });
+      if (line.lines !== 1 || line.used > 0.98) tight.push(`${width}: ${line.lines} lines, ${Math.round(line.used * 100)}%`);
+    }
+    check("admissions", "the banner's first line has room to spare on every phone", tight.length === 0, tight.join("; "));
+    const scheme = await page.evaluate(() => [document.querySelector('meta[name="color-scheme"]')?.content, getComputedStyle(document.documentElement).colorScheme].join());
+    check("admissions", "no phone may darken the school's colours by itself", scheme.split(",").every((v) => v.includes("only") && v.includes("light")), scheme);
+    await context.close();
+  });
+
+  await scenario("admissions", "on a phone the figures and both forms are on the first screen", async () => {
+    const { context, page } = await open({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+    await visit(page, "/admissions");
+    const first = await page.evaluate(() => ({
+      doors: [...document.querySelectorAll(".adm-hero .door")].map((a) => Math.round(a.getBoundingClientRect().bottom)),
+      dock: Math.round(document.querySelector("nav.dock").getBoundingClientRect().top),
+    }));
+    check("admissions", "on a phone the figures and both forms are on the first screen", first.doors.every((bottom) => bottom <= first.dock), JSON.stringify(first));
     await context.close();
   });
 
@@ -1393,8 +1560,13 @@ async function admissions() {
       page.evaluate((s) => decodeURIComponent(document.querySelector(s)?.href.split("?text=")[1] ?? ""), selector);
     const fromAd = await open(phone);
     await visit(fromAd.page, "/admissions?utm_source=google&utm_medium=cpc&utm_campaign=lkg-january&utm_content=<b>video</b>");
-    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector(".adm-actions a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
-    const opening = await messageOf(fromAd.page, ".adm-actions a");
+    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector(".doors-direct a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
+    const opening = await messageOf(fromAd.page, ".doors-direct a");
+    // A parent who fills in the form sees the advertisement's name among what will be sent.
+    await fromAd.page.locator(".adm-hero .door").first().click();
+    await fromAd.page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor();
+    await fillEnquiry(fromAd.page);
+    const named = (await slip(fromAd.page)).Advertisement;
     // The same visit, another page: the bar at the foot of a phone carries it too.
     await visit(fromAd.page, "/academics");
     await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector("nav.dock a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
@@ -1405,19 +1577,19 @@ async function admissions() {
     const direct = await open(phone);
     await visit(direct.page, "/admissions");
     await direct.page.waitForTimeout(300);
-    const plainVisit = await messageOf(direct.page, ".adm-actions a");
+    const plainVisit = await messageOf(direct.page, ".doors-direct a");
     await direct.context.close();
 
     const ref = "Ref: google / cpc / lkg-january / b video /b";
     check(
       "admissions",
       "an advertisement's name travels with the parent's message, and only then",
-      opening.endsWith(`\n\n${ref}`) && dock.endsWith(`\n\n${ref}`) && !plainVisit.includes("Ref:") && stored.length === 0,
-      JSON.stringify({ opening, dock, plainVisit, cookies: stored.length }),
+      opening.endsWith(`\n\n${ref}`) && dock.endsWith(`\n\n${ref}`) && !plainVisit.includes("Ref:") && `Ref: ${named}` === ref && stored.length === 0,
+      JSON.stringify({ opening, named, dock, plainVisit, cookies: stored.length }),
     );
   });
 
-  await scenario("admissions", "a phone keeps WhatsApp, a call back and the phone number within reach", async () => {
+  await scenario("admissions", "a phone keeps WhatsApp, the enquiry form and the phone number within reach", async () => {
     const { context, page } = await open({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
     await visit(page, "/academics");
     const dock = await page.evaluate(() => {
@@ -1434,27 +1606,25 @@ async function admissions() {
         clear: parseFloat(getComputedStyle(document.body).paddingBottom) >= box.height - 1,
       };
     });
-    const [whatsapp, callBack, call] = dock.items;
+    const [whatsapp, enquire, call] = dock.items;
     check(
       "admissions",
-      "a phone keeps WhatsApp, a call back and the phone number within reach",
+      "a phone keeps WhatsApp, the enquiry form and the phone number within reach",
       dock.fixed &&
         dock.items.length === 3 &&
         whatsapp.text === "WhatsApp" &&
         whatsapp.href.startsWith("https://wa.me/919150097980?text=") &&
-        callBack.text === "Call back" &&
-        callBack.href === "/admissions#call-back" &&
+        enquire.text === "Enquire" &&
+        enquire.href === "/admissions/enquiry" &&
         call.text === "Call" &&
         call.href === "tel:+919150097980" &&
         dock.items.every((item) => item.height >= 48) &&
         dock.clear,
       JSON.stringify(dock),
     );
-    await page.locator("nav.dock").getByRole("link", { name: "Call back" }).click();
-    await page.waitForURL(`${base}/admissions#call-back`);
-    await page.waitForTimeout(600);
-    const landed = await page.evaluate(inView, "#callback-title");
-    check("admissions", "the bar's call-back link opens the form on the Admissions page", landed.seen && landed.top < 740 * 0.6, JSON.stringify(landed));
+    await page.locator("nav.dock").getByRole("link", { name: "Enquire" }).click();
+    await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor({ timeout: 5000 });
+    check("admissions", "the bar's enquiry link opens the form where the parent is", page.url() === `${base}/academics`, page.url());
     await context.close();
 
     const wide = await open();
@@ -1563,7 +1733,7 @@ async function adminPanel(url) {
       const leaf = document.querySelector(".time-leaf");
       return {
         heading: text("h1"),
-        leaf: leaf ? { kind: leaf.dataset.kind, label: text(".time-leaf-label", leaf), date: text(".time-leaf-date", leaf), when: leaf.querySelector("time")?.getAttribute("datetime"), left: text(".time-leaf-left", leaf) } : null,
+        leaf: leaf ? { label: text(".time-leaf-label", leaf), date: text("time", leaf), when: leaf.querySelector("time")?.getAttribute("datetime"), left: text(".time-leaf-left", leaf) } : null,
         notice: text(".adm-notice"),
         board: text("#board-title"),
         counted: text(".board-head .lead"),
@@ -1575,7 +1745,7 @@ async function adminPanel(url) {
         openDay: text('.date-card[data-kind="open-day"] .date-card-text'),
         openDayLeaf: text('.date-card[data-kind="open-day"] .date-leaf'),
         offer: text('.date-card[data-kind="offer"] .date-card-text'),
-        firstAction: text(".adm-actions a"),
+        firstAction: text(".adm-hero .door"),
         sample: document.querySelectorAll(".adm-sample").length,
       };
     });
@@ -1673,13 +1843,12 @@ async function adminPanel(url) {
     const shown = await dated(page);
     const parts = dayParts(campaign.lastDate);
     const year = `${start}-${String(start + 1).slice(2)}`;
-    check("admin", "the page opens with the season and the first action is WhatsApp", shown.heading === `Admissions for ${season} are open.` && shown.firstAction.startsWith("WhatsApp the admissions office") && shown.sample === 0, JSON.stringify([shown.heading, shown.firstAction]));
+    check("admin", "the page opens with the banner, and the first action is the enquiry", shown.heading === bannerText() && shown.firstAction === "Send an enquiry" && shown.sample === 0, JSON.stringify([shown.heading, shown.firstAction]));
     check(
       "admin",
       "the last date is on a calendar leaf, with the days left counted",
-      shown.leaf?.kind === "deadline" &&
-        shown.leaf.label === "Last date for Grade 1 applications" &&
-        shown.leaf.date === `${parts.day} ${parts.month} ${parts.year} ${parts.weekday}` &&
+      shown.leaf?.label === "Last date for Grade 1 applications" &&
+        shown.leaf.date === `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}` &&
         shown.leaf.when === campaign.lastDate &&
         shown.leaf.left === "37 days left",
       JSON.stringify(shown.leaf),
@@ -1705,13 +1874,6 @@ async function adminPanel(url) {
       `${shown.openDay} | ${shown.openDayLeaf} | ${shown.offer}`,
     );
 
-    // The class finder says how the child's own class stands.
-    const finder = page.locator(".finder").first();
-    await page.waitForFunction(() => document.querySelector(".finder input")?.disabled === false);
-    await finder.getByLabel("Date of birth").fill(`${start - 5}-08-02`);
-    const answer = plain(await finder.locator(".finder-answer").innerText());
-    check("admin", "the class finder says how the child's class stands", answer.includes(`LKG from June ${start}`) && answer.includes(`6 seats left, as counted on ${plainDay(today)}.`), answer);
-
     const words = await page.evaluate(() => `${document.body.innerText} ${[...document.querySelectorAll("img[alt], [aria-label]")].map((node) => node.getAttribute("alt") ?? node.getAttribute("aria-label")).join(" ")}`);
     check("admin", "the dated parts keep to the site's writing rules", !/[—―]/.test(words) && !instructionWords.test(words), words.match(instructionWords)?.[0] ?? "");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
@@ -1728,9 +1890,9 @@ async function adminPanel(url) {
         check("admin", "the page with every part shown has no accessibility violations (360px)", axeSmall.violations.length === 0, axeSmall.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
         const firstScreen = await small.page.evaluate(() => {
           const bottom = (selector) => Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 9999);
-          return { leaf: bottom(".time-leaf"), action: bottom(".adm-actions a"), dock: Math.round(document.querySelector("nav.dock").getBoundingClientRect().top) };
+          return { leaf: bottom(".time-leaf"), action: bottom(".adm-hero .door"), dock: Math.round(document.querySelector("nav.dock").getBoundingClientRect().top) };
         });
-        check("admin", "on a phone the date and the WhatsApp action are on the first screen", firstScreen.leaf < firstScreen.action && firstScreen.action <= firstScreen.dock, JSON.stringify(firstScreen));
+        check("admin", "on a phone the last date and the enquiry button are on the first screen", firstScreen.leaf < firstScreen.action && firstScreen.action <= firstScreen.dock, JSON.stringify(firstScreen));
       }
       await small.context.close();
     }
@@ -1760,7 +1922,7 @@ async function adminPanel(url) {
     check(
       "admin",
       "marking admissions closed takes every dated part off the page",
-      result === "saved" && shown.heading === "Admissions" && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.firstAction.startsWith("WhatsApp the admissions office"),
+      result === "saved" && shown.heading === bannerText(false) && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.firstAction === "Send an enquiry",
       `${result} | ${JSON.stringify(shown)}`,
     );
     await context.close();
@@ -1772,17 +1934,13 @@ async function adminPanel(url) {
     const report = plain(await keeper.page.locator(".admin-report").innerText());
     const { context, page } = await publicPage();
     const shown = await dated(page);
-    const weeks = Math.round((Date.parse(`${start}-06-01T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000 / 7);
-    const leafRight = inSeason()
-      ? shown.leaf?.kind === "start" && shown.leaf.label === "First day of school" && shown.leaf.date === `June ${start}` && shown.leaf.left === (weeks >= 2 ? `About ${weeks} weeks away` : shown.leaf.left)
-      : shown.leaf === null;
     check(
       "admin",
       "with nothing set the page says only what is always true",
-      result === "saved" && shown.heading === `Admissions for ${season} are open.` && leafRight && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.openDay === "" && shown.offer === "" && shown.sample === 0,
+      result === "saved" && shown.heading === bannerText() && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.openDay === "" && shown.offer === "" && shown.sample === 0,
       `${result} | ${JSON.stringify(shown)}`,
     );
-    check("admin", "the panel says the page is counting to the first day of school", report.includes("None. The page counts the weeks to the first day of school."), report);
+    check("admin", "the panel says that no last date is shown", report.includes("None. The page shows no date and counts nothing."), report);
     await context.close();
   });
 
@@ -1813,16 +1971,18 @@ async function adminPanel(url) {
 async function journeys() {
   const header = (page) => page.locator("header").first();
 
-  await scenario("journeys", "1. CBSE school search: home, academics, visit", async () => {
+  await scenario("journeys", "1. CBSE school search: home, a stage, admissions, visit", async () => {
     const { context, page } = await open();
     await visit(page, "/");
     const title = await page.title();
-    await header(page).getByRole("link", { name: "Academics", exact: true }).click();
-    await page.waitForURL(`${base}/academics`);
-    await header(page).getByRole("link", { name: /Schedule a visit/i }).click();
+    await header(page).getByRole("link", { name: "Grade 1 - 5", exact: true }).click();
+    await page.waitForURL(`${base}/academics/primary`);
+    await header(page).getByRole("link", { name: "Admissions", exact: true }).click();
+    await page.waitForURL(`${base}/admissions`);
+    await page.locator("main").getByRole("link", { name: "Schedule a visit" }).first().click();
     await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor({ timeout: 5000 });
-    const staysPut = page.url() === `${base}/academics`;
-    check("journeys", "1. CBSE school search: home, academics, visit", title.includes("CBSE") && staysPut && (await page.getByRole("heading", { name: "Schedule a campus visit" }).isVisible()), `${title} ${page.url()}`);
+    const staysPut = page.url() === `${base}/admissions`;
+    check("journeys", "1. CBSE school search: home, a stage, admissions, visit", title.includes("CBSE") && staysPut && (await page.getByRole("heading", { name: "Schedule a visit" }).isVisible()), `${title} ${page.url()}`);
     await context.close();
   });
 
@@ -1833,7 +1993,7 @@ async function journeys() {
     await page.waitForURL(`${base}/academics/early-years`);
     await page.locator("main").getByRole("link", { name: /enquir/i }).first().click();
     await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor({ timeout: 5000 });
-    const options = await page.locator("dialog.enquiry-dialog").getByRole("radio").evaluateAll((nodes) => nodes.map((n) => n.value));
+    const options = await page.locator("dialog.enquiry-dialog").locator("#enquiry-grade option").evaluateAll((nodes) => nodes.map((n) => n.value));
     check("journeys", "2. Parent of a young child: Early Years, enquiry", page.url() === `${base}/academics/early-years` && options.includes("Pre KG") && options.includes("LKG"), page.url());
     await context.close();
   });
@@ -1864,7 +2024,7 @@ async function journeys() {
   await scenario("journeys", "5. Parent: disclosure documents", async () => {
     const { context, page } = await open();
     await visit(page, "/");
-    await page.getByRole("link", { name: "Mandatory Public Disclosure" }).first().click();
+    await header(page).getByRole("link", { name: "Public Disclosure", exact: true }).click();
     await page.waitForURL(`${base}/resources/mandatory-public-disclosure`);
     const href = await page.locator("#documents a.doc-link").first().getAttribute("href");
     const file = await fetch(new URL(href, base), { method: "HEAD" });
@@ -1902,13 +2062,9 @@ if (deliveryOnly) {
   await delivery(configured);
   await adminPanel(configured);
 } else {
-  await pages();
-  await server();
-  await forms();
-  await popup();
-  await admissions();
-  await interaction();
-  await journeys();
+  const parts = { pages: [pages, server], forms: [forms, popup, admissions], journeys: [interaction, journeys] };
+  if (part && !parts[part]) throw new Error(`--part is one of ${Object.keys(parts).join(", ")}`);
+  for (const run of part ? parts[part] : Object.values(parts).flat()) await run();
 }
 await browser.close();
 
@@ -1921,7 +2077,7 @@ const summary = groups.map((group) => {
 
 await mkdir("test-output", { recursive: true });
 await writeFile(
-  deliveryOnly ? "test-output/delivery.json" : "test-output/report.json",
+  `test-output/${deliveryOnly ? "delivery" : part ? `report-${part}` : "report"}.json`,
   JSON.stringify({ base, passed: results.length - failed.length, failed: failed.length, summary, results, notes }, null, 2),
 );
 

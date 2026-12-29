@@ -29,7 +29,7 @@ export default function EnquiryPage() {
       <div className="wrap section-tight grid gap-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-24">
         <div>
           <h1 className="title-1">Admission enquiry</h1>
-          <p className="lead mt-4">Say which grade you are asking about and how the school can reach you.</p>
+          <p className="lead mt-4">Two short steps. The school then calls you within 1 hour during school hours.</p>
           <div className="mt-10">
             <EnquiryForm kind="enquiry" canSend={canDeliver()} />
           </div>

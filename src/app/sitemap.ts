@@ -15,6 +15,7 @@ const routes = [
   "/life-at-arise/arts-and-culture",
   "/life-at-arise/clubs-and-skills",
   "/campus",
+  "/school-day",
   "/admissions",
   "/admissions/enquiry",
   "/admissions/schedule-visit",

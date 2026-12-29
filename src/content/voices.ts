@@ -4,7 +4,7 @@
  * from the first. Please confirm each family's permission (docs/content-register.md).
  *
  * Each comment also lists the phrases in it that speak to a theme. A phrase must appear in
- * the text exactly as written; the home page underlines it when its theme is chosen.
+ * the text exactly as written; the home page underlines it.
  */
 
 export const voiceThemes = [

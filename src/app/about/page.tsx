@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { Evidence } from "@/components/Evidence";
 import { Photo } from "@/components/Photo";
 import { VisitBand } from "@/components/VisitBand";
 import { encodeFile, facultyDocument, staff } from "@/content/disclosure";
@@ -74,8 +75,8 @@ export default function AboutPage() {
               leadership, social and emotional skills alongside academic ones.
             </p>
             <p>
-              Its 3S framework, Studies, Skills and Sports, is meant to make students life relevant, industry relevant,
-              family relevant and self-relevant.
+              Its 3S plan, Studies, Skills and Sports, prepares students for life, for work, for their families and for
+              themselves.
             </p>
           </div>
           <p className="mt-6">
@@ -114,6 +115,15 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section id="results" className="section on-white" aria-labelledby="results-title">
+        <div className="wrap">
+          <h2 id="results-title" className="title-2 mb-10">
+            CBSE affiliation and board results
+          </h2>
+          <Evidence />
         </div>
       </section>
 
