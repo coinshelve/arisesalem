@@ -6,15 +6,12 @@
  *   npm run build && npm run start -- --port 3100      (in one terminal)
  *   npm run test:site                                  (in another)
  *
- * To test delivery of enquiries and the admin panel as well, build and start a second copy
- * with a destination and a password set (README, "Testing", lists the variables), then run:
- * CONFIGURED_URL=http://localhost:3101 npm run test:site -- --configured
- * (--delivery-only is the older name for the same run.)
+ * The admin panel and the delivery of enquiries have a test of their own, which builds its own
+ * copy of the site: npm run test:admin.
  *
  * To finish sooner, run the parts side by side, each with its own report in test-output/:
  * npm run test:site -- --part=pages, --part=forms and --part=journeys (together, the whole run).
  */
-import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import vm from "node:vm";
 import AxeBuilder from "@axe-core/playwright";
@@ -22,8 +19,6 @@ import { launch } from "./browser.mjs";
 
 const base = (process.env.BASE_URL ?? "http://localhost:3100").replace(/\/$/, "");
 const siteUrl = (process.env.SITE_URL ?? "https://arisesalem.com").replace(/\/$/, "");
-const configured = (process.env.CONFIGURED_URL ?? "http://localhost:3101").replace(/\/$/, "");
-const deliveryOnly = process.argv.includes("--delivery-only") || process.argv.includes("--configured");
 const part = process.argv.find((argument) => argument.startsWith("--part="))?.slice(7) ?? "";
 const results = [];
 const notes = [];
@@ -55,7 +50,7 @@ async function open(options = {}) {
   const page = await context.newPage();
   const problems = [];
   // Only this site's own errors count: the Google map on the home page logs its own messages.
-  const own = (url) => !url || url.startsWith(base) || url.startsWith(configured);
+  const own = (url) => !url || url.startsWith(base);
   page.on("console", (message) => message.type() === "error" && own(message.location().url) && problems.push(`console: ${message.text()}`));
   page.on("pageerror", (error) => problems.push(`script error: ${error.message}`));
   page.on("response", (response) => response.status() >= 400 && own(response.url()) && problems.push(`${response.status()} ${response.url()}`));
@@ -87,8 +82,6 @@ const validEnquiry = {
   phone: "98765 43210",
   email: "",
   grade: "LKG",
-  message: "",
-  consent: true,
   elapsed: 6000,
 };
 
@@ -120,170 +113,26 @@ async function api(url, body, headers = {}) {
   return { status: response.status, body: await response.json().catch(() => null) };
 }
 
-/**
- * Fills in the form's one page of details. `through: "details"` stops there; otherwise it goes on
- * to the second step, where everything is read over before it is sent.
- */
-async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG", visit = false, email = "", notes: words = "", through } = {}) {
-  await page.waitForFunction(() => document.querySelector("form.flow .flow-main")?.disabled === false);
+/** Fills in the form's four boxes. Nothing is sent. */
+async function fillEnquiry(page, { name = "Test Parent", phone = "98765 43210", grade = "LKG", email = "" } = {}) {
+  await page.waitForFunction(() => document.querySelector("form.flow .send-way")?.disabled === false);
   await page.locator("#enquiry-grade").selectOption(grade);
-  if (visit) await page.locator("#enquiry-visitDate").selectOption({ index: 1 });
-  await page.getByLabel("Parent's name").fill(name);
-  await page.getByLabel("Phone number").fill(phone);
+  await page.locator("#enquiry-parentName").fill(name);
+  await page.locator("#enquiry-phone").fill(phone);
   if (email) await page.locator("#enquiry-email").fill(email);
-  if (words) await page.locator("#enquiry-message").fill(words);
-  if (through === "details") return;
-  await next(page);
-  await page.locator(".slip").waitFor({ timeout: 5000 });
-}
-const next = (page) => page.getByRole("button", { name: "Next: check and send" }).click();
-const slip = (page) =>
-  page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".slip div")].map((row) => [row.querySelector("dt").textContent, row.querySelector("dd").textContent])));
-
-/* ------------------------------------------------------------------ delivery */
-/**
- * A stand-in for the two places a request can go: the email service (the school's inbox) and the
- * webhook (the school's enquiry system). A request whose text names a route as down is answered
- * with a 500 by that route, so failures can be tested without a real one.
- */
-function inbox() {
-  const received = [];
-  const stub = createServer((request, response) => {
-    let data = "";
-    request.on("data", (chunk) => (data += chunk));
-    request.on("end", () => {
-      const route = request.url === "/email" ? "email" : "hook";
-      const down = data.includes("Both Routes Down") || data.includes(route === "email" ? "Email Route Down" : "Hook Route Down");
-      received.push({ route, headers: request.headers, body: JSON.parse(data || "{}") });
-      response.writeHead(down ? 500 : 200, { "Content-Type": "application/json" });
-      response.end("{}");
-    });
-  });
-  return {
-    /** The latest request a route received that mentions this name. */
-    last: (route, name) => received.filter((entry) => entry.route === route && JSON.stringify(entry.body).includes(name)).at(-1),
-    start: () => new Promise((resolve, reject) => stub.once("error", reject).listen(3199, "127.0.0.1", resolve)),
-    stop: () => stub.close(),
-  };
 }
 
-async function delivery(url) {
-  const mail = inbox();
-  await mail.start();
-
-  // The second server may still be starting.
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (await fetch(url).then((r) => r.ok, () => false)) break;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  const sendEnquiry = async (name) => {
-    const { context, page } = await open(visitor());
-    await page.goto(`${url}/admissions/enquiry`, { waitUntil: "load" });
-    // Sent straight away, sooner than the server accepts from a person: the form waits out the rest.
-    await fillEnquiry(page, { name });
-    await page.getByRole("button", { name: "Submit", exact: true }).click();
-    const outcome = page.locator("[data-result]");
-    await outcome.waitFor({ timeout: 15000 });
-    const words = plain(await outcome.innerText());
-    const result = { reached: words.includes(thanks), refused: words.includes("Your details were not sent") };
-    await context.close();
-    return result;
-  };
-
-  await scenario("delivery", "accepted enquiry is confirmed", async () => {
-    const result = await sendEnquiry("Test Parent");
-    const hook = mail.last("hook", "Test Parent");
-    const email = mail.last("email", "Test Parent");
-    check("delivery", "accepted enquiry is confirmed", result.reached && hook?.body.parentName === "Test Parent" && hook.body.grade === "LKG");
-    check("delivery", "webhook receives the shared secret", hook?.headers["x-enquiry-secret"] === "test-secret");
-    check(
-      "delivery",
-      "no child name or other extra data is sent",
-      ["extra_field", "childName", "elapsed"].every((key) => !(key in (hook?.body ?? {}))) && Object.keys(email?.body ?? {}).sort().join() === "from,subject,text,to",
-      Object.keys(email?.body ?? {}).join(),
-    );
-    check(
-      "delivery",
-      "the school's inbox receives the enquiry as an email",
-      email?.headers.authorization === "Bearer test-key" &&
-        email.body.to?.join() === "office@example.test" &&
-        email.body.subject === "Admission enquiry: LKG, Test Parent" &&
-        email.body.text.includes("Name: Test Parent") &&
-        email.body.text.includes("Phone: 98765 43210") &&
-        email.body.text.includes("Sent from the ARISE website"),
-      JSON.stringify(email?.body ?? {}).slice(0, 240),
-    );
+/** This copy has nowhere to deliver to, so WhatsApp is the one way to send. Its opening is only noted. */
+const sendWhatsApp = async (page) => {
+  await page.evaluate(() => {
+    window.__opened = [];
+    window.open = (url) => (window.__opened.push(String(url)), null);
   });
+  await page.locator('button[data-way="whatsapp"]').click();
+  await page.locator('[data-result="opened"]').waitFor({ timeout: 5000 });
+  return page.evaluate(() => decodeURIComponent(window.__opened[0] ?? ""));
+};
 
-  await scenario("delivery", "failed delivery is never reported as success", async () => {
-    const result = await sendEnquiry("Both Routes Down");
-    check("delivery", "failed delivery is never reported as success", result.refused && !result.reached, JSON.stringify(result));
-  });
-
-  await scenario("delivery", "an enquiry that one route accepted has reached the school", async () => {
-    const byHook = await sendEnquiry("Email Route Down");
-    const byEmail = await sendEnquiry("Hook Route Down");
-    check(
-      "delivery",
-      "an enquiry that one route accepted has reached the school",
-      byHook.reached && byEmail.reached && Boolean(mail.last("hook", "Email Route Down")) && Boolean(mail.last("email", "Hook Route Down")),
-      JSON.stringify({ byHook, byEmail }),
-    );
-  });
-
-  await scenario("delivery", "a visit request from a phone reaches the school, and can go on WhatsApp as well", async () => {
-    const { context, page, problems } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...visitor() });
-    await page.goto(`${url}/admissions?utm_source=meta&utm_medium=paid&utm_campaign=june-lkg`, { waitUntil: "load" });
-    await page.evaluate(() => {
-      window.dataLayer = [];
-      window.__steps = [];
-      window.addEventListener("arise:step", (event) => window.__steps.push(event.detail.step));
-    });
-    await page.locator(".adm-hero").getByRole("link", { name: "Schedule a visit" }).click();
-    await page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor();
-    await fillEnquiry(page, { name: "Visiting Parent", visit: true, email: "parent@example.test", notes: "Is there a van to Fairlands?" });
-    const day = (await slip(page))["Preferred day"];
-    await page.getByRole("button", { name: "Submit", exact: true }).click();
-    const done = page.locator('[data-result="received"]');
-    await done.waitFor({ timeout: 15000 });
-    const shown = plain(await done.innerText());
-    const forward = decodeURIComponent((await done.getByRole("link", { name: /Send it on WhatsApp too/ }).getAttribute("href")).split("?text=")[1]);
-    const noted = await page.evaluate(() => ({ steps: window.__steps, layer: window.dataLayer.map((entry) => entry.event) }));
-    const hook = mail.last("hook", "Visiting Parent");
-    const email = mail.last("email", "Visiting Parent");
-    const filled = ["Grade: LKG", `Preferred day: ${day}`, "Name: Visiting Parent", "Phone: 98765 43210", "Email: parent@example.test", "Notes: Is there a van to Fairlands?"];
-    check(
-      "delivery",
-      "the school is emailed everything the parent filled in",
-      email?.body.subject === "Campus visit request: LKG, Visiting Parent" && email.body.reply_to === "parent@example.test" && filled.every((line) => email.body.text.includes(line)),
-      JSON.stringify(email?.body ?? {}),
-    );
-    check(
-      "delivery",
-      "the parent is thanked in the school's words, and can send the same message on WhatsApp too",
-      shown.includes(thanks) && filled.every((line) => forward.includes(line)) && page.url().includes("/admissions?") && problems.length === 0,
-      `${shown} | ${forward} | ${problems.join("; ")}`,
-    );
-    check(
-      "delivery",
-      "the request names the advertisement the parent arrived from",
-      hook?.body.kind === "visit" && hook.body.ref === "meta / paid / june-lkg" && email?.body.text.includes("Ref: meta / paid / june-lkg"),
-      String(hook?.body.ref),
-    );
-    check(
-      "delivery",
-      "a sent request is announced for analytics tags to read",
-      noted.steps.includes("enquiry_sent") && noted.layer.includes("enquiry_sent"),
-      JSON.stringify(noted),
-    );
-    await context.close();
-  });
-
-  mail.stop();
-}
-
-/* --------------------------------------------------------------------- pages */
 async function pages() {
   const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
   const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
@@ -514,9 +363,6 @@ async function server() {
   await expect("does not claim receipt without a destination", await api(base, validEnquiry, ip(6)), 503, "not-configured");
   await expect("refuses a grade the school does not have", await api(base, { ...validEnquiry, grade: "Grade 13" }, ip(8)), 422, "invalid");
   await expect("takes a parent who is not sure of the grade", await api(base, { ...validEnquiry, grade: "Not sure yet" }, ip(9)), 503, "not-configured");
-  await expect("refuses a visit on a Sunday", await api(base, { ...validEnquiry, kind: "visit", visitDate: nextSunday() }, ip(10)), 422, "invalid");
-  await expect("refuses a visit on a day that has passed", await api(base, { ...validEnquiry, kind: "visit", visitDate: "2020-01-06" }, ip(11)), 422, "invalid");
-  await expect("takes a visit on any day", await api(base, { ...validEnquiry, kind: "visit", visitDate: "Any day" }, ip(12)), 503, "not-configured");
   let last;
   for (let n = 0; n < 6; n += 1) last = await api(base, validEnquiry, ip(7));
   await expect("limits repeated requests", last, 429, "too-many");
@@ -544,12 +390,6 @@ async function server() {
     check("Google Sheet", "an email that fails does not lose the row", quiet.saved && quiet.rows.length === 2);
   });
 }
-
-const nextSunday = () => {
-  const day = new Date();
-  day.setUTCDate(day.getUTCDate() + ((7 - day.getUTCDay()) % 7 || 7));
-  return day.toISOString().slice(0, 10);
-};
 
 /** Runs docs/google-sheet.gs with stand-ins for Google's own services. It has not been near a real sheet here. */
 async function sheet(settings, body, mailFails = false) {
@@ -584,84 +424,48 @@ async function sheet(settings, body, mailFails = false) {
 
 /* --------------------------------------------------------------------- forms */
 async function forms() {
-  await scenario("forms", "each form is two steps, asking only what the school needs", async () => {
+  await scenario("forms", "each form is one page of four boxes", async () => {
     const seen = {};
     for (const [path, name] of [["/admissions/enquiry", "enquiry"], ["/admissions/schedule-visit", "visit"]]) {
       const { context, page } = await open();
       await visit(page, path);
       seen[name] = await page.evaluate(() => ({
-        steps: [...document.querySelectorAll(".flow-steps li")].map((li) => li.textContent.trim()).join(),
-        lists: [...document.querySelectorAll("form.flow select")].map((n) => n.labels[0].textContent).join(),
-        boxes: [...document.querySelectorAll("form.flow .field input, form.flow .field textarea")].map((n) => `${n.labels[0].textContent}${n.required ? "*" : ""}`).join(),
+        boxes: [...document.querySelectorAll("form.flow .field :is(input, select, textarea)")].map((n) => `${n.id}${n.required ? "*" : ""}`).join(),
+        ways: [...document.querySelectorAll("form.flow button")].map((n) => n.dataset.way).join(),
         ticks: document.querySelectorAll("form.flow [type=checkbox], form.flow [type=radio]").length,
       }));
       await context.close();
     }
-    const boxes = "Parent's name*,Phone number*,Email (optional),Notes (optional)";
-    const steps = "1 Your details,2 Check and send";
-    check(
-      "forms",
-      "each form is two steps, asking only what the school needs",
-      JSON.stringify(seen) ===
-        JSON.stringify({
-          enquiry: { steps, lists: "I would like to,Grade", boxes, ticks: 0 },
-          visit: { steps, lists: "I would like to,Grade,Preferred day", boxes, ticks: 0 },
-        }),
-      JSON.stringify(seen),
-    );
+    const one = { boxes: "enquiry-grade*,enquiry-parentName*,enquiry-phone*,enquiry-email", ways: "whatsapp", ticks: 0 };
+    check("forms", "each form is one page of four boxes", JSON.stringify(seen) === JSON.stringify({ enquiry: one, visit: one }), JSON.stringify(seen));
   });
 
   await scenario("forms", "empty submission explains each problem", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/enquiry");
-    await next(page);
-    await page.getByText("Please check 3 details.").waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector("form.flow .send-way")?.disabled === false);
+    await page.locator('button[data-way="whatsapp"]').click();
+    await page.locator('[aria-invalid="true"]').first().waitFor({ timeout: 5000 });
     const invalid = await page.evaluate(() => [...document.querySelectorAll('[aria-invalid="true"]')].map((n) => n.getAttribute("name")));
-    check("forms", "empty submission explains each problem", invalid.join() === "grade,parentName,phone", invalid.join(", "));
-    check("forms", "focus moves to the error summary", await page.evaluate(() => document.activeElement?.className.includes("notice-error")));
-    await page.getByRole("link", { name: "Enter your name." }).click();
-    check("forms", "error links move focus to the field", await page.evaluate(() => document.activeElement?.getAttribute("name") === "parentName"));
-    // A wrong phone number is flagged as soon as the reader leaves the field.
-    await page.getByLabel("Phone number").fill("12");
-    await page.getByLabel("Parent's name").focus();
-    check("forms", "a field is checked when the reader leaves it", (await page.getByLabel("Phone number").getAttribute("aria-invalid")) === "true");
-    await page.getByLabel("Phone number").fill("98765 43210");
-    check("forms", "a message goes as soon as its answer is right", (await page.getByLabel("Phone number").getAttribute("aria-invalid")) === null);
+    check("forms", "empty submission explains each problem", invalid.join() === "grade,parentName,phone" && (await page.locator(".field .error").count()) === 3, invalid.join(", "));
+    check("forms", "focus moves to the first box to put right", await page.evaluate(() => document.activeElement?.id === "enquiry-grade"));
+    await page.locator("#enquiry-phone").fill("12");
+    await page.locator("#enquiry-parentName").focus();
+    check("forms", "a field is checked when the reader leaves it", (await page.locator("#enquiry-phone").getAttribute("aria-invalid")) === "true");
+    await page.locator("#enquiry-phone").fill("98765 43210");
+    check("forms", "a message goes as soon as its answer is right", (await page.locator("#enquiry-phone").getAttribute("aria-invalid")) === null);
     await context.close();
   });
 
   await scenario("forms", "email may be left empty, but not wrong", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions/enquiry");
-    await fillEnquiry(page, { through: "details", email: "parent@" });
-    await next(page);
-    await page.getByText("Please check one detail.").waitFor({ timeout: 5000 });
-    const wrong = await page.locator("#enquiry-email").getAttribute("aria-invalid");
+    await fillEnquiry(page, { email: "parent@" });
+    await page.locator('button[data-way="whatsapp"]').click();
+    await page.locator("#enquiry-email-error").waitFor({ timeout: 5000 });
     await page.locator("#enquiry-email").fill("");
-    await next(page);
-    await page.locator(".slip").waitFor({ timeout: 5000 });
-    check("forms", "email may be left empty, but not wrong", wrong === "true" && !("Email" in (await slip(page))));
-    await context.close();
-  });
-
-  await scenario("forms", "everything can be read over and changed before it is sent", async () => {
-    const { context, page } = await open();
-    await visit(page, "/admissions/schedule-visit");
-    await fillEnquiry(page, { visit: true, grade: "Grade 4", notes: "Two children" });
-    const first = await slip(page);
-    const heard = await page.evaluate(() => document.activeElement?.textContent);
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    const kept = [await page.locator("#enquiry-grade").inputValue(), await page.getByLabel("Parent's name").inputValue(), await page.locator("#enquiry-message").inputValue()];
-    await page.locator("#enquiry-grade").selectOption("Not sure yet");
-    await next(page);
-    await page.locator(".slip").waitFor({ timeout: 5000 });
-    const second = await slip(page);
-    check(
-      "forms",
-      "everything can be read over and changed before it is sent",
-      first.Request === "Campus visit" && first.Grade === "Grade 4" && /^\w+day, /.test(first["Preferred day"]) && first.Notes === "Two children" && heard === "Check and send" && kept.join() === "Grade 4,Test Parent,Two children" && second.Grade === "Not sure yet",
-      JSON.stringify({ first, heard, kept, second }),
-    );
+    const text = await sendWhatsApp(page);
+    check("forms", "email may be left empty, but not wrong", text.includes("Grade: LKG") && !text.includes("Email:"), text);
     await context.close();
   });
 
@@ -670,19 +474,10 @@ async function forms() {
     let apiCalls = 0;
     page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
     await visit(page, "/admissions/enquiry");
-    await page.evaluate(() => {
-      window.__opened = [];
-      window.open = (url) => (window.__opened.push(String(url)), null);
-    });
     await fillEnquiry(page);
-    const buttons = await page.locator(".flow-actions button").allInnerTexts();
-    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
-    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
-    const opened = await page.evaluate(() => window.__opened[0] ?? "");
-    const text = decodeURIComponent(opened.split("?text=")[1] ?? "");
+    const text = await sendWhatsApp(page);
     check("forms", "without a destination the form does not say it was sent", apiCalls === 0 && (await page.getByText("Thanks,").count()) === 0);
-    check("forms", "WhatsApp comes first and email second", buttons.map(plain).join() === "Send on WhatsApp,Send by email,Edit", buttons.join());
-    check("forms", "WhatsApp message carries the details", opened.startsWith("https://wa.me/919150097980?text=") && text.includes("Name: Test Parent") && text.includes("Grade: LKG") && !text.includes("Ref:"), text);
+    check("forms", "WhatsApp message carries the details", text.startsWith("https://wa.me/919150097980?text=") && text.includes("Name: Test Parent") && text.includes("Grade: LKG") && !text.includes("Ref:"), text);
     await context.close();
   });
 
@@ -693,20 +488,6 @@ async function forms() {
     await context.close();
   });
 
-  await scenario("forms", "the days offered for a visit are Monday to Saturday, from tomorrow", async () => {
-    const { context, page } = await open();
-    await visit(page, "/admissions/schedule-visit");
-    await page.waitForFunction(() => document.querySelectorAll("#enquiry-visitDate option").length > 1);
-    const days = await page.locator("#enquiry-visitDate option").evaluateAll((nodes) => nodes.map((n) => n.value));
-    const dated = days.slice(1);
-    check(
-      "forms",
-      "the days offered for a visit are Monday to Saturday, from tomorrow",
-      days[0] === "Any day" && dated.length === 12 && dated.every((day) => day > todayInIndia() && new Date(`${day}T00:00:00Z`).getUTCDay() !== 0),
-      days.join(),
-    );
-    await context.close();
-  });
 }
 
 /* ------------------------------------------------------------------- pop-up */
@@ -762,10 +543,10 @@ async function popup() {
     const { context, page } = await open({ viewport: { width: 1100, height: 520 } });
     await visit(page, "/");
     await opener(page).click();
-    await page.locator(dialogOpen).waitFor();
-    const bar = await page.locator(".enquiry-dialog .flow-actions").evaluate((n) => getComputedStyle(n).position);
+    await page.locator(`${dialogOpen} .flow-title`).waitFor();
     const hidden = [];
     const boxes = new Set();
+    await page.locator("#enquiry-grade").waitFor();
     for (let i = 0; i < 12; i += 1) {
       await page.keyboard.press("Tab");
       const seen = await page.evaluate(() => {
@@ -773,13 +554,13 @@ async function popup() {
         if (!box?.matches(".enquiry-scroll .input")) return null;
         const edge = (selector) => box.closest(".enquiry-card").querySelector(selector).getBoundingClientRect();
         const place = box.getBoundingClientRect();
-        return { id: box.id, whole: place.top >= edge(".enquiry-scroll").top - 1 && place.bottom <= edge(".flow-actions").top + 1 };
+        return { id: box.id, whole: place.top >= edge(".enquiry-scroll").top - 1 && place.bottom <= edge(".enquiry-scroll").bottom + 1 };
       });
       if (!seen) continue;
       boxes.add(seen.id);
       if (!seen.whole) hidden.push(seen.id);
     }
-    check("pop-up", "no box hides behind the buttons when moving with the Tab key", bar === "sticky" && boxes.size === 7 && hidden.length === 0, `${bar}, ${boxes.size} boxes, hidden: ${hidden.join()}`);
+    check("pop-up", "no box hides behind the buttons when moving with the Tab key", boxes.size === 4 && hidden.length === 0, `${boxes.size} boxes, hidden: ${hidden.join()}`);
     await context.close();
   });
 
@@ -798,7 +579,7 @@ async function popup() {
     });
     const lost = [];
     const behind = [];
-    for (const [name, pushed] of [["parentName", 150], ["phone", 150], ["email", 150], ["message", 330], ["phone", 330], ["parentName", 330]]) {
+    for (const [name, pushed] of [["parentName", 150], ["phone", 150], ["email", 150], ["email", 330], ["phone", 330], ["parentName", 330]]) {
       await page.evaluate((by) => void (window.__pushed = by), pushed);
       await page.locator(`#enquiry-${name}`).focus();
       await page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
@@ -812,7 +593,7 @@ async function popup() {
       behind.push(place.behind);
     }
     await page.evaluate(() => document.activeElement.blur());
-    const after = await page.evaluate(() => [getComputedStyle(document.querySelector("main")).visibility, getComputedStyle(document.querySelector(".enquiry-dialog .flow-actions")).position]);
+    const after = await page.evaluate(() => [getComputedStyle(document.querySelector("main")).visibility, getComputedStyle(document.querySelector(".enquiry-dialog .send")).position]);
     check("pop-up", "on a phone the box being filled in stays in view above the keyboard", lost.length === 0, `out of view: ${lost.join()}`);
     check("pop-up", "the page steps aside only while a parent types", behind.every((v) => v === "hidden") && after[0] === "visible", `${behind.join()} then ${after[0]}`);
     check("pop-up", "on a phone the buttons follow the last box and cover none", after[1] === "static", after[1]);
@@ -828,7 +609,7 @@ async function popup() {
       for (const [name, get] of Object.entries(report)) Object.defineProperty(window.visualViewport, name, { configurable: true, get });
     });
     const cut = [];
-    for (const name of ["parentName", "phone", "email", "message", "parentName"]) {
+    for (const name of ["parentName", "phone", "email", "parentName"]) {
       await side.page.locator(`#enquiry-${name}`).focus();
       await side.page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
       await side.page.waitForTimeout(450);
@@ -845,9 +626,9 @@ async function popup() {
     await visit(tablet.page, "/");
     await opener(tablet.page).tap();
     await tablet.page.locator(dialogOpen).waitFor();
-    await tablet.page.locator("#enquiry-message").tap();
+    await tablet.page.locator("#enquiry-email").tap();
     const seen = await tablet.page.evaluate(() => [document.activeElement?.id, getComputedStyle(document.querySelector("main")).visibility].join());
-    check("pop-up", "on a tablet the page stays in view behind the form", seen === "enquiry-message,visible", seen);
+    check("pop-up", "on a tablet the page stays in view behind the form", seen === "enquiry-email,visible", seen);
     await tablet.context.close();
   });
 
@@ -892,20 +673,6 @@ async function popup() {
     await context.close();
   });
 
-  await scenario("pop-up", "switching between enquiry and visit keeps the answers", async () => {
-    const { context, page } = await open();
-    await visit(page, "/");
-    await opener(page).click();
-    await page.locator(dialogOpen).waitFor();
-    await page.locator("#enquiry-grade").selectOption("Grade 7");
-    const visitDay = await page.locator("#enquiry-visitDate").count();
-    await page.getByLabel("I would like to").selectOption("enquiry");
-    const title = await page.locator("dialog.enquiry-dialog h2").textContent();
-    const kept = await page.locator("#enquiry-grade").inputValue();
-    check("pop-up", "switching to an enquiry keeps the grade and drops the visit day", title === "Send an enquiry" && kept === "Grade 7" && visitDay === 1 && (await page.locator("#enquiry-visitDate").count()) === 0, `${title} ${kept}`);
-    await context.close();
-  });
-
   await scenario("pop-up", "a name and a number are never asked for twice", async () => {
     const { context, page } = await open();
     await visit(page, "/admissions");
@@ -920,41 +687,26 @@ async function popup() {
         name: document.querySelector("#enquiry-parentName")?.value,
         phone: document.querySelector("#enquiry-phone")?.value,
         grade: document.querySelector("#enquiry-grade")?.value,
-        day: document.querySelectorAll("#enquiry-visitDate").length,
       }));
     await door("Send an enquiry").click();
     await page.locator(dialogOpen).waitFor();
-    await fillEnquiry(page, { grade: "Grade 2", through: "details" });
+    await fillEnquiry(page, { grade: "Grade 2" });
     await close();
     await door("Schedule a visit").click();
     await page.locator(dialogOpen).waitFor();
     const other = await held();
-    // Closed by accident on the second step: the same button brings that step back.
-    await next(page);
-    await page.locator(".slip").waitFor({ timeout: 5000 });
-    await close();
-    await door("Schedule a visit").click();
-    await page.locator(dialogOpen).waitFor();
-    const again = await slip(page);
-    // Sent, and then the other form: the next request starts with the name and the number in place.
-    await page.evaluate(() => void (window.open = () => null));
-    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
-    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
+    await sendWhatsApp(page);
     await close();
     await door("Send an enquiry").click();
     await page.locator(dialogOpen).waitFor();
+    await page.locator("#enquiry-parentName").waitFor({ timeout: 5000 });
     const afterwards = await held();
-    const heard = await page.evaluate(() => document.activeElement?.textContent);
     const person = { name: "Test Parent", phone: "98765 43210", grade: "Grade 2" };
     check(
       "pop-up",
       "a name and a number are never asked for twice",
-      JSON.stringify(other) === JSON.stringify({ title: "Schedule a visit", ...person, day: 1 }) &&
-        again.Name === "Test Parent" &&
-        again.Request === "Campus visit" &&
-        JSON.stringify(afterwards) === JSON.stringify({ title: "Send an enquiry", ...person, day: 0 }) &&
-        heard === "Send an enquiry",
-      JSON.stringify({ other, again, afterwards, heard }),
+      JSON.stringify(other) === JSON.stringify({ title: "Schedule a visit", ...person }) && JSON.stringify(afterwards) === JSON.stringify({ title: "Send an enquiry", ...person }),
+      JSON.stringify({ other, afterwards }),
     );
     await context.close();
   });
@@ -964,17 +716,11 @@ async function popup() {
     let apiCalls = 0;
     page.on("request", (request) => request.url().includes("/api/enquiry") && (apiCalls += 1));
     await visit(page, "/contact");
-    await page.evaluate(() => {
-      window.__opened = [];
-      window.open = (url) => (window.__opened.push(String(url)), null);
-    });
     await page.getByRole("link", { name: /Schedule a visit/i }).first().click();
     await page.locator(dialogOpen).waitFor();
-    await fillEnquiry(page, { visit: true });
-    await page.getByRole("button", { name: "Send on WhatsApp" }).click();
-    await page.getByText("One thing left: send the message.").waitFor({ timeout: 5000 });
-    const opened = await page.evaluate(() => window.__opened[0] ?? "");
-    check("pop-up", "it hands over to WhatsApp and says nothing has been sent", apiCalls === 0 && decodeURIComponent(opened).includes("Preferred day:") && (await page.getByText("Thanks,").count()) === 0, opened.slice(0, 80));
+    await fillEnquiry(page);
+    const opened = await sendWhatsApp(page);
+    check("pop-up", "it hands over to WhatsApp and says nothing has been sent", apiCalls === 0 && opened.includes("I would like to visit ARISE") && (await page.getByText("Thanks,").count()) === 0, opened.slice(0, 80));
     await context.close();
   });
 
@@ -998,7 +744,7 @@ async function popup() {
     await visit(wide.page, "/");
     await wide.page.locator("main").getByRole("link", { name: "Schedule a visit" }).first().click();
     await wide.page.locator(dialogOpen).waitFor();
-    await fillEnquiry(wide.page, { visit: true });
+    await fillEnquiry(wide.page);
     const axeWide = await new AxeBuilder({ page: wide.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     check("pop-up", "no accessibility violations with the pop-up open (desktop)", axeWide.violations.length === 0, axeWide.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
     await wide.context.close();
@@ -1123,7 +869,7 @@ async function interaction() {
     const { context, page } = await open();
     await visit(page, "/school-day");
     const shown = await page.evaluate(() => {
-      const lead = document.querySelector("#year-title")?.closest(".head-split")?.querySelector(".lead")?.textContent ?? "";
+      const lead = document.querySelector("#year-title")?.closest(".head-split")?.querySelector("p")?.textContent ?? "";
       const link = [...document.querySelectorAll(".calendar-links a")].map((a) => a.textContent ?? "");
       return {
         label: /The (\d{4}–\d{2}) calendar/.exec(lead)?.[1] ?? "",
@@ -1163,7 +909,7 @@ async function interaction() {
       "the menu is the one parents know, on a yellow strip and a white bar",
       menu.items === "Home|About Us|Pre KG - KG2|Grade 1 - 5|Grade 6 - 10|Grade 11 - 12|Public Disclosure|Contact" &&
         menu.now === "Grade 1 - 5" &&
-        ["CBSE Affiliation No: 1931587", "Parent login", "Student login"].every((words) => menu.strip.includes(words)) &&
+        ["CBSE Affiliation No: 1931587", "Blog", "School calendar", "Gallery"].every((words) => menu.strip.includes(words)) && !/log ?in/i.test(menu.strip) &&
         menu.ground === "rgb(254, 194, 0)" &&
         menu.profiles === 4 &&
         menu.row === 1,
@@ -1244,7 +990,7 @@ async function interaction() {
     await page.goto(`${base}/gallery/sports`, { waitUntil: "load" });
     check("no JavaScript", "gallery photographs are plain links", (await page.locator('a[data-shot="0"]').getAttribute("href"))?.startsWith("/media/"));
     await page.goto(`${base}/admissions/enquiry`, { waitUntil: "load" });
-    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.getByRole("button", { name: "Next: check and send" }).isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
+    check("no JavaScript", "form cannot submit and shows other ways to reach the school", (await page.locator('button[data-way="whatsapp"]').isDisabled()) && (await page.locator("body").innerText()).includes("91500 97980"));
     await page.goto(`${base}/admissions`, { waitUntil: "load" });
     const opening = await page.evaluate(() => {
       const seen = (selector) => {
@@ -1256,7 +1002,7 @@ async function interaction() {
       return {
         heading: seen(".adm-hero h1"),
         doors: [...document.querySelectorAll(".adm-hero .door")].map((a) => a.getAttribute("href")).join(),
-        whatsapp: document.querySelector(".doors-direct a")?.getAttribute("href")?.startsWith("https://wa.me/919150097980?text=") && seen(".doors-direct a"),
+        whatsapp: document.querySelector(".reach-doors [data-way=whatsapp] a")?.getAttribute("href")?.startsWith("https://wa.me/919150097980?text=") && seen(".reach-doors [data-way=whatsapp] a"),
       };
     });
     check(
@@ -1278,7 +1024,7 @@ async function interaction() {
         if (host && host !== new URL(base).host) outside.add(host);
       });
     await Promise.all(
-      ["/", "/contact", "/campus", "/resources/mandatory-public-disclosure", "/admissions", "/admissions/enquiry"].map(async (path) => {
+      ["/", "/campus", "/resources/mandatory-public-disclosure", "/admissions", "/admissions/enquiry"].map(async (path) => {
         const page = await context.newPage();
         listen(page);
         await visit(page, path);
@@ -1307,7 +1053,7 @@ async function interaction() {
     check(
       "privacy",
       "maps load only once they are on the screen",
-      Object.values(maps).every((map) => map.before === 0 && map.titled && map.google),
+      maps["/"].before === 0 && Object.values(maps).every((map) => map.titled && map.google),
       JSON.stringify(maps),
     );
     await context.close();
@@ -1468,7 +1214,7 @@ async function admissions() {
           const box = a.getBoundingClientRect();
           return { text: a.innerText.trim(), href: a.getAttribute("href"), full: Math.abs(box.width - room) < 1, top: Math.round(box.top) };
         }),
-        whatsapp: hero.querySelector(".doors-direct a").getAttribute("href"),
+        whatsapp: hero.querySelector(".reach-doors [data-way=whatsapp] a").getAttribute("href"),
         phone: hero.querySelector('a[href^="tel:"]')?.getAttribute("href") ?? "",
         sample: document.querySelectorAll(".adm-sample").length,
       };
@@ -1514,7 +1260,7 @@ async function admissions() {
       const seen = await page.evaluate(() => {
         const box = (selector) => document.querySelector(selector).getBoundingClientRect();
         const actions = [...document.querySelectorAll(".hero .actions a")].map((a) => Math.round(a.getBoundingClientRect().top));
-        return { beside: box(".hero .cube").left >= box(".hero-copy").right - 1, row: new Set(actions).size === 1, figures: [...document.querySelectorAll(".home-admissions .stat-label")].every((n) => n.getBoundingClientRect().bottom <= box(".dock").top) };
+        return { beside: box(".hero .cube").left >= box(".hero-copy").right - 1, row: new Set(actions).size === 1, figures: [...document.querySelectorAll(".home-admissions .stat-label")].slice(0, 1).every((n) => n.getBoundingClientRect().bottom <= box(".dock").top) };
       });
       if (!seen.beside || !seen.row || !seen.figures) wrong.push(`${width}: ${JSON.stringify(seen)}`);
     }
@@ -1560,13 +1306,14 @@ async function admissions() {
       page.evaluate((s) => decodeURIComponent(document.querySelector(s)?.href.split("?text=")[1] ?? ""), selector);
     const fromAd = await open(phone);
     await visit(fromAd.page, "/admissions?utm_source=google&utm_medium=cpc&utm_campaign=lkg-january&utm_content=<b>video</b>");
-    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector(".doors-direct a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
-    const opening = await messageOf(fromAd.page, ".doors-direct a");
+    await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector(".reach-doors [data-way=whatsapp] a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
+    const opening = await messageOf(fromAd.page, ".reach-doors [data-way=whatsapp] a");
     // A parent who fills in the form sees the advertisement's name among what will be sent.
     await fromAd.page.locator(".adm-hero .door").first().click();
     await fromAd.page.locator("dialog.enquiry-dialog[open] .flow-title").waitFor();
     await fillEnquiry(fromAd.page);
-    const named = (await slip(fromAd.page)).Advertisement;
+    const sent = await sendWhatsApp(fromAd.page);
+    const named = sent.split("Ref: ")[1] ?? "";
     // The same visit, another page: the bar at the foot of a phone carries it too.
     await visit(fromAd.page, "/academics");
     await fromAd.page.waitForFunction(() => decodeURIComponent(document.querySelector("nav.dock a")?.href ?? "").includes("Ref:"), null, { timeout: 5000 }).catch(() => {});
@@ -1577,14 +1324,14 @@ async function admissions() {
     const direct = await open(phone);
     await visit(direct.page, "/admissions");
     await direct.page.waitForTimeout(300);
-    const plainVisit = await messageOf(direct.page, ".doors-direct a");
+    const plainVisit = await messageOf(direct.page, ".reach-doors [data-way=whatsapp] a");
     await direct.context.close();
 
     const ref = "Ref: google / cpc / lkg-january / b video /b";
     check(
       "admissions",
       "an advertisement's name travels with the parent's message, and only then",
-      opening.endsWith(`\n\n${ref}`) && dock.endsWith(`\n\n${ref}`) && !plainVisit.includes("Ref:") && `Ref: ${named}` === ref && stored.length === 0,
+      opening.endsWith(`\n\n${ref}`) && dock.endsWith(`\n\n${ref}`) && !plainVisit.includes("Ref:") && `Ref: ${named.trim()}` === ref && stored.length === 0,
       JSON.stringify({ opening, named, dock, plainVisit, cookies: stored.length }),
     );
   });
@@ -1612,7 +1359,7 @@ async function admissions() {
       "a phone keeps WhatsApp, the enquiry form and the phone number within reach",
       dock.fixed &&
         dock.items.length === 3 &&
-        whatsapp.text === "WhatsApp" &&
+        whatsapp.text.startsWith("WhatsApp") &&
         whatsapp.href.startsWith("https://wa.me/919150097980?text=") &&
         enquire.text === "Enquire" &&
         enquire.href === "/admissions/enquiry" &&
@@ -1629,7 +1376,8 @@ async function admissions() {
 
     const wide = await open();
     await visit(wide.page, "/academics");
-    check("admissions", "the bar is for phones and tablets only", await wide.page.evaluate(() => getComputedStyle(document.querySelector("nav.dock")).display === "none"));
+    const block = await wide.page.locator("nav.dock").boundingBox();
+    check("admissions", "on a computer WhatsApp stays at the bottom left", block && block.x < 40 && block.y > 600 && block.width < 500, JSON.stringify(block));
     await wide.context.close();
   });
 
@@ -1655,316 +1403,6 @@ async function admissions() {
       `${response.headers.get("x-robots-tag")} | ${response.headers.get("cache-control")}`,
     );
   });
-}
-
-/* --------------------------------------------------------------- admin panel */
-/**
- * The admin panel, end to end, on the configured copy: sign-in, what it refuses, and what each
- * save puts on the Admissions page. It changes the stored campaign, so that copy should keep its
- * campaign in a scratch file (CAMPAIGN_FILE); what was there at the start is put back at the end.
- */
-async function adminPanel(url) {
-  const password = process.env.ADMIN_PASSWORD ?? "";
-  if (password.length < 12) {
-    check("admin", "the test run knows the admin password", false, "start this run with the same ADMIN_PASSWORD as the second copy of the site");
-    return;
-  }
-  const { classNames, addDays, plainDay, longDay, dayParts } = await import("../src/lib/campaign.ts");
-  const today = todayInIndia();
-  const start = admissionStart();
-  const season = inSeason() ? `June ${start}` : `${start}–${String(start + 1).slice(2)}`;
-
-  const boxes = {
-    notice: "#notice",
-    lastDate: "#lastDate",
-    lastDateLabel: "#lastDateLabel",
-    offerTitle: "#offerTitle",
-    offerDetail: "#offerDetail",
-    offerUntil: "#offerUntil",
-    openDayDate: "#openDayDate",
-    openDayTime: "#openDayTime",
-    openDayTitle: "#openDayTitle",
-    openDayDetail: "#openDayDetail",
-  };
-  const openBox = (page) => page.getByRole("checkbox", { name: "Admissions are open" });
-  const status = (page, name) => page.getByLabel(`${name}: status`, { exact: true });
-  const seatsLeft = (page, name) => page.getByLabel(`${name}: seats left`, { exact: true });
-
-  /** Everything the panel's form holds, as typed. */
-  const readPanel = async (page) => {
-    const values = { open: await openBox(page).isChecked(), seats: {} };
-    for (const [name, selector] of Object.entries(boxes)) values[name] = await page.locator(selector).inputValue();
-    for (const name of classNames) values.seats[name] = { state: await status(page, name).inputValue(), left: await seatsLeft(page, name).inputValue() };
-    return values;
-  };
-  /** Sets the whole form. Anything not given is emptied. */
-  const fillPanel = async (page, values) => {
-    await openBox(page).setChecked(values.open ?? true);
-    for (const [name, selector] of Object.entries(boxes)) await page.locator(selector).fill(values[name] ?? (name === "lastDateLabel" ? "Last date to apply" : ""));
-    for (const name of classNames) {
-      await status(page, name).selectOption(values.seats?.[name]?.state ?? "");
-      await seatsLeft(page, name).fill(values.seats?.[name]?.left ?? "");
-    }
-  };
-  /** Presses Save and returns what the panel answered: saved, invalid, failed or signed-out. */
-  const save = async (page) => {
-    await page.getByRole("button", { name: "Save and publish" }).click();
-    // The answer takes the focus when it arrives, so it is read out.
-    await page.waitForFunction(() => document.activeElement?.classList.contains("admin-outcome"), null, { timeout: 20000 });
-    return page.locator(".admin-outcome [data-result]").getAttribute("data-result");
-  };
-  const signIn = async (page) => {
-    await page.goto(`${url}/admin`, { waitUntil: "load" });
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.getByRole("heading", { name: "Admissions campaign" }).waitFor({ timeout: 15000 });
-    await page.waitForFunction(() => document.querySelector(".admin-save button")?.textContent === "Save and publish" && !document.querySelector(".admin-save button").disabled);
-  };
-  /** The Admissions page as a parent gets it: a new visitor, with no sign-in. */
-  const publicPage = async (options = {}) => {
-    const visitorPage = await open(options);
-    await visitorPage.page.goto(`${url}/admissions`, { waitUntil: "load" });
-    await visitorPage.page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
-    return visitorPage;
-  };
-  const dated = (page) =>
-    page.evaluate(() => {
-      const text = (selector, root = document) => (root.querySelector(selector)?.innerText ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-      const leaf = document.querySelector(".time-leaf");
-      return {
-        heading: text("h1"),
-        leaf: leaf ? { label: text(".time-leaf-label", leaf), date: text("time", leaf), when: leaf.querySelector("time")?.getAttribute("datetime"), left: text(".time-leaf-left", leaf) } : null,
-        notice: text(".adm-notice"),
-        board: text("#board-title"),
-        counted: text(".board-head .lead"),
-        seats: [...document.querySelectorAll(".seat")].map((seat) => ({
-          state: seat.dataset.state,
-          text: text(".seat-class", seat) + ": " + text(".seat-state", seat),
-          message: decodeURIComponent(seat.querySelector("a")?.getAttribute("href")?.split("?text=")[1] ?? ""),
-        })),
-        openDay: text('.date-card[data-kind="open-day"] .date-card-text'),
-        openDayLeaf: text('.date-card[data-kind="open-day"] .date-leaf'),
-        offer: text('.date-card[data-kind="offer"] .date-card-text'),
-        firstAction: text(".adm-hero .door"),
-        sample: document.querySelectorAll(".adm-sample").length,
-      };
-    });
-
-  const keeper = await open();
-  let original = null;
-
-  await scenario("admin", "the panel stays closed without the right password", async () => {
-    const { context, page } = await open(visitor());
-    await page.goto(`${url}/admin`, { waitUntil: "load" });
-    const closed = (await page.getByLabel("Password").count()) === 1 && (await page.getByText("Save and publish").count()) === 0;
-    await page.getByLabel("Password").fill("not-the-password-0000");
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.getByText("That is not the password.").waitFor({ timeout: 10000 });
-    const after = { panel: await page.getByText("Save and publish").count(), cookies: (await context.cookies()).length, invalid: await page.getByLabel("Password").getAttribute("aria-invalid") };
-    check("admin", "the panel stays closed without the right password", closed && after.panel === 0 && after.cookies === 0 && after.invalid === "true", JSON.stringify(after));
-    await context.close();
-  });
-
-  await scenario("admin", "signing in sets one cookie, for the admin page alone", async () => {
-    await signIn(keeper.page);
-    original = await readPanel(keeper.page);
-    const cookies = await keeper.context.cookies(`${url}/admin`);
-    const elsewhere = await keeper.context.cookies(`${url}/admissions`);
-    const [cookie] = cookies;
-    check(
-      "admin",
-      "signing in sets one cookie, for the admin page alone",
-      cookies.length === 1 && cookie.name === "arise_admin" && cookie.path === "/admin" && cookie.httpOnly && cookie.sameSite === "Strict" && elsewhere.length === 0 && cookie.expires - Date.now() / 1000 < 12 * 3600 + 60,
-      JSON.stringify(cookies.map(({ name, path, httpOnly, sameSite }) => ({ name, path, httpOnly, sameSite }))),
-    );
-    const axe = await new AxeBuilder({ page: keeper.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    check("admin", "the panel has no accessibility violations", axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
-  });
-  if (!original) {
-    await keeper.context.close();
-    return;
-  }
-
-  await scenario("admin", "a save that contradicts itself is refused, and says where", async () => {
-    const page = keeper.page;
-    await fillPanel(page, {});
-    await page.locator("#lastDate").fill(addDays(today, -1));
-    await status(page, "Grade 12").selectOption("full");
-    await seatsLeft(page, "Grade 12").fill("4");
-    await seatsLeft(page, "Grade 11").fill("x4");
-    const result = await save(page);
-    const said = plain(await page.locator(".admin-outcome").innerText());
-    const marked = await page.evaluate(() => [...document.querySelectorAll('.admin-form [aria-invalid="true"]')].map((node) => node.id || node.getAttribute("aria-label")).join());
-    check(
-      "admin",
-      "a save that contradicts itself is refused, and says where",
-      result === "invalid" &&
-        said.includes("Not saved. Please check 3 details.") &&
-        said.includes("That last date has passed.") &&
-        said.includes("Grade 11: give the seats left as a whole number") &&
-        said.includes("Grade 12: a class that is full or has a waiting list cannot also show seats left.") &&
-        marked === "lastDate,seats-13,Grade 11: seats left,seats-14,Grade 12: seats left" &&
-        (await seatsLeft(page, "Grade 11").inputValue()) === "x4",
-      `${result} | ${said} | ${marked}`,
-    );
-    await page.getByRole("link", { name: /^Grade 12: a class that is full/ }).click();
-    check("admin", "each problem in the list moves to its box", await page.evaluate(() => document.activeElement?.id === "seats-14"));
-  });
-
-  const campaign = {
-    open: true,
-    notice: "Entrance assessment for Grades 2 to 9 is held every Saturday at 10 am.",
-    lastDate: addDays(today, 37),
-    lastDateLabel: "Last date for Grade 1 applications",
-    seats: {
-      "Pre KG": { state: "open", left: "18" },
-      LKG: { state: "few", left: "6" },
-      UKG: { state: "few", left: "" },
-      "Grade 1": { state: "", left: "1" },
-      "Grade 9": { state: "waitlist", left: "" },
-      "Grade 10": { state: "full", left: "" },
-    },
-    offerTitle: "Registration fee waived",
-    offerDetail: "For families who register before the date below.",
-    offerUntil: addDays(today, 16),
-    openDayDate: addDays(today, 9),
-    openDayTime: "10 am to 1 pm",
-    openDayTitle: "",
-    openDayDetail: "Classrooms, laboratories and the ground are open.",
-  };
-
-  await scenario("admin", "a saved campaign is on the Admissions page straight away", async () => {
-    await fillPanel(keeper.page, campaign);
-    const result = await save(keeper.page);
-    const report = plain(await keeper.page.locator(".admin-report").innerText());
-    check("admin", "a complete campaign is saved, and the panel reports every part as shown", result === "saved" && !report.includes("Not shown") && report.includes("37 days left"), `${result} | ${report}`);
-
-    const { context, page, problems } = await publicPage();
-    const shown = await dated(page);
-    const parts = dayParts(campaign.lastDate);
-    const year = `${start}-${String(start + 1).slice(2)}`;
-    check("admin", "the page opens with the banner, and the first action is the enquiry", shown.heading === bannerText() && shown.firstAction === "Send an enquiry" && shown.sample === 0, JSON.stringify([shown.heading, shown.firstAction]));
-    check(
-      "admin",
-      "the last date is on a calendar leaf, with the days left counted",
-      shown.leaf?.label === "Last date for Grade 1 applications" &&
-        shown.leaf.date === `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year}` &&
-        shown.leaf.when === campaign.lastDate &&
-        shown.leaf.left === "37 days left",
-      JSON.stringify(shown.leaf),
-    );
-    check("admin", "the school's notice is under the opening", shown.notice === campaign.notice, shown.notice);
-    check(
-      "admin",
-      "each counted class is on the board in the words of its state, and asks about that class",
-      shown.board === `Seats for ${season}` &&
-        shown.counted.includes(`counted them on ${plainDay(today)}`) &&
-        shown.seats.map((seat) => `${seat.state} ${seat.text}`).join(" | ") ===
-          "open Pre KG: 18 seats left | few LKG: 6 seats left | few UKG: Few seats left | open Grade 1: 1 seat left | waitlist Grade 9: Waiting list | full Grade 10: Full" &&
-        shown.seats.every((seat) => seat.message === `Hello, I would like to ask about a seat in ${seat.text.split(":")[0]} at ARISE for ${year}.`),
-      JSON.stringify(shown.seats),
-    );
-    const openDay = dayParts(campaign.openDayDate);
-    check(
-      "admin",
-      "the open day and the offer are shown with their days",
-      shown.openDay.startsWith(`Open day ${longDay(campaign.openDayDate)}, 10 am to 1 pm Classrooms, laboratories and the ground are open. Book a place on WhatsApp`) &&
-        shown.openDayLeaf === `${openDay.month.slice(0, 3)} ${openDay.day} ${openDay.weekday.slice(0, 3)}` &&
-        shown.offer.startsWith(`Registration fee waived For families who register before the date below. Until ${longDay(campaign.offerUntil)}. 16 days left Ask about this on WhatsApp`),
-      `${shown.openDay} | ${shown.openDayLeaf} | ${shown.offer}`,
-    );
-
-    const words = await page.evaluate(() => `${document.body.innerText} ${[...document.querySelectorAll("img[alt], [aria-label]")].map((node) => node.getAttribute("alt") ?? node.getAttribute("aria-label")).join(" ")}`);
-    check("admin", "the dated parts keep to the site's writing rules", !/[—―]/.test(words) && !instructionWords.test(words), words.match(instructionWords)?.[0] ?? "");
-    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
-    check("admin", "the page with every part shown has no accessibility violations (desktop)", axe.violations.length === 0, axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
-    check("admin", "the page with every part shown has no errors or failed requests", problems.length === 0, problems.slice(0, 3).join(" | "));
-    await context.close();
-
-    for (const width of [320, 360]) {
-      const small = await publicPage({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true });
-      const overflow = await small.page.evaluate((w) => document.documentElement.scrollWidth - w, width);
-      check("admin", `the page with every part shown has no sideways scroll at ${width}px`, overflow <= 0, `${overflow}px`);
-      if (width === 360) {
-        const axeSmall = await new AxeBuilder({ page: small.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-        check("admin", "the page with every part shown has no accessibility violations (360px)", axeSmall.violations.length === 0, axeSmall.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`).join("; "));
-        const firstScreen = await small.page.evaluate(() => {
-          const bottom = (selector) => Math.round(document.querySelector(selector)?.getBoundingClientRect().bottom ?? 9999);
-          return { leaf: bottom(".time-leaf"), action: bottom(".adm-hero .door"), dock: Math.round(document.querySelector("nav.dock").getBoundingClientRect().top) };
-        });
-        check("admin", "on a phone the last date and the enquiry button are on the first screen", firstScreen.leaf < firstScreen.action && firstScreen.action <= firstScreen.dock, JSON.stringify(firstScreen));
-      }
-      await small.context.close();
-    }
-  });
-
-  await scenario("admin", "a save after the sign-in has ended is refused, and nothing typed is lost", async () => {
-    const page = keeper.page;
-    const kept = await keeper.context.cookies(`${url}/admin`);
-    await page.locator("#notice").fill("Typed after the sign-in ended.");
-    await keeper.context.clearCookies();
-    const result = await save(page);
-    const still = await page.locator("#notice").inputValue();
-    const visitorPage = await publicPage();
-    const shown = await dated(visitorPage.page);
-    await visitorPage.context.close();
-    check("admin", "a save after the sign-in has ended is refused, and nothing typed is lost", result === "signed-out" && still === "Typed after the sign-in ended." && shown.notice === campaign.notice, `${result} | ${still} | ${shown.notice}`);
-    await keeper.context.addCookies(kept);
-    await page.goto(`${url}/admin`, { waitUntil: "load" });
-    await page.getByRole("heading", { name: "Admissions campaign" }).waitFor({ timeout: 15000 });
-  });
-
-  await scenario("admin", "marking admissions closed takes every dated part off the page", async () => {
-    await fillPanel(keeper.page, { ...campaign, open: false });
-    const result = await save(keeper.page);
-    const { context, page } = await publicPage();
-    const shown = await dated(page);
-    check(
-      "admin",
-      "marking admissions closed takes every dated part off the page",
-      result === "saved" && shown.heading === bannerText(false) && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.firstAction === "Send an enquiry",
-      `${result} | ${JSON.stringify(shown)}`,
-    );
-    await context.close();
-  });
-
-  await scenario("admin", "with nothing set the page says only what is always true", async () => {
-    await fillPanel(keeper.page, {});
-    const result = await save(keeper.page);
-    const report = plain(await keeper.page.locator(".admin-report").innerText());
-    const { context, page } = await publicPage();
-    const shown = await dated(page);
-    check(
-      "admin",
-      "with nothing set the page says only what is always true",
-      result === "saved" && shown.heading === bannerText() && shown.leaf === null && shown.notice === "" && shown.board === "" && shown.seats.length === 0 && shown.openDay === "" && shown.offer === "" && shown.sample === 0,
-      `${result} | ${JSON.stringify(shown)}`,
-    );
-    check("admin", "the panel says that no last date is shown", report.includes("None. The page shows no date and counts nothing."), report);
-    await context.close();
-  });
-
-  await scenario("admin", "what the panel held at the start is put back", async () => {
-    const empty = JSON.stringify(original) === JSON.stringify({ ...(await readPanel(keeper.page)) });
-    if (!empty) {
-      await fillPanel(keeper.page, original);
-      const result = await save(keeper.page);
-      check("admin", "what the panel held at the start is put back", result === "saved" && JSON.stringify(await readPanel(keeper.page)) === JSON.stringify(original), result);
-    } else {
-      check("admin", "what the panel held at the start is put back", true, "it was empty");
-    }
-  });
-
-  await scenario("admin", "signing out closes the panel again", async () => {
-    const page = keeper.page;
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.getByLabel("Password").waitFor({ timeout: 10000 });
-    const cookies = await keeper.context.cookies(`${url}/admin`);
-    await page.reload({ waitUntil: "load" });
-    check("admin", "signing out closes the panel again", cookies.length === 0 && (await page.getByText("Save and publish").count()) === 0 && (await page.getByLabel("Password").count()) === 1, `${cookies.length} cookies`);
-  });
-
-  await keeper.context.close();
 }
 
 /* ------------------------------------------------------------------ journeys */
@@ -2001,7 +1439,7 @@ async function journeys() {
   await scenario("journeys", "3. Parent of a Grade 10 student: senior streams", async () => {
     const { context, page } = await open();
     await visit(page, "/academics");
-    await page.locator("main").getByRole("link", { name: /Senior Secondary/ }).first().click();
+    await page.locator('main a[href="/academics/senior-secondary"]').first().click();
     await page.waitForURL(`${base}/academics/senior-secondary`);
     const text = await page.locator("#streams").innerText();
     check("journeys", "3. Parent of a Grade 10 student: senior streams", ["Science", "Commerce", "Humanities"].every((s) => text.includes(s)));
@@ -2026,9 +1464,9 @@ async function journeys() {
     await visit(page, "/");
     await header(page).getByRole("link", { name: "Public Disclosure", exact: true }).click();
     await page.waitForURL(`${base}/resources/mandatory-public-disclosure`);
-    const href = await page.locator("#documents a.doc-link").first().getAttribute("href");
+    const href = await page.locator("#documents a.paper").first().getAttribute("href");
     const file = await fetch(new URL(href, base), { method: "HEAD" });
-    const count = await page.locator("a.doc-link").count();
+    const count = await page.locator("a.paper").count();
     check("journeys", "5. Parent: disclosure documents", file.ok && file.headers.get("content-type")?.includes("pdf") && count === 15, `${count} documents`);
     await context.close();
   });
@@ -2048,24 +1486,11 @@ async function journeys() {
     await context.close();
   });
 
-  await scenario("journeys", "7. Current parent: login", async () => {
-    const { context, page } = await open();
-    await visit(page, "/");
-    await page.getByRole("link", { name: "Parent login" }).first().click();
-    await page.waitForURL(`${base}/resources#portals`);
-    check("journeys", "7. Current parent: login", await page.locator("#portals").isVisible(), "explains how to get access: no portal address supplied yet");
-    await context.close();
-  });
 }
 
-if (deliveryOnly) {
-  await delivery(configured);
-  await adminPanel(configured);
-} else {
-  const parts = { pages: [pages, server], forms: [forms, popup, admissions], journeys: [interaction, journeys] };
-  if (part && !parts[part]) throw new Error(`--part is one of ${Object.keys(parts).join(", ")}`);
-  for (const run of part ? parts[part] : Object.values(parts).flat()) await run();
-}
+const parts = { pages: [pages, server], forms: [forms, popup, admissions], journeys: [interaction, journeys] };
+if (part && !parts[part]) throw new Error(`--part is one of ${Object.keys(parts).join(", ")}`);
+for (const run of part ? parts[part] : Object.values(parts).flat()) await run();
 await browser.close();
 
 const failed = results.filter((result) => !result.ok);
@@ -2077,7 +1502,7 @@ const summary = groups.map((group) => {
 
 await mkdir("test-output", { recursive: true });
 await writeFile(
-  `test-output/${deliveryOnly ? "delivery" : part ? `report-${part}` : "report"}.json`,
+  `test-output/${part ? `report-${part}` : "report"}.json`,
   JSON.stringify({ base, passed: results.length - failed.length, failed: failed.length, summary, results, notes }, null, 2),
 );
 

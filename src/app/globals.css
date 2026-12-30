@@ -571,7 +571,7 @@
   /* The page ends clear of the bar */
   @media (max-width: 73.99rem) {
     body:has(.dock) {
-      padding-bottom: calc(3.5rem + 2px + env(safe-area-inset-bottom));
+      padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
   }
 
@@ -3692,6 +3692,11 @@
   @media (hover: none) and (max-width: 30rem), (hover: none) and (max-height: 30rem) {
     body:has(.enquiry-dialog :is(input, textarea):focus) > :not(.enquiry-dialog) {
       visibility: hidden;
+    }
+
+    /* A short form has nothing left to scroll: room below lets any box rise clear of the keyboard */
+    .enquiry-dialog:has(:is(input, textarea):focus) .flow {
+      padding-bottom: 60dvh;
     }
   }
 }

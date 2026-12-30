@@ -85,6 +85,11 @@
     color: var(--color-yellow);
   }
 
+  /* Yellow on the darker green is too faint for small words */
+  :is(.spread-slab, .stand-slab)[data-tone="green"] :is(.spread-over, .fact) {
+    color: var(--color-white);
+  }
+
   @media (min-width: 64rem) {
     .spreads {
       gap: 2.5rem;
@@ -2677,6 +2682,115 @@
     .place-blocks a {
       min-height: 8rem;
       padding: 1.25rem 1.5rem;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- narrow screens and large text */
+@layer components {
+  /* "Kuranguchavadi" is one long word: it is set to fit its block rather than broken */
+  .reach-block[data-way="place"] .reach-value {
+    font-size: min(1.25rem, 7vw);
+  }
+
+  @media (max-width: 39.999rem) {
+    .towers {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+  }
+
+  @media (max-width: 63.999rem) {
+    .portraits {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    }
+
+    .passes > li {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .pass-name {
+      flex: 1 1 9rem;
+    }
+
+    .pass-blocks {
+      flex-basis: 100%;
+    }
+  }
+
+  .portrait-note {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .portraits {
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    }
+  }
+
+  @media (max-width: 63.999rem) {
+    .spread {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .spread-figures {
+      flex-wrap: wrap;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+    }
+  }
+
+  @media (max-width: 39.999rem) {
+    .marks tbody :is(th, td),
+    .marks thead th {
+      padding-inline: 0.3125rem;
+      font-size: 0.875rem;
+    }
+
+    .marks thead th {
+      padding-inline: 0.125rem;
+      font-size: 0.75rem;
+      hyphens: auto;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    ul.slabs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 64rem) and (max-width: 72rem) {
+    .week-days h3 {
+      font-size: 1rem;
+    }
+  }
+
+  .slabs > li,
+  .week-days > li {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 64rem) and (max-width: 72rem) {
+    .stairs .stair > * {
+      padding-inline: 0.5rem;
+    }
+  }
+}
+
+/* After globals.css, which these override */
+@layer components {
+  @media (min-width: 64rem) and (max-width: 72rem) {
+    main ol.chain > li {
+      padding-inline: 0.5rem;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    main .marks thead th {
+      font-size: max(12px, min(0.75rem, 3.1vw));
     }
   }
 }
