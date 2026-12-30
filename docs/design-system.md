@@ -196,3 +196,9 @@ MutationObserver picks up elements added later. `reveal()` adds the attribute in
   "explore" or "see the…". Links are named by where they go ("Directions on Google Maps").
   Form error messages, which must say how to put a field right, are the one exception.
 - No shapes that read as a religious symbol.
+
+## Since 30 December 2026
+
+The form is one step with two buttons, a round WhatsApp button sits bottom left (first in the bar
+on a phone), and space between sections is deliberately small. The admin panel has its own styles
+(`src/app/admin/admin.css`) in the same colours.

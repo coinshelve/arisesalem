@@ -57,15 +57,6 @@ async function open(options = {}) {
   return { context, page, problems };
 }
 
-/**
- * Options for a visitor with an address of their own. The server limits how often one address
- * may send a form or try a password, so each test visitor gets a different one (from the ranges
- * kept for documentation) and a second run straight after the first is not turned away.
- */
-let visitors = 0;
-const visitorBlock = Math.floor(Math.random() * 250) + 1;
-const visitor = () => ({ extraHTTPHeaders: { "x-forwarded-for": `198.51.${visitorBlock}.${(visitors += 1)}` } });
-
 /** Pages describe what is there; they never tell the visitor to click, tap or scroll. */
 const instructionWords =
   /\b(click(?:ing|ed|s)?|tap(?:ping|ped|s)?|scroll(?:ing|ed|s)?|swip(?:e|ing|ed|es)|hover(?:ing|ed|s)?|drag(?:ging|ged|s)?|explor(?:e|ing|ed|es)|(?:un)?fold(?:ing|ed|s)?|turn the page)\b/i;
@@ -92,16 +83,11 @@ const admissionStart = () => {
   const [year, month] = todayInIndia().split("-").map(Number);
   return month >= 11 ? year + 1 : year;
 };
-const inSeason = () => {
-  const month = Number(todayInIndia().split("-")[1]);
-  return month >= 11 || month <= 5;
-};
 /** The words of the banner: "Admissions Open 2027-28 · Pre-KG to Grade 12 · CBSE". */
 const bannerText = (open = true) => {
   const start = admissionStart();
   return `Admissions ${open ? "Open " : ""}${start}-${String(start + 1).slice(2)} · Pre-KG to Grade 12 · CBSE`;
 };
-const thanks = "Thanks, we'll call you within 1 hour during school hours.";
 const plain = (text) => (text ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 async function api(url, body, headers = {}) {
@@ -580,8 +566,9 @@ async function popup() {
     const lost = [];
     const behind = [];
     for (const [name, pushed] of [["parentName", 150], ["phone", 150], ["email", 150], ["email", 330], ["phone", 330], ["parentName", 330]]) {
-      await page.evaluate((by) => void (window.__pushed = by), pushed);
+      // Safari pushes the page no further than the box being filled in needs.
       await page.locator(`#enquiry-${name}`).focus();
+      await page.evaluate((by) => void (window.__pushed = Math.max(0, Math.min(by, document.activeElement.closest(".field").getBoundingClientRect().top - 12))), pushed);
       await page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
       await page.waitForTimeout(450);
       const place = await page.evaluate(() => {
@@ -605,17 +592,20 @@ async function popup() {
     await side.page.locator(".adm-hero").getByRole("link", { name: "Schedule a visit" }).tap();
     await side.page.locator(dialogOpen).waitFor();
     await side.page.evaluate(() => {
-      const report = { height: () => 67, offsetTop: () => 225, pageTop: () => window.scrollY + 225 };
+      window.__pushed = 225;
+      const report = { height: () => 67, offsetTop: () => window.__pushed, pageTop: () => window.scrollY + window.__pushed };
       for (const [name, get] of Object.entries(report)) Object.defineProperty(window.visualViewport, name, { configurable: true, get });
     });
     const cut = [];
     for (const name of ["parentName", "phone", "email", "parentName"]) {
       await side.page.locator(`#enquiry-${name}`).focus();
+      await side.page.evaluate(() => void (window.__pushed = Math.max(0, Math.min(225, document.activeElement.getBoundingClientRect().top))));
       await side.page.evaluate(() => window.visualViewport.dispatchEvent(new Event("resize")));
       await side.page.waitForTimeout(450);
       const place = await side.page.evaluate(() => {
         const box = document.activeElement.getBoundingClientRect();
-        return { whole: box.top >= 225 && box.bottom <= 292, top: Math.round(box.top - 225), bottom: Math.round(292 - box.bottom), behind: getComputedStyle(document.querySelector("main")).visibility };
+        const top = window.__pushed;
+        return { whole: box.top >= top && box.bottom <= top + 67, top: Math.round(box.top - top), bottom: Math.round(top + 67 - box.bottom), behind: getComputedStyle(document.querySelector("main")).visibility };
       });
       if (!place.whole || place.behind !== "hidden") cut.push(`${name} ${JSON.stringify(place)}`);
     }

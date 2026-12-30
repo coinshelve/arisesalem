@@ -66,3 +66,7 @@ The old static pages answer with a permanent (308) redirect to their new homes (
 | `/public-disclosure.html` | `/resources/mandatory-public-disclosure` |
 | `/contact.html` | `/contact` |
 | `/application-form.html` | `/admissions/enquiry` |
+
+## Added 30 December 2026
+
+`/blog` and `/blog/<post>` are public and in the sitemap. `/admin` is not listed or indexed.

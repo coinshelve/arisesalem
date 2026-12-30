@@ -38,7 +38,7 @@ Listed in order of urgency.
 | 2 | **Photograph consent** | Children appear in most photographs. The school should confirm it holds parents' consent for each child shown to appear on the website. Remove any photograph it cannot confirm. | `src/content/photos.json` and `public/media` (README, "Photographs") |
 | 3 | **Parent comments** | The four comments name parents. Confirm each family still agrees to their name and words appearing. | `src/content/voices.ts` (remove an entry to remove it everywhere) |
 | 4 | **Where enquiries and visit requests should go** | Until a destination is set, the form does not send anything: it places the details in WhatsApp or email for the parent to send, and says so. The school needs to name the inbox, or make the Google Sheet. | `docs/google-sheet.md`, or `RESEND_API_KEY` and `ENQUIRY_EMAIL_TO` in Vercel (README, "Enquiries") |
-| 5 | **Parent and student login addresses** | The previous site showed both buttons with no destination. Until the addresses are known, both links lead to a note on how to get access. | `school.portals` in `src/content/school.ts` |
+| 5 | **Parent and student logins** | Removed from the site at the school's request (30 December 2026). | none |
 | 6 | **The current handbook and calendar** | The school year, the bell schedule and the admission rules come from the 2025–26 handbook (C2), and the site says so on each page. Replace them with the 2026–27 handbook now, and with the 2027–28 calendar when it is ready. The calendar page shows the 2025–26 year with a notice until a 2026–27 file is added (see `docs/new-school-year.md`). | `src/content/calendars/`, `schoolDay.ts`, `admissions.ts`; replace C2 in the disclosure |
 | 7 | **Fees for 2027–28** | C1 gives tuition for 2026–27. The Admissions page no longer mentions fees, at the school's request; the filed fee structure stays in the mandatory public disclosure, where CBSE asks for it, and on the resources page. | Replace the C1 file in `public/assets/pdf/newpdf/` |
 | 8 | **Name of the G3 stream** | The previous senior secondary page calls G3 "Arts"; its curriculum page calls the same subjects "Commerce". The site uses "Commerce", matching the subjects. | `seniorGroups` in `src/content/academics.ts` |
@@ -83,3 +83,10 @@ the handbook and the gallery say.
   campus and the numbers of classrooms and laboratories, all from the public disclosure, and the
   school's own count of its sports (item 14). Staffing and infrastructure figures stay on
   the disclosure, about and campus pages, where they are listed as filed.
+
+## Added 30 December 2026
+
+- Leadership portraits are placeholder drawings until the school sends photographs.
+- Three starter blog posts (`src/content/posts.ts`) are written from facts already on the site.
+  The school has not approved them yet.
+- Special days in the panel greet parents only once the school switches them on.

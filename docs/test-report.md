@@ -4,6 +4,24 @@ The newest round comes first. The sections after it are the record of earlier ro
 were written: the class finder, the document checklist, the fees section and the call-back form they
 mention are no longer on the site.
 
+## One-step form and the admin panel (30 December 2026)
+
+What changed: the form is one step (grade, name, phone, optional email) with Submit and WhatsApp
+buttons; a WhatsApp button bottom left; no parent or student logins; portraits (placeholders),
+contact details, subjects and section spacing reworked; a full admin panel. Run against production
+builds on a Mac with Apple silicon.
+
+| Check | Result |
+| --- | --- |
+| Site test: pages, forms, visitor journeys | 994 of 994, 53 of 53, 28 of 28 |
+| Responsive check, 28 screen sizes | 8,295 of 8,295 |
+| Admin panel (`npm run test:admin`), desktop and phone, with stand-in services | 554 of 554 |
+| Typecheck and lint | Clean |
+| Real Safari on an iPhone 17 simulator, upright and sideways, keyboard up | The box being filled in stays visible |
+
+Not done this round: Lighthouse, a real phone, iPad Safari, and sending through real email,
+WhatsApp or Blob services (none is set up yet).
+
 ## The parent-friendly flow (29 December 2026)
 
 What changed: one two-step form for an enquiry or a visit, the new Admissions page, the header of
